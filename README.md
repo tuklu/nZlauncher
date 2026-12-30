@@ -1,14 +1,16 @@
 # nZlauncher
 
-A launcher for Linux that learns how you use it and takes plain English.
-One box for apps, windows, files, answers and system controls, ranked by
-what you actually open and when. No AI needed, no network for any of it (except
-currency rates, once a day, if you want them). Voice and a local model are
-there to try, experimental and off until you set them up.
+A launcher for Linux. Type what you want in plain English and press Enter. It
+finds apps, windows and files, answers questions, controls the system, and
+learns what you use.
 
-Alpha. Wayland. Windows and workspaces work on Hyprland, sway and niri;
-keybinds are Hyprland's. The rest of the system is detected, so it works
-with iwd or NetworkManager, mako or swaync or dunst, and so on.
+It runs on your machine and works offline. The only thing it downloads by
+itself is currency rates, once a day, and you can turn that off. It doesn't
+need AI. Voice and a local model are optional and experimental.
+
+It is alpha software for Wayland: GNOME, KDE, COSMIC, Hyprland, sway, niri and
+others. Some features need a certain desktop,
+[see which](docs/desktops.md#what-works-where).
 
 ```
  ╭──────────────────────────────────────────────╮
@@ -18,48 +20,35 @@ with iwd or NetworkManager, mako or swaync or dunst, and so on.
     󰈦  tax-2025.pdf             ~/Documents · 3d · 1.4 MiB
 ```
 
-## What it does
+## What you can type
 
-**Learns.** The empty box already shows your likely next pick, from how
-often and how recently you open things, the time of day, what you just
-launched, the wifi you're on and the app you came from. All local.
+| | |
+|---|---|
+| Open things | `firefox`, `open github.com`, `go to my youtube window` |
+| Find files | `pdfs from last week`, `invoice docs bigger than 5mb`, `images in downloads` |
+| Change settings | `wifi off`, `louder`, `turn up the volume`, `my screen is too bright` |
+| Do several things | `turn off wifi and lock the screen` |
+| Do it later | `lock the screen in 10 minutes`, `mute for an hour` |
+| Take it back | `undo that` |
+| Get reminded | `remind me to call mom in 1h` |
+| Get answers | `5 km to miles`, `100 usd to eur`, `time in tokyo`, `days until christmas`, `2+2` |
 
-**Takes sentences, in any order, with typos.** `wifi off`, `disable
-bluetooth`, `louder`, `turn up the volume`, `night light 3500`, `keep
-awake for 2 hours`, `performance mode`, `remind me to call mum in 1h`,
-`how do i take a screenshot`, `which key opens the browser`, `my screen is
-too bright`.
+Word order doesn't matter and typos are fine. [Usage](docs/usage.md) has the
+rest.
 
-**Learns new tricks from a file.** A [block](docs/blocks.md) is a few lines
-of TOML: what to run and how people ask for it. The built-in ones are the
-same files, so you can change or drop any of them.
+## What else it does
 
-**Finds files without syntax.** `screenshots today`, `pdfs from last
-week`, `invoice docs bigger than 5mb`, `images in downloads`, `from 4 jan
-to 5 march`. An in-memory index of your home answers in well under a
-millisecond, ranked like fzf, files you open first. A strong match shows
-up in a normal search too, no prefix needed.
-
-**Answers inline.** `5 km to miles`, `44 degrees` (your local unit),
-`100 usd to inr`, `time in tokyo`, `3pm london to new york`, `days until
-christmas`, `2+2`. Enter copies.
-
-**Controls the machine.** Wifi and bluetooth over D-Bus, volume,
-brightness, outputs, workspaces, do not disturb, nightlight, keep awake,
-power profiles, clipboard history with image previews, every keybind with
-a readable combo, emoji, kill a process.
-
-**Adapts to the setup.** `nzlauncher setup` picks what it can be asked for,
-its face and its theme. `nzlauncher setup show` prints what it found
-(compositor, wifi, power, notifications, idle, nightlight) and which
-command each action will run. Anything can be overridden in `config.toml`:
-a backend, a command (`terminal = "foot -e {cmd}"`), or a whole provider
-switched off.
-
-**Two faces, one engine.** A GTK4 window with real icons and a preview
-pane, or a terminal UI that shows previews too (images in Ghostty and
-kitty). A small daemon keeps everything warm, so a keystroke costs well
-under a millisecond. Anything else can drive it over a socket.
+- With an empty box it lists what you are likely to open next. It goes by how
+  often and how recently you used things, the time of day, the wifi you are on
+  and the app you came from.
+- You can teach it more. A [block](docs/blocks.md) is a small TOML file with a
+  command and the ways people ask for it. The built-in features are blocks too,
+  so you can change them or turn them off.
+- It works with what you have: iwd or NetworkManager, mako or swaync or dunst,
+  and so on. `nzlauncher setup show` prints what it found, and `config.toml`
+  overrides it.
+- It comes as a GTK4 window or a terminal UI, both with previews. Your own
+  frontend can use it over a [socket](docs/protocol.md).
 
 ## Install
 
@@ -70,38 +59,33 @@ paru -S nzlauncher-bin
 systemctl --user enable --now nzlauncher
 ```
 
-Anywhere else, the prebuilt binaries:
+Other distros, with the prebuilt binaries:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/tuklu/nZlauncher/dev/install.sh | bash
 ```
 
-Or build it (needs go, and gtk4 + gtk4-layer-shell dev files for the GTK
-face):
+Or build it. You need go, and the gtk4 and gtk4-layer-shell development files
+for the GTK window:
 
 ```sh
 git clone https://github.com/tuklu/nZlauncher && cd nZlauncher
-go build -o ~/.local/bin/nzlauncher ./cmd/nzlauncher
+CGO_ENABLED=0 go build -o ~/.local/bin/nzlauncher ./cmd/nzlauncher
 go build -o ~/.local/bin/nzlauncher-gtk ./cmd/nzlauncher-gtk
 ```
 
-Then bind it. Lua config:
+Then:
 
-```lua
-hl.bind("SUPER + SPACE", hl.dsp.exec_cmd("nzlauncher bar"), { desc = "nZlauncher" })
-```
+1. Set a key that runs `nzlauncher bar`.
+   [Desktops](docs/desktops.md#set-a-key) shows where on GNOME, KDE, COSMIC,
+   Hyprland, sway and niri.
+2. Without the Arch package, have `nzlauncher serve` start when you log in.
+3. Run `nzlauncher setup` to pick the features, the window and the theme. The
+   terminal UI needs ghostty, so choose GTK if you don't have it.
 
-hyprlang config:
-
-```conf
-bind = SUPER, SPACE, exec, nzlauncher bar
-```
-
-The first run writes `~/.config/nzlauncher/` with every setting commented
-out at its default. Optional tools each switch something on: cliphist and
-wl-clipboard (clipboard), iwd or NetworkManager (wifi), hyprsunset
-(nightlight), power-profiles-daemon or tlp-pd (power), grim and slurp
-(screenshots), ghostty (terminal face).
+Some features need another program: cliphist and wl-clipboard for clipboard
+history, power-profiles-daemon or tlp-pd for power profiles, grim and slurp for
+screenshots.
 
 ## How it compares
 
@@ -114,9 +98,7 @@ wl-clipboard (clipboard), iwd or NetworkManager (wifi), hyprsunset
 | Extensions | scripts in any language | React, Raycast store | Elephant providers, menus | scripts, dmenu |
 | Written in | Go | C++, Qt | Rust, GTK4 | C |
 
-Vicinae is the one to look at if you want Raycast's extension store.
-nZlauncher goes the other way: no extension runtime, everything built in
-and offline, and sentences instead of commands to remember.
+If you want Raycast's extensions, use Vicinae.
 
 ## Docs
 
@@ -124,9 +106,9 @@ and offline, and sentences instead of commands to remember.
 |---|---|
 | [Usage](docs/usage.md) | searching, prefix words, sentences, files, answers, fallbacks |
 | [Configuration](docs/configuration.md) | config.toml, backends, commands, catalog, themes |
-| [Hyprland](docs/hyprland.md) | binds, window and layer rules |
+| [Desktops](docs/desktops.md) | setting a key, what works where, window rules |
 | [Blocks](docs/blocks.md) | teaching it new things to be asked for |
-| [Voice](docs/voice.md) | experimental: saying it instead of typing it, the model to get |
+| [Voice](docs/voice.md) | speaking instead of typing, experimental |
 | [Plugins](docs/plugins.md) | writing your own providers |
 | [How it works](docs/how-it-works.md) | routing, ranking, the file index, the learning model, speed |
 | [Protocol](docs/protocol.md) | the daemon socket, for writing your own frontend |
