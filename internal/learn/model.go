@@ -118,20 +118,25 @@ func (m *Model) Bonus(id string, now time.Time, curSSID, curFocus string) float6
 }
 
 // Learned aliases: this exact query (or one it prefixes) led to these picks
-// before. Two confirmations required; exact matches can outrank anything.
+// before. A sentence is learned at once, a single word needs two picks: it is
+// often just the start of a name. Exact matches can outrank anything.
 func (m *Model) AliasBonuses(q string) map[string]float64 {
 	bonuses := map[string]float64{}
 	if q == "" {
 		return bonuses
 	}
 
-	apply := func(picks map[string]int, scale float64) {
+	apply := func(stored string, picks map[string]int, scale float64) {
+		needed := 2
+		if strings.Contains(stored, " ") {
+			needed = 1
+		}
 		total := 0
 		for _, c := range picks {
 			total += c
 		}
 		for id, c := range picks {
-			if c < 2 {
+			if c < needed {
 				continue
 			}
 			if v := scale * float64(c) / float64(total); v > bonuses[id] {
@@ -141,12 +146,12 @@ func (m *Model) AliasBonuses(q string) map[string]float64 {
 	}
 
 	if picks := m.aliases[q]; picks != nil {
-		apply(picks, 150)
+		apply(q, picks, 150)
 	}
 	if len(q) >= 2 {
 		for stored, picks := range m.aliases {
 			if stored != q && strings.HasPrefix(stored, q) {
-				apply(picks, 70)
+				apply(stored, picks, 70)
 			}
 		}
 	}
