@@ -79,6 +79,11 @@ func (m *tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.cursor < len(m.actions) {
 				a := m.actions[m.cursor]
 				learn.Record(a.ID, m.query)
+				if q, ok := a.Refill(); ok {
+					m.query = q
+					m.refresh()
+					return m, nil
+				}
 				m.picked = a.Cmd
 			}
 			return m, tea.Quit

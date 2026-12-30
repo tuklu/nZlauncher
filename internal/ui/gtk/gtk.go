@@ -224,6 +224,11 @@ func buildWindow(app *gtk.Application, mode string, resident bool, picked *strin
 		if idx >= 0 && idx < len(actions) {
 			a := actions[idx]
 			learn.RecordFor(a.ID, entry.Text(), f.focused)
+			if q, ok := a.Refill(); ok {
+				entry.SetText(q)
+				entry.SetPosition(-1)
+				return
+			}
 			if resident {
 				win.SetVisible(false)
 				shell.LaunchAfterHide(a.Cmd)

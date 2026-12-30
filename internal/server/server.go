@@ -42,6 +42,7 @@ type Result struct {
 	Display  string `json:"display"`
 	Hint     string `json:"hint,omitempty"`
 	Preview  string `json:"preview,omitempty"`
+	Fill     string `json:"fill,omitempty"` // query to show in place, instead of running cmd
 }
 
 type Response struct {
@@ -163,7 +164,8 @@ func respond(req Request) Response {
 func results(acts []action.Action) []Result {
 	out := make([]Result, len(acts))
 	for i, a := range acts {
-		out[i] = Result{ID: a.ID, Name: a.Name, Icon: a.Icon, IconName: a.IconName, Group: a.Group, Cmd: a.Cmd, Display: a.Display(), Hint: a.Hint, Preview: a.Preview}
+		fill, _ := a.Refill()
+		out[i] = Result{Fill: fill, ID: a.ID, Name: a.Name, Icon: a.Icon, IconName: a.IconName, Group: a.Group, Cmd: a.Cmd, Display: a.Display(), Hint: a.Hint, Preview: a.Preview}
 	}
 	return out
 }
