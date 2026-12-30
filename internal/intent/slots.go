@@ -29,7 +29,8 @@ const (
 var numberWords = map[string]float64{
 	"a": 1, "an": 1, "one": 1, "half": 0.5, "two": 2, "three": 3, "four": 4, "five": 5,
 	"six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12,
-	"fifteen": 15, "twenty": 20, "thirty": 30, "couple": 2, "few": 3, "several": 3,
+	"thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19,
+	"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90, "hundred": 100, "couple": 2, "few": 3, "several": 3,
 }
 
 // Number reads "5", "2.5", "a", "two", "a couple", "a few".
@@ -39,6 +40,28 @@ func Number(s string) (float64, bool) {
 	}
 	n, err := strconv.ParseFloat(s, 64)
 	return n, err == nil && n >= 0
+}
+
+// Numeral is Number over one word or two: "forty five".
+func Numeral(ws []Word, i int) (n float64, used int) {
+	if i >= len(ws) {
+		return 0, 0
+	}
+	n, ok := Number(ws[i].Canon)
+	if !ok {
+		return 0, 0
+	}
+	if i+1 < len(ws) && numberWords[ws[i].Canon] >= 1 {
+		next := numberWords[ws[i+1].Canon]
+		switch one := ws[i+1].Canon; {
+		case one == "a" || one == "an" || one == "few" || one == "several" || one == "couple":
+		case n >= 20 && n < 100 && next >= 1 && next < 10:
+			return n + next, 2
+		case n < 10 && next == 100:
+			return n * next, 2
+		}
+	}
+	return n, 1
 }
 
 // splitNumber cuts "10m" into 10 and "m".
@@ -75,8 +98,8 @@ func Duration(ws []Word, i int) (time.Duration, int) {
 			j++
 		}
 	}
-	if n, ok := Number(ws[j].Canon); ok && j+1 < len(ws) {
-		k := j + 1
+	if n, used := Numeral(ws, j); used > 0 && j+used < len(ws) {
+		k := j + used
 		if ws[k].Canon == "of" && k+1 < len(ws) {
 			k++
 		}

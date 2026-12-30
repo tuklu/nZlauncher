@@ -2,8 +2,9 @@
 
 A launcher for Linux that learns how you use it and takes plain English.
 One box for apps, windows, files, answers and system controls, ranked by
-what you actually open and when. No AI in it, no network for any of it (except
-currency rates, once a day, if you want them).
+what you actually open and when. No AI needed, no network for any of it (except
+currency rates, once a day, if you want them). Voice and a local model are
+there to try, experimental and off until you set them up.
 
 Alpha. Wayland. Windows and workspaces work on Hyprland, sway and niri;
 keybinds are Hyprland's. The rest of the system is detected, so it works

@@ -108,8 +108,8 @@ func (s snapshot) suggestions(q string) []action.Action {
 // provider takes: "40", "+10", "-5", "mute"; "" when they say no level.
 func levelArg(ws []intent.Word) string {
 	sign, amount, muted := "", "", ""
-	for _, w := range ws {
-		switch c := w.Canon; {
+	for i := 0; i < len(ws); i++ {
+		switch c := ws[i].Canon; {
 		case c == "up" || c == "down":
 			sign = map[string]string{"up": "+", "down": "-"}[c]
 		case c == "mute" || c == "unmute":
@@ -130,11 +130,17 @@ func levelArg(ws []intent.Word) string {
 			if strings.HasPrefix(c, "+") || strings.HasPrefix(c, "-") {
 				sign, c = c[:1], c[1:]
 			}
-			n, ok := intent.Number(c)
+			n, used := intent.Numeral(ws, i) // "forty five"
+			ok := used > 0
+			if ok {
+				i += used - 1
+			} else {
+				n, ok = intent.Number(c)
+			}
 			if muted != "" {
 				continue // "mute it, i need to make a call"
 			}
-			if !ok || n > 100 || !isDigits(strings.ReplaceAll(c, ".", "")) {
+			if !ok || !(n <= 100) {
 				return ""
 			}
 			amount = fmt.Sprint(int(n))
