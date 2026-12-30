@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/tuklu/nZlauncher/internal/action"
+	"github.com/tuklu/nZlauncher/internal/blocks"
 	"github.com/tuklu/nZlauncher/internal/files"
 	"github.com/tuklu/nZlauncher/internal/intent"
 	"github.com/tuklu/nZlauncher/internal/learn"
@@ -149,7 +150,26 @@ func (s snapshot) follow(a action.Action) (rows []action.Action, ok bool) {
 	return nil, false
 }
 
-// Sentences is one way to say each thing the blocks can do, slots included.
+var examples = strings.NewReplacer(" {sentence}", " me in 20 minutes to stretch", "{minutes}", "10 minutes", "{rest}", "firefox")
+
+// spelled is a phrase with its slot filled in, once for each thing it can be.
+func spelled(say string) []string {
+	slot := blocks.GrammarSlot(say)
+	switch slot {
+	case "", sentenceSlot:
+		return []string{examples.Replace(say)}
+	case levelSlot:
+		return []string{strings.Replace(say, slot, "up", 1), strings.Replace(say, slot, "down", 1), strings.Replace(say, slot, "40", 1), strings.Replace(say, slot, "mute", 1)}
+	}
+	var all []string
+	for choice := range strings.SplitSeq(strings.Trim(slot, "{}"), "|") {
+		all = append(all, strings.Replace(say, slot, choice, 1))
+	}
+	return all
+}
+
+// Sentences is one way to say each thing the blocks can do, but for what
+// cannot be taken back: a model is not to come up with that.
 func Sentences() ([]string, error) {
 	snap, err := cache.snapshot(time.Now())
 	if err != nil {
@@ -157,8 +177,11 @@ func Sentences() ([]string, error) {
 	}
 	var said []string
 	add := func(a action.Action) {
+		if snap.careful[a.ID] {
+			return
+		}
 		if len(a.Say) > 0 {
-			said = append(said, a.Say[0])
+			said = append(said, spelled(a.Say[0])...)
 		} else if a.Group != "app" && a.Name != "" {
 			said = append(said, a.Name)
 		}
@@ -169,11 +192,11 @@ func Sentences() ([]string, error) {
 	for _, id := range slices.Sorted(maps.Keys(snap.slotted)) {
 		add(snap.slotted[id])
 	}
-	return append(said, "open {rest}"), nil
+	return append(said, "open firefox"), nil
 }
 
-// Knows reports whether a sentence leads to something here, a list to pick
-// from included.
+// Knows reports whether a sentence leads to something here that Sentences
+// would name, a list to pick from included.
 func Knows(sentence string) bool {
 	now := time.Now()
 	snap, err := cache.snapshot(now)
@@ -182,6 +205,9 @@ func Knows(sentence string) bool {
 	}
 	q := strings.ToLower(strings.TrimSpace(sentence))
 	ctx := snap.context("", now)
-	_, sure := snap.clear(ctx, q)
-	return sure || len(snap.answerAsk(snap.asks.Match(q, files.Named), askSure)) > 0
+	if matches := snap.asks.Match(q, files.Named); len(matches) > 0 && matches[0].Score >= askSure {
+		return !snap.careful[matches[0].ID]
+	}
+	a, sure := snap.clear(ctx, q)
+	return sure && a.Group != "several" && !snap.careful[a.ID]
 }

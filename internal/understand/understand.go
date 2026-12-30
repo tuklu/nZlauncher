@@ -14,11 +14,15 @@ import (
 
 const patience = 2 * time.Minute // a cold model on a slow machine
 
-const instructions = `A launcher controls a Linux computer. It understands only the kinds of sentences in this list, one per line. {level} is a percentage, up or down; {on|off} is one of the words; {rest} is free text; {minutes} is a duration.
+const instructions = `You translate what a person says into a command for a Linux launcher. These are all the commands it has, one per line. Numbers, durations and names in them can be changed.
 
 %s
 
-Say what the user wants as one sentence from the list, with the slots filled in. If nothing in the list does what the user wants, answer with an empty sentence. The user may write in any language and make mistakes.`
+First work out what the person wants to happen on their computer, whatever the language and however it is misspelt. Then answer with the one command that does it, copied from the list. If no command does it, answer with an empty command: a wrong command is worse than none.
+
+"its too loud" -> {"command": "volume down"}
+"awaaz band karo" -> {"command": "volume mute"}
+"tell me a joke" -> {"command": ""}`
 
 type message struct {
 	Role    string `json:"role"`
@@ -44,10 +48,10 @@ func Reword(url, model, q string, known []string) (string, error) {
 			{"user", q},
 		},
 		"response_format": map[string]any{"type": "json_schema", "json_schema": map[string]any{
-			"name": "sentence", "strict": true,
+			"name": "command", "strict": true,
 			"schema": map[string]any{
-				"type": "object", "required": []string{"sentence"}, "additionalProperties": false,
-				"properties": map[string]any{"sentence": map[string]any{"type": "string"}},
+				"type": "object", "required": []string{"command"}, "additionalProperties": false,
+				"properties": map[string]any{"command": map[string]any{"type": "string"}},
 			},
 		}},
 	})
@@ -67,11 +71,11 @@ func Reword(url, model, q string, known []string) (string, error) {
 	if len(answer.Choices) == 0 {
 		return "", errors.New("the model gave no answer")
 	}
-	var said struct{ Sentence string }
+	var said struct{ Command string }
 	if err := json.Unmarshal([]byte(answer.Choices[0].Message.Content), &said); err != nil {
 		return "", fmt.Errorf("the model did not answer in the form asked for: %w", err)
 	}
-	return strings.TrimSpace(said.Sentence), nil
+	return strings.TrimSpace(said.Command), nil
 }
 
 func firstModel(client *http.Client, url string) (string, error) {

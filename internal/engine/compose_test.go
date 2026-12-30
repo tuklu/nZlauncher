@@ -2,6 +2,7 @@ package engine
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -168,6 +169,22 @@ func TestSpacesPutBack(t *testing.T) {
 	for q, want := range map[string]string{"lightup now": "Lamp On", "light dow n now": "Lamp Off"} {
 		if got := names(t, q); got[0] != want {
 			t.Errorf("%q: got %v, want %q", q, got, want)
+		}
+	}
+}
+
+func TestModelIsNotOfferedTheCareful(t *testing.T) {
+	withShed(t)
+	known, err := Sentences()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(known, "light up now") || !slices.Contains(known, "volume up") || slices.Contains(known, "blow up the shed") {
+		t.Errorf("known: %q", known)
+	}
+	for q, want := range map[string]bool{"light up now": true, "volume up": true, "blow up the shed": false, "boom": false, "light up now and blow up the shed": false, "order a pizza": false} {
+		if Knows(q) != want {
+			t.Errorf("%q: want %v", q, want)
 		}
 	}
 }

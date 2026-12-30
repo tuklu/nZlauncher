@@ -18,7 +18,7 @@ func TestReword(t *testing.T) {
 		}
 		body, _ := io.ReadAll(r.Body)
 		asked = string(body)
-		json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": `{"sentence":" wifi off "}`}}}})
+		json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": `{"command":" wifi off "}`}}}})
 	}))
 	defer server.Close()
 	got, err := Reword(server.URL+"/v1/", "", "wifi band karo", []string{"wifi {on|off}"})

@@ -150,7 +150,9 @@ With [Ollama](https://ollama.com) installed there is one more entry, `Work out
 what this means`. A model on your machine rewords the sentence into one the
 blocks know, in any language, and the launcher opens again with that. It
 never writes a command and nothing runs until you press Enter. What you pick
-is remembered, so the next time the model isn't needed. Another server or
+is remembered, so the next time the model isn't needed. It never suggests what
+can't be taken back, like a shutdown. Use a model of 4B or more: a 1.5B one
+mostly guessed wrong. Another server or
 model goes in `config.toml` under `[ai]`.
 
 ## The same thing on another machine
