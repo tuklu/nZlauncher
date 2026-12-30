@@ -26,7 +26,7 @@ func TestWhatPeopleType(t *testing.T) {
 		if !ok || strings.HasPrefix(line, "#") {
 			continue
 		}
-		got := asks.Match(q)
+		got := asks.Match(q, noNames)
 		if len(got) == 0 || got[0].Score < 0.6 || !slices.Contains(strings.Split(want, "|"), got[0].ID) {
 			t.Errorf("%q: want %s, got %v", q, want, got[:min(2, len(got))])
 		}
@@ -38,7 +38,7 @@ func TestForbiddenIsNotAsked(t *testing.T) {
 	acts, _ := Load()
 	asks := Asks(acts)
 	for _, q := range []string{"don't shut down the computer", "do not restart the computer", "never empty the trash"} {
-		for _, m := range asks.Match(q) {
+		for _, m := range asks.Match(q, noNames) {
 			if m.ID == "shutdown" || m.ID == "restart" || m.ID == "trash-empty" {
 				t.Errorf("%q offers %s", q, m.ID)
 			}
@@ -97,3 +97,5 @@ func TestSwitch(t *testing.T) {
 		t.Error("the user's block was overwritten")
 	}
 }
+
+func noNames(string) bool { return false }

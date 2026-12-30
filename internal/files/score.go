@@ -16,6 +16,8 @@ const (
 	bonusStem     = 12
 	scorePath     = 6
 	bonusPathPart = 3
+	scoreTypo     = scoreMatch - 1
+	typoLetters   = 5 // shorter words are a slip away from too many others
 	// a term at the start of the name or of a word in it: strong enough for
 	// the file to show among apps in a plain search
 	strongTerm = scoreMatch + bonusBoundary
@@ -74,6 +76,45 @@ func pathScore(ldir, t string) int {
 	return scorePath
 }
 
+// typoScore is for a term with one slip in it (a letter missing, doubled,
+// wrong or swapped with the next) at the start of a word in the name:
+// scoreTypo when it is the whole word, a point less when the word goes on.
+func typoScore(lname, t string) int {
+	if len(t) < typoLetters {
+		return 0
+	}
+	best := 0
+	for i := range len(lname) {
+		if i > 0 && !isSeparator(lname[i-1]) {
+			continue
+		}
+		s := lname[i:]
+		at := 0
+		for at < len(s) && at < len(t) && s[at] == t[at] {
+			at++
+		}
+		if at == len(t) {
+			continue
+		}
+		in, typed := s[at:], t[at:]
+		for _, skip := range [...][2]int{{1, 0}, {0, 1}, {1, 1}, {2, 2}} {
+			if len(in) < skip[0] || len(typed) < skip[1] {
+				continue
+			}
+			if skip[0] == 2 && (in[0] != typed[1] || in[1] != typed[0]) {
+				continue
+			}
+			if after, ok := strings.CutPrefix(in[skip[0]:], typed[skip[1]:]); ok {
+				if after == "" || isSeparator(after[0]) {
+					return scoreTypo
+				}
+				best = scoreTypo - 1
+			}
+		}
+	}
+	return best
+}
+
 // fuzzyScore is for names that hold the term's letters in order but not
 // together ("cfgtoml" in "config.toml"): a point per letter, more for
 // letters that follow each other or start a word, less the wider the
@@ -108,18 +149,20 @@ func fuzzyScore(lname, t string) int {
 		}
 		start = first + 1
 	}
-	return min(best, scoreMatch-1)
+	return min(best, scoreTypo-2)
 }
 
 // scoreEntry scores entry i against every term: each has to land in the
 // name or, failing that, in its folder path, and at least one in the name.
-// fuzzy lets a term land with its letters in order. strong is whether every
-// term landed at the start of the name or of a word in it.
-func (ix *index) scoreEntry(i int, terms []string, fuzzy bool) (score int, strong, ok bool) {
+// In the loose pass (exact is set) a term that is not a name as typed may
+// have a slip in it, and with fuzzy only its letters in order. strong is
+// whether every term landed at the start of the name or of a word in it.
+func (ix *index) scoreEntry(i int, terms []string, exact []bool, fuzzy bool) (score int, strong, ok bool) {
 	e := &ix.entries[i]
 	lname, name := ix.lowerName(i), ix.origName(i)
 	inName, strong := false, true
-	for _, t := range terms {
+	for n, t := range terms {
+		loose := exact != nil && !exact[n]
 		s := termScore(lname, name, t)
 		switch {
 		case s > 0:
@@ -127,7 +170,10 @@ func (ix *index) scoreEntry(i int, terms []string, fuzzy bool) (score int, stron
 			strong = strong && s >= strongTerm
 		case pathScore(ix.lowerDirs[e.dir], t) > 0:
 			s, strong = pathScore(ix.lowerDirs[e.dir], t), false
-		case fuzzy && len(t) >= 3:
+		case loose && typoScore(lname, t) > 0:
+			s = typoScore(lname, t)
+			inName, strong = true, strong && s == scoreTypo
+		case loose && fuzzy && len(t) >= 3:
 			if s = fuzzyScore(lname, t); s == 0 {
 				return 0, false, false
 			}

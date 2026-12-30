@@ -117,6 +117,7 @@ func TestRanking(t *testing.T) {
 	mk("notes/myConfigNotes.md")
 	mk(".config/nzlauncher/config.toml")
 	mk("work/invoice-march.pdf")
+	mk("games/match.txt")
 	current.Store(build(Config{Roots: []string{root}}))
 	defer SetBoosts(nil)
 
@@ -145,6 +146,16 @@ func TestRanking(t *testing.T) {
 	}
 	if got := names(Filter{Terms: []string{"invmar"}, Fuzzy: true}); !slices.Equal(got, []string{"work/invoice-march.pdf"}) {
 		t.Fatalf("fuzzy: %v", got)
+	}
+	// one slip a word; a word that is a name as typed is not a slip
+	for typed, want := range map[string]string{
+		"invocie": "work/invoice-march.pdf", "invoce": "work/invoice-march.pdf",
+		"invooice": "work/invoice-march.pdf", "imvoice march": "work/invoice-march.pdf",
+		"invoice match": "", "backup reconfgi": "notes/old-reconfig-backup.txt",
+	} {
+		if got := strings.Join(names(Filter{Terms: strings.Fields(typed), Typos: true}), " "); got != want {
+			t.Errorf("%s: %q, want %q", typed, got, want)
+		}
 	}
 	// a file the user opens beats a better spelled one
 	SetBoosts(map[string]int{filepath.Join(root, "notes/old-reconfig-backup.txt"): 30})

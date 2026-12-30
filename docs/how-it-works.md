@@ -64,9 +64,14 @@ extension; a term found only in the folder path scores 6 to 9, and at
 least one term has to be in the name. Long names lose up to 4. Files the
 user opens get up to 30 more: frecency of picks through nzlauncher, and
 the desktop's recently-used list; those paths are resolved to index
-entries once per change, so the boost costs a map lookup. When an
-explicit file search finds nothing, one more pass over every name accepts
-the letters in order, scored by how close together they sit.
+entries once per change, so the boost costs a map lookup.
+
+When nothing has the name as typed, one more pass over every name accepts
+one slip a word: a letter missing, doubled, wrong or swapped (`invocie`).
+A word that is in the name of one of your files is taken as you typed it,
+here and in sentences, so `albert` never becomes `alert` when you have an
+albert.conf. An explicit file search also accepts the letters in order,
+scored by how close together they sit.
 
 The index is rebuilt every 20 minutes and right after a change in home,
 Downloads, Desktop, Documents, Pictures, Screenshots, Videos or Music.

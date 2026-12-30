@@ -46,7 +46,7 @@ func listBlocks() {
 
 func tryAsk(sentence string) error {
 	acts, err := blocks.Load()
-	matches := blocks.Asks(acts).Match(sentence)
+	matches := blocks.Asks(acts).Match(sentence, func(string) bool { return false })
 	for _, m := range matches[:min(5, len(matches))] {
 		fmt.Printf("%.2f  %s\n", m.Score, m.ID)
 	}

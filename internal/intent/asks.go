@@ -101,15 +101,17 @@ func weightOf(asks, users int) float64 {
 	return math.Log(1 + float64(asks)/float64(users))
 }
 
-// Match is every ask q comes near, best first, one entry per ask.
-func (a *Asks) Match(q string) []Asked {
+// Match is every ask q comes near, best first, one entry per ask. named
+// tells which words are names here, like a file's: those are spelled as
+// meant.
+func (a *Asks) Match(q string, named func(word string) bool) []Asked {
 	tokens := askTokens(q)
 	minutes, tokens := takeMinutes(tokens)
 	typed := slices.Clone(tokens)
 	guessed := map[string]bool{} // words that are only a corrected spelling
 	for i, t := range tokens {
 		if !a.known[t] {
-			if fixed, ok := a.spell.Correct(t); ok {
+			if fixed, ok := a.spell.Correct(t); ok && !named(t) {
 				tokens[i] = fixed
 				for _, w := range askWords([]string{fixed}) {
 					guessed[w] = true

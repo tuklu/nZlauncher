@@ -3,6 +3,7 @@ package engine
 
 import (
 	"os"
+	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
@@ -67,7 +68,7 @@ func QueryFor(raw, focusedClass string) ([]action.Action, error) {
 		// one word is a name being typed, not a sentence
 		var asked []intent.Asked
 		if strings.Contains(q, " ") {
-			asked = snap.asks.Match(q)
+			asked = snap.asks.Match(q, files.Named)
 		}
 		sure := func(least float64) []action.Action {
 			acts := snap.answerAsk(asked, least)
@@ -112,6 +113,10 @@ func QueryFor(raw, focusedClass string) ([]action.Action, error) {
 			}
 			if len(matched) == 0 {
 				matched = suggestions(q)
+			}
+			// a slip in a file name; only a name looks like "wifi_confg"
+			if len(matched) == 0 || strings.ContainsAny(q, "._-") {
+				matched = append(misspeltFiles(q), matched...)
 			}
 			ranked = append(append(ranked, matched...), snap.fallback(raw)...)
 		}
@@ -253,6 +258,7 @@ const (
 	filesInSearch   = 2
 	filesAfterApps  = 2
 	filesMinLetters = 3
+	filesInName     = 3 // words
 )
 
 func withFiles(ranked []action.Action, q string) []action.Action {
@@ -283,6 +289,21 @@ func withFiles(ranked []action.Action, q string) []action.Action {
 		at++
 	}
 	return slices.Concat(ranked[:at], providers.FileActions(strong), ranked[at:])
+}
+
+// misspeltFiles reads every name, so a sentence, which is no file name, does
+// not get to.
+func misspeltFiles(q string) []action.Action {
+	terms := strings.Fields(q)
+	if !providers.On("files") || len(terms) > filesInName {
+		return nil
+	}
+	hits, _ := files.Search(files.Filter{Terms: terms, Limit: 6, Typos: true})
+	ext := filepath.Ext(q) // "example.work" is a site, not example-workshop.txt
+	hits = slices.DeleteFunc(hits, func(h files.Hit) bool {
+		return !h.Strong || h.Buried || !strings.HasSuffix(strings.ToLower(h.Path), ext)
+	})
+	return providers.FileActions(hits[:min(len(hits), filesInSearch)])
 }
 
 func withoutRun(fb []action.Action) []action.Action {

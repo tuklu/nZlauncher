@@ -3,6 +3,7 @@ package files
 import (
 	"bytes"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -23,6 +24,9 @@ type Filter struct {
 	// when nothing matches as typed, try the terms' letters in order
 	// ("cfgtoml"); that pass reads every name, so only explicit file searches ask
 	Fuzzy bool
+	// Typos is the same with one slip a word and nothing looser, cheap to
+	// trust in a search that did not ask for files
+	Typos bool
 }
 
 func (f Filter) Empty() bool {
@@ -74,9 +78,9 @@ func Search(f Filter) (hits []Hit, ok bool) {
 	}
 	c := newCollector(ix, f)
 	collect(c, ix, f, lo, hi, byType)
-	if len(c.top) == 0 && f.Fuzzy && len(f.Terms) > 0 {
+	if exact := ix.namedTerms(f.Terms); len(c.top) == 0 && (f.Fuzzy || f.Typos) && slices.Contains(exact, false) {
 		c = newCollector(ix, f)
-		c.fuzzy = true
+		c.exact = exact
 		inParallel(c, hi-lo, func(part *collector, a, b int) {
 			for i := lo + a; i < lo+b; i++ {
 				part.consider(i)
@@ -246,6 +250,42 @@ func (ix *index) candidates(terms []string) ([]uint32, bool) {
 	return union, true
 }
 
+// Named reports whether word is a word in the name of one of the user's own
+// files, so it is spelled the way they meant it.
+func Named(word string) bool {
+	ix := current.Load()
+	return ix != nil && ix.named(strings.ToLower(word))
+}
+
+func (ix *index) named(word string) bool {
+	list, ok := ix.candidates([]string{word})
+	return ok && slices.ContainsFunc(list, func(id uint32) bool {
+		return !ix.buried[ix.entries[id].dir] && hasWord(ix.lowerName(int(id)), word)
+	})
+}
+
+func (ix *index) namedTerms(terms []string) []bool {
+	named := make([]bool, len(terms))
+	for i, t := range terms {
+		named[i] = ix.named(t)
+	}
+	return named
+}
+
+func hasWord(lname, word string) bool {
+	for off := 0; ; {
+		k := strings.Index(lname[off:], word)
+		if k < 0 {
+			return false
+		}
+		i, end := off+k, off+k+len(word)
+		if (i == 0 || isSeparator(lname[i-1])) && (end == len(lname) || isSeparator(lname[end])) {
+			return true
+		}
+		off = i + 1
+	}
+}
+
 // Lists and ranges this long are split across cores.
 const splitAbove = 20000
 
@@ -272,7 +312,7 @@ func inParallel(c *collector, n int, search func(part *collector, lo, hi int)) {
 	var wg sync.WaitGroup
 	for p := range parts {
 		results[p] = newCollector(c.ix, c.f)
-		results[p].fuzzy = c.fuzzy
+		results[p].exact = c.exact
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -290,9 +330,11 @@ func inParallel(c *collector, n int, search func(part *collector, lo, hi int)) {
 // collector keeps the best Limit matches as they are found, so a query that
 // matches 100k files never holds 100k of them.
 type collector struct {
-	ix    *index
-	f     Filter
-	fuzzy bool
+	ix *index
+	f  Filter
+	// set for the loose pass: which terms are names as typed, and so have to
+	// match as typed; only the others may be misspelt
+	exact []bool
 	dirOK []int8 // per directory: 0 not checked yet, 1 inside InDirs, -1 outside
 	top   []match
 }
@@ -314,7 +356,7 @@ func (c *collector) consider(i int) {
 	score, strong := 0, false
 	if len(f.Terms) > 0 {
 		var ok bool
-		if score, strong, ok = ix.scoreEntry(i, f.Terms, c.fuzzy); !ok {
+		if score, strong, ok = ix.scoreEntry(i, f.Terms, c.exact, f.Fuzzy); !ok {
 			return
 		}
 	}
