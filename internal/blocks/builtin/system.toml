@@ -7,7 +7,7 @@ say = ["what is eating my cpu", "cpu usage", "what is using the cpu", "computer 
 
 [[action]]
 id = "battery"
-tells = "cat /sys/class/power_supply/BAT*/capacity /sys/class/power_supply/BAT*/status | paste -sd' ' | { read -r level state; [ -n \"$state\" ] && echo \"Battery $level%, $state\"; }"
+tells = "for b in /sys/class/power_supply/BAT*; do echo \"$(cat \"$b/capacity\")%, $(cat \"$b/status\")\"; done 2>/dev/null | paste -sd'/' | sed 's/^/Battery /; s,/, and ,g'"
 name = "Battery"
 icon = "󰁹"
 group = "info"

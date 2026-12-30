@@ -121,6 +121,9 @@ say = ["work mode", "time to work"]
 undo = "dnd off and volume 50"
 ```
 
+A block from someone else cannot have `steps` or `undo`: they would run
+outside its sandbox.
+
 Each step has to mean exactly one thing. A step that is only a guess stops the
 routine there. `nzlauncher do "dnd on" "volume 20"` does the same from a
 script or a keybind.

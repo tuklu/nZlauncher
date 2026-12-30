@@ -242,7 +242,7 @@ func levelNow(of string, read func() (int, bool)) string {
 	if !ok {
 		return ""
 	}
-	return fmt.Sprintf("%s %d", of, n)
+	return fmt.Sprintf("%s %d", of, min(max(n, 1), 100)) // a louder one cannot be asked for
 }
 
 // level reads "40", "40%", "+10", "-5", "up", "down" (a step of 5).

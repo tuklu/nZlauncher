@@ -203,12 +203,13 @@ func planned(a action.Action, name, cmd string) action.Action {
 }
 
 // plan hands a command to systemd, which runs it also when the launcher and
-// its daemon are gone. The @planned list finds it by the unit's name.
+// its daemon are gone. The @planned list finds it by the unit's name. An app
+// it opens stays when the unit is done.
 func plan(label, timer, cmd string) string {
 	if timer != "" {
 		timer += " --timer-property=AccuracySec=1s"
 	}
-	return fmt.Sprintf(`systemd-run --user --quiet --collect --expand-environment=no --unit="%s$(date +%%s%%N)" --description=%s %s sh -c %s && notify-send -u low %s || notify-send %s`,
+	return fmt.Sprintf(`systemd-run --user --quiet --collect --property=KillMode=process --expand-environment=no --unit="%s$(date +%%s%%N)" --description=%s %s sh -c %s && notify-send -u low %s || notify-send %s`,
 		providers.PlannedUnit, shell.Quote(label), timer, shell.Quote(cmd), shell.Quote(label), shell.Quote("Could not plan: "+label))
 }
 

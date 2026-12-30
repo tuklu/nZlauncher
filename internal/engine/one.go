@@ -11,6 +11,7 @@ import (
 	"github.com/tuklu/nZlauncher/internal/action"
 	"github.com/tuklu/nZlauncher/internal/files"
 	"github.com/tuklu/nZlauncher/internal/intent"
+	"github.com/tuklu/nZlauncher/internal/learn"
 )
 
 // meansOne is the one thing a sentence asks for, when there is no doubt: what
@@ -102,14 +103,18 @@ func Do(sentence string) (action.Action, error) {
 		return action.Action{}, err
 	}
 	ctx := snap.context("", now)
-	q := strings.ToLower(strings.TrimSpace(sentence))
-	if a, ok := snap.composed(ctx, q); ok {
-		return a, nil
-	}
-	if a, ok := snap.meansOne(ctx, q); ok {
+	if a, ok := snap.clear(ctx, sentence); ok {
 		return a, nil
 	}
 	return action.Action{}, fmt.Errorf("%q does not say one thing to do", sentence)
+}
+
+// clear is what a sentence asks for, one thing or several, without doubt.
+func (s snapshot) clear(ctx queryContext, sentence string) (action.Action, bool) {
+	if a, ok := s.composed(ctx, strings.ToLower(strings.TrimSpace(sentence))); ok {
+		return a, true
+	}
+	return s.meansOne(ctx, sentence)
 }
 
 func (s snapshot) context(focused string, now time.Time) queryContext {
@@ -118,19 +123,21 @@ func (s snapshot) context(focused string, now time.Time) queryContext {
 
 // follow is the rows of the lists that are about what was run last.
 func (s snapshot) follow(a action.Action) (rows []action.Action, ok bool) {
+	last := s.model
+	s.model = learn.BuildModel(nil) // what was asked with "again" is not asked again
 	ctx := s.context("", time.Now())
 	switch a.List {
 	case "@undo":
-		if e := s.model.Undoable(ctx.now); e != nil {
-			if back, ok := s.meansOne(ctx, e.Undo); ok {
+		if e := last.Undoable(ctx.now); e != nil {
+			if back, ok := s.clear(ctx, e.Undo); ok {
 				back.ID, back.Name, back.Hint = "undo", "Undo: "+back.Name, "you had: "+cmp.Or(e.Query, e.ID)
 				return []action.Action{back}, true
 			}
 		}
 		return nil, true
 	case "@again":
-		if e := s.model.Repeatable(); e != nil {
-			found := s.route(e.Query, "", ctx.now)
+		if e := last.Repeatable(); e != nil {
+			found := s.found(ctx, e.Query)
 			if i := slices.IndexFunc(found, func(a action.Action) bool { return a.ID == e.ID }); i >= 0 {
 				same := found[i]
 				same.ID, same.Name = "again", "Again: "+same.Name
@@ -175,7 +182,6 @@ func Knows(sentence string) bool {
 	}
 	q := strings.ToLower(strings.TrimSpace(sentence))
 	ctx := snap.context("", now)
-	_, one := snap.meansOne(ctx, q)
-	_, many := snap.composed(ctx, q)
-	return one || many || len(snap.answerAsk(snap.asks.Match(q, files.Named), askSure)) > 0
+	_, sure := snap.clear(ctx, q)
+	return sure || len(snap.answerAsk(snap.asks.Match(q, files.Named), askSure)) > 0
 }

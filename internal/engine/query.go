@@ -43,31 +43,34 @@ func QueryFor(raw, focusedClass string) ([]action.Action, error) {
 		return nil, err
 	}
 	q := strings.ToLower(strings.TrimSpace(raw))
-	ranked := snap.route(raw, focusedClass, start)
+	ctx := snap.context(focusedClass, start)
+	ranked := snap.found(ctx, raw)
 	if mended, ok := snap.mended(q, ranked); ok {
 		q = mended
-		found := withoutFallback(snap.route(q, focusedClass, start))
+		found := withoutFallback(snap.found(ctx, q))
 		ranked = append(found, without(ranked, found)...)
 	}
 	if strings.Contains(q, " ") {
-		if a, ok := snap.composed(snap.context(focusedClass, start), q); ok {
-			ranked = append([]action.Action{a}, without(ranked, []action.Action{a})...)
-		}
 		meant, known := snap.model.Meant(q)
 		if known {
-			ranked = withMeant(ranked, meant, func(q string) []action.Action {
-				again, err := cache.snapshot(start)
-				if err != nil {
-					return nil
-				}
-				return again.route(q, focusedClass, start)
-			})
+			ranked = withMeant(ranked, meant, func(q string) []action.Action { return snap.found(ctx, q) })
 		}
 		if !known || !meant.Sure {
 			ranked = snap.saferFirst(q, ranked)
 		}
 	}
 	return told(ranked), nil
+}
+
+// found is what a query leads to, a sentence for more than one thing or for
+// later included.
+func (s snapshot) found(ctx queryContext, raw string) []action.Action {
+	s.actions = slices.Clone(s.actions) // ranking sorts them in place
+	ranked := s.route(raw, ctx.focused, ctx.now)
+	if a, ok := s.composed(ctx, strings.ToLower(strings.TrimSpace(raw))); ok {
+		ranked = append([]action.Action{a}, without(ranked, []action.Action{a})...)
+	}
+	return ranked
 }
 
 // mended is the query with its spaces put back, when that finds something

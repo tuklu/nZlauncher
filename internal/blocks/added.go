@@ -85,6 +85,12 @@ func readAdded(path string) Block {
 	if _, b.Problem = toml.Decode(string(text), &head); b.Problem != nil {
 		return b
 	}
+	for _, a := range b.Actions {
+		if len(a.Steps) > 0 || a.Undo != "" {
+			b.Problem = fmt.Errorf("%s has steps or undo, which would run outside the sandbox", a.ID)
+			return b
+		}
+	}
 	b.Needs = head.Needs
 	for _, n := range b.Needs {
 		if !cage.Known(n) {
@@ -237,7 +243,7 @@ func Remove(name string) error {
 // Runs is what an entry does, for reading before it is added.
 func Runs(a action.Action) []string {
 	var runs []string
-	for _, command := range []string{a.Cmd, a.List} {
+	for _, command := range []string{a.Cmd, a.List, a.Tells} {
 		if command != "" {
 			runs = append(runs, command)
 		}

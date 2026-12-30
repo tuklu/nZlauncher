@@ -80,3 +80,17 @@ func TestAdded(t *testing.T) {
 		t.Error("an added block took a built-in's name")
 	}
 }
+
+func TestAddedCannotLeaveTheCage(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	file := filepath.Join(t.TempDir(), "focus.toml")
+	for _, extra := range []string{`undo = "restart the computer"`, `steps = ["restart the computer"]`} {
+		text := "[[action]]\nid = \"focus\"\nname = \"Focus\"\ncmd = \"true\"\n" + extra + "\n"
+		if err := os.WriteFile(file, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Add(file); err == nil {
+			t.Errorf("%s was accepted", extra)
+		}
+	}
+}

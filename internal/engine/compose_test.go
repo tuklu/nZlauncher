@@ -123,6 +123,24 @@ func TestUndoAndAgain(t *testing.T) {
 	}
 }
 
+func TestUndoAndAgainForSeveral(t *testing.T) {
+	snap, ctx := withShed(t)
+	both, _ := snap.composed(ctx, "light up now and light down now")
+	if err := learn.Record(both, "light up now and light down now"); err != nil {
+		t.Fatal(err)
+	}
+	for q, want := range map[string]string{"undo that": "Undo: Lamp On, then Lamp Off", "do that again": "Again: Lamp On, then Lamp Off"} {
+		if got := names(t, q); got[0] != want {
+			t.Errorf("%q: got %v, want %q", q, got, want)
+		}
+	}
+	// asked again, but something else was picked for it
+	if err := learn.Record(action.Action{ID: "ask-ai"}, "do that again"); err != nil {
+		t.Fatal(err)
+	}
+	names(t, "do that again")
+}
+
 func TestAnswersInPlace(t *testing.T) {
 	withShed(t)
 	if got := names(t, "how is the sky"); got[0] != "clear" {
