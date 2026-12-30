@@ -13,7 +13,7 @@ blob="https://github.com/tuklu/nZlauncher/blob/main"
 pages=(
     "usage.md:Usage"
     "configuration.md:Configuration"
-    "hyprland.md:Hyprland"
+    "desktops.md:Desktops"
     "blocks.md:Blocks"
     "voice.md:Voice"
     "plugins.md:Plugins"

@@ -50,7 +50,7 @@ while read -r entry; do
 done
 ```
 
-SSH hosts from your config, pick to open a terminal:
+SSH hosts from your config, pick to open one in a terminal:
 
 ```sh
 #!/usr/bin/env bash
@@ -58,7 +58,7 @@ SSH hosts from your config, pick to open a terminal:
 set -euo pipefail
 awk '/^Host / && $2 !~ /[*?]/ { print $2 }' ~/.ssh/config | grep -i -- "${1:-}" |
 while read -r host; do
-    printf 'ssh:%s\tghostty -e ssh %q\t󰣀  %s\n' "$host" "$host" "$host"
+    printf 'ssh:%s\txdg-terminal-exec ssh %q\t󰣀  %s\n' "$host" "$host" "$host"
 done
 ```
 
@@ -72,7 +72,7 @@ import pathlib, sys
 query = sys.argv[1].lower() if len(sys.argv) > 1 else ""
 for d in sorted((pathlib.Path.home() / "Development").iterdir()):
     if d.is_dir() and query in d.name.lower():
-        print(f"proj:{d.name}\tghostty --working-directory={d}\t  {d.name}")
+        print(f"proj:{d.name}\txdg-open {d}\t  {d.name}")
 ```
 
 ## Test it without the launcher

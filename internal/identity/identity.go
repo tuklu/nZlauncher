@@ -1,5 +1,5 @@
 // Package identity holds the names nZlauncher shows the desktop. Window and layer
-// rules match on them, so they only change with a note in docs/hyprland.md.
+// rules match on them, so they only change with a note in docs/desktops.md.
 package identity
 
 const (

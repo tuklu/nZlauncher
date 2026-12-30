@@ -84,7 +84,8 @@ esac
 cat <<'EOF'
 
 next steps:
-  1. bind it in hyprland:   bind = SUPER, SPACE, exec, nzlauncher bar
+  1. set a key that runs:   nzlauncher bar
+     how, on your desktop:  https://github.com/tuklu/nZlauncher/blob/dev/docs/desktops.md
   2. run it once, default config is written to ~/.config/nzlauncher/
   3. make it yours:         ~/.config/nzlauncher/catalog.toml
   4. shorter to type:       alias nz=nzlauncher

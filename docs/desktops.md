@@ -1,48 +1,170 @@
-# Hyprland
+# Desktops
 
-Examples are in Lua config syntax first, with the hyprlang version
-after.
+nZlauncher runs on any Wayland desktop. You need a key that runs
+`nzlauncher bar`, and how you set one depends on the desktop. Running it
+again closes the launcher, so one key does both.
 
-## Binds
+## Set a key
 
-`nzlauncher bar` toggles, so one key opens and closes it. A prefilled query
-makes a direct shortcut to one provider or group.
+| Desktop | Where |
+|---|---|
+| GNOME | Settings, Keyboard, View and Customize Shortcuts, Custom Shortcuts |
+| KDE Plasma | System Settings, Keyboard, Shortcuts, Add New, Command or Script |
+| COSMIC | Settings, the keyboard shortcuts page, add a custom one |
+| Hyprland, sway, niri | the config file, see below |
+| anything else | wherever it lets a key run a command |
 
-```lua
-hl.bind("SUPER + SPACE",    hl.dsp.exec_cmd("nzlauncher bar"),             { desc = "nZlauncher" })
-hl.bind("SUPER + CTRL + V", hl.dsp.exec_cmd('nzlauncher bar "clip "'),     { desc = "Clipboard manager" })
-hl.bind("SUPER + CTRL + E", hl.dsp.exec_cmd('nzlauncher bar "emoji "'),    { desc = "Emoji picker" })
-hl.bind("SUPER + CTRL + C", hl.dsp.exec_cmd('nzlauncher bar "capture "'),  { desc = "Capture menu" })
-hl.bind("SUPER + ESCAPE",   hl.dsp.exec_cmd('nzlauncher bar "power "'),    { desc = "Power menu" })
-hl.bind("SUPER + K",        hl.dsp.exec_cmd('nzlauncher bar "keys "'),     { desc = "Show key bindings" })
-```
+Pick any key that is free. GNOME uses Super+Space to switch keyboard layouts,
+so change that one first if you want it here.
+
+Hyprland, `~/.config/hypr/hyprland.conf`:
 
 ```conf
 bind = SUPER, SPACE, exec, nzlauncher bar
-bind = SUPER CTRL, V, exec, nzlauncher bar "clip "
-bind = SUPER CTRL, E, exec, nzlauncher bar "emoji "
-bind = SUPER CTRL, C, exec, nzlauncher bar "capture "
-bind = SUPER, ESCAPE, exec, nzlauncher bar "power "
-bind = SUPER, K, exec, nzlauncher bar "keys "
 ```
 
-The trailing space matters. `"clip "` puts the cursor after the prefix
-word so you can start typing a filter right away.
+Hyprland with a Lua config, `~/.config/hypr/hyprland.lua`:
 
-Add a `desc` to your binds. The `keys` provider shows it in place of
-the raw command.
+```lua
+hl.bind("SUPER + SPACE", hl.dsp.exec_cmd("nzlauncher bar"), { desc = "nZlauncher" })
+```
 
-## How fast it opens
+sway, `~/.config/sway/config`:
 
-The GTK face stays resident: the first press after login starts it (well
-under a second), every press after that only shows or hides the existing
-window. The TUI face starts a fresh ghostty window each time, so it opens as
-fast as ghostty starts.
+```conf
+bindsym $mod+space exec nzlauncher bar
+```
+
+niri, inside `binds { }` in `~/.config/niri/config.kdl`:
+
+```kdl
+Mod+Space hotkey-overlay-title="nZlauncher" { spawn "nzlauncher" "bar"; }
+```
+
+If your distro's config already uses the key, remove that bind first.
+
+### Commands worth a key
+
+| Command | Opens |
+|---|---|
+| `nzlauncher bar` | the launcher |
+| `nzlauncher bar "clip "` | clipboard history |
+| `nzlauncher bar "emoji "` | emoji |
+| `nzlauncher bar "capture "` | screenshots, OCR, recording |
+| `nzlauncher bar "power "` | lock, log out, reboot, shut down |
+| `nzlauncher listen` | the launcher with what you say, see [Voice](voice.md) |
+
+Keep the space at the end. It puts the cursor after the word, ready for you
+to type.
+
+### If the key does nothing
+
+The desktop may not look in the same folders as your shell. Use the full
+path, which `which nzlauncher` prints. `which -a nzlauncher` shows whether an
+older copy is in the way.
+
+## Start the daemon
+
+The Arch package has a systemd user service:
+
+```sh
+systemctl --user enable --now nzlauncher
+```
+
+It starts with `graphical-session.target`. GNOME, KDE and COSMIC reach that
+by themselves. If yours doesn't, or you installed without the package, add
+`nzlauncher serve` to your desktop's autostart (`exec nzlauncher serve` in
+sway, `spawn-at-startup "nzlauncher" "serve"` in niri).
+
+## Pick a face
+
+The terminal face runs in ghostty. Without ghostty, use the GTK one:
+
+```toml
+# ~/.config/nzlauncher/config.toml
+interface = "gtk"
+```
+
+The GTK face opens above everything where the desktop supports layer-shell,
+which Hyprland, sway, niri, KDE and COSMIC do. GNOME doesn't, so there it
+opens as a normal window.
+
+## What works where
+
+Apps, files, answers, wifi, bluetooth, volume, brightness, power, reminders
+and blocks don't depend on the desktop. These do:
+
+| | Works on |
+|---|---|
+| finding and switching windows, workspaces | Hyprland, sway, niri |
+| close or fullscreen a window | Hyprland, sway, niri |
+| listing your keybinds with `keys` | Hyprland |
+| nightlight | Hyprland, with hyprsunset |
+| do not disturb | anywhere mako, swaync or dunst shows the notifications |
+
+What isn't supported on yours stays hidden or says why. `nzlauncher setup
+show` lists what it found.
+
+A [block](blocks.md) can fill a gap. This one adds do not disturb on GNOME:
+
+```toml
+# ~/.config/nzlauncher/blocks/dnd-gnome.toml
+[[action]]
+id = "gnome-quiet"
+name = "Hide Notifications"
+desktop = ["gnome"]
+cmd = "gsettings set org.gnome.desktop.notifications show-banners false"
+say = ["hide notifications", "quiet mode"]
+undo = "show notifications again"
+
+[[action]]
+id = "gnome-loud"
+name = "Show Notifications"
+desktop = ["gnome"]
+cmd = "gsettings set org.gnome.desktop.notifications show-banners true"
+say = ["show notifications again"]
+```
+
+Setting a wallpaper uses swaybg. For KDE, change the command:
+
+```toml
+[wallpaper]
+cmd = "plasma-apply-wallpaperimage"
+```
+
+Hyprland gets daily use and sway is tested on every push. niri is only tested
+against a stand-in, and GNOME, KDE and COSMIC have had little testing.
+[Reports](https://github.com/tuklu/nZlauncher/issues) are welcome.
 
 ## Window rules
 
-The TUI face is a ghostty window with class `dev.tuklu.nzlauncher.tui`. `nzlauncher pick`
-uses `dev.tuklu.nzlauncher.pick`. The GTK face in `window` mode uses `dev.tuklu.nzlauncher`.
+| Window | App id |
+|---|---|
+| terminal face | `dev.tuklu.nzlauncher.tui` |
+| GTK face, when it is a normal window | `dev.tuklu.nzlauncher` |
+| `nzlauncher pick` | `dev.tuklu.nzlauncher.pick` |
+
+The GTK face as an overlay is a layer surface called `nzlauncher`, which
+window rules don't reach.
+
+### sway
+
+```conf
+for_window [app_id="^dev\.tuklu\.nzlauncher"] floating enable, resize set 720 420, move position center
+```
+
+### niri
+
+```kdl
+window-rule {
+    match app-id=r#"^dev\.tuklu\.nzlauncher"#
+    open-floating true
+    default-column-width { fixed 720; }
+    default-window-height { fixed 420; }
+}
+```
+
+### Hyprland
 
 ```lua
 hl.window_rule({ match = { class = "^dev\\.tuklu\\.nzlauncher\\.tui$" }, float = true })
@@ -72,10 +194,7 @@ windowrule = center, class:^dev\.tuklu\.nzlauncher$
 windowrule = size 760 500, class:^dev\.tuklu\.nzlauncher$
 ```
 
-## Layer rules
-
-The GTK face in `overlay` mode is a layer surface with namespace
-`nzlauncher`. Window rules don't reach it.
+Blur behind the overlay:
 
 ```lua
 hl.layer_rule({ match = { namespace = "^nzlauncher$" }, blur = true })
@@ -87,20 +206,8 @@ layerrule = blur, nzlauncher
 layerrule = ignorealpha 0.1, nzlauncher
 ```
 
-## Running actions after the launcher closes
-
-When you pick something, the command doesn't start right away. The
-launcher hands it to a detached `nzlauncher after-close`, which:
-
-1. waits for the launcher process to exit
-2. polls `hyprctl clients` and `hyprctl layers` until no `dev.tuklu.nzlauncher.tui`,
-   `dev.tuklu.nzlauncher` or `nzlauncher` surface is left
-3. waits another 120ms for the close animation
-4. runs the command
-
-It gives up waiting after 2 seconds and runs the command anyway. If
-your close animation is long enough that the screenshot tools still
-catch the fade-out, turn animations off for the launcher:
+A picked command waits until the launcher is gone, so it doesn't end up in a
+screenshot. If a long close animation still does, turn it off:
 
 ```lua
 hl.window_rule({ match = { class = "^dev\\.tuklu\\.nzlauncher\\.tui$" }, no_anim = true })
@@ -110,24 +217,30 @@ hl.window_rule({ match = { class = "^dev\\.tuklu\\.nzlauncher\\.tui$" }, no_anim
 windowrule = noanim, class:^dev\.tuklu\.nzlauncher\.tui$
 ```
 
-## Two copies on PATH
+## Keybinds on Hyprland
 
-Hyprland runs binds with its own `PATH`, which can be different from
-your shell's. If a bind seems to run an old build, check which
-`nzlauncher` it finds:
+`keys` lists every bind from `hyprctl binds`, and Enter runs it. Each shows
+its description if it has one, otherwise what it runs.
 
-```sh
-tr '\0' '\n' < /proc/$(pgrep -x Hyprland)/environ | grep ^PATH=
-which -a nzlauncher
-```
+Lua configs need extra work, because Hyprland reports every Lua bind as
+an opaque callback. nZlauncher reads the `hl.bind(...)` calls in
+`~/.config/hypr/*.lua` and matches them up by key combo:
 
-Remove the stale one. A leftover `nz` from before the rename can go too;
-the binary is `nzlauncher` now, `nz` is only worth keeping as a shell alias
-(`alias nz=nzlauncher`), since binds do not see aliases.
+- `hl.dsp.exec_cmd("brightness +5%")` shows and runs `brightness +5%`
+- `hl.dsp.window.fullscreen(0)` shows `window.fullscreen(0)` and runs
+  through `hyprctl eval`
+- `function() actions.window_pop() end` shows `actions.window_pop()`
+  and runs through `hyprctl eval`, with the file's `local x = require(...)`
+  lines in scope
+
+Two kinds can't be resolved, and you get a notification if you pick one:
+
+- binds made in a loop, like `"SUPER + code:" .. i`
+- functions that use a local helper defined in the same file
 
 ## Upgrading from the old names
 
-Before the rename the ids were `nz.launcher`, `nz.pick`, `dev.tuklu.nz` and
-the layer namespace `nz-bar`. Rules matching those no longer apply; switch
-them to `dev.tuklu.nzlauncher.tui`, `dev.tuklu.nzlauncher.pick`,
-`dev.tuklu.nzlauncher` and `nzlauncher`.
+The ids used to be `nz.launcher`, `nz.pick` and `dev.tuklu.nz`, and the layer
+was `nz-bar`. Rules for those no longer match, use the ones above. The binary
+was `nz`; for typing it, `alias nz=nzlauncher` works, but keybinds don't see
+aliases.

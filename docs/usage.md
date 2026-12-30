@@ -44,8 +44,7 @@ other tool:
   pipes: `nzlauncher query volume 40 | head -1 | cut -f2 | sh`.
 
 Tab completion comes for zsh, bash and fish, with the packages installing
-them. It knows the commands, their arguments, power profiles, keep awake
-holds and the Wi-Fi networks in range. Without a package:
+them. Without a package:
 
 ```sh
 nzlauncher completion zsh > ~/.local/share/zsh/site-functions/_nzlauncher
@@ -101,8 +100,7 @@ there, and the app itself, one row down, opens another. A browser only
 shows its visible tab in the window title, so a YouTube tab in the
 background cannot be found.
 
-Windows and the `ws` results work on Hyprland, sway and niri, through each
-one's own socket. From a script: `nzlauncher ws 3` switches to workspace
+Windows and the `ws` results work on Hyprland, sway and niri. From a script: `nzlauncher ws 3` switches to workspace
 3, `nzlauncher ws move 3` sends the focused window there, `nzlauncher focus
 <id>` focuses a window by the id the compositor gives it.
 
@@ -133,7 +131,7 @@ The first word can send the query to one provider:
 | `clip` | clipboard history, pick to copy again |
 | `emoji fire` | 1,784 emoji, pick to copy |
 | `file notes`, `f` | file search, reads the rest as a sentence (see below), recent files when empty; nothing found as typed tries one slip a word (`f invocie`), then the letters in order (`f cfgtoml`) |
-| `keys vol`, `keybinds`, `keyboard shortcuts` | every Hyprland keybind, pick to run it |
+| `keys vol`, `keybinds`, `keyboard shortcuts` | your keybinds, pick to run one ([Hyprland only](desktops.md#keybinds-on-hyprland)) |
 | `wallpaper`, `wp` | images in the `wallpaper_dir` setting, pick to set |
 | `transcode` | pick a media file, then a format and resolution |
 | `dnd` | do not disturb on or off (mako, swaync, dunst) |
@@ -151,31 +149,9 @@ picks the balanced power profile.
 If a full TUI for that area is installed (impala, bluetui, wiremix,
 btop, hyprmoncfg), the last entry opens it.
 
-## Keybinds
-
-`keys` lists every bind from `hyprctl binds`. Each one is labelled with
-its `desc` if it has one, otherwise with what it runs.
-
-Lua configs need extra work, because Hyprland reports every Lua bind as
-an opaque callback. nZlauncher reads the `hl.bind(...)` calls in
-`~/.config/hypr/*.lua` and matches them up by key combo:
-
-- `hl.dsp.exec_cmd("brightness +5%")` shows and runs `brightness +5%`
-- `hl.dsp.window.fullscreen(0)` shows `window.fullscreen(0)` and runs
-  through `hyprctl eval`
-- `function() actions.window_pop() end` shows `actions.window_pop()`
-  and runs through `hyprctl eval`, with the file's `local x = require(...)`
-  lines in scope
-
-Two kinds can't be resolved, and you get a notification if you pick one:
-
-- binds made in a loop, like `"SUPER + code:" .. i`
-- functions that use a local helper defined in the same file
-
 ## Sentences
 
-A fixed grammar, no AI involved, so the same words always do the same
-thing in well under a millisecond. Word order doesn't matter, filler
+No AI is involved. Word order doesn't matter, filler
 words like `the`, `to`, `my` and `please` are dropped, common synonyms
 mean the same (`disable` is `off`, `launch` is `open`, `louder` is
 `volume up`), and typos in known words are fixed (`bluetoth`,
@@ -198,7 +174,7 @@ words sit one letter from `wifi` or `file`).
 | `search`, `google` | `search rust traits` |
 | `kill`, `stop`, `quit` | `kill chrome` |
 | system | `turn on do not disturb`, `night light off`, `night light 3500`, `keep awake for 2 hours`, `keep the screen on`, `stay unlocked`, `don't sleep until 6pm`, `lock but don't sleep`, `keep the laptop on for 3h`, `keep everything on forever`, `allow sleep`, `back to normal`, `performance mode`, `power saver` |
-| `remind`, `timer` | `remind me in 20 minutes to stretch`, `remind me to call mum in 1h`, `timer 5m`, `set a timer for half an hour` |
+| `remind`, `timer` | `remind me in 20 minutes to stretch`, `remind me to call mom in 1h`, `timer 5m`, `set a timer for half an hour` |
 
 ### Several things, and later
 
@@ -276,8 +252,8 @@ the value.
 | Kind | Examples |
 |---|---|
 | units | `5 km to miles`, `72f in c`, `44 degrees celsius in fahrenheit`, `44 degrees`, `6 ft in cm`, `how many cm in 6 ft`, `1.5 gb to mib`, `2 cups to ml`, `100 kmh to mph` |
-| currency | `100 usd to inr`, `$100 in inr`, `100$ in inr`, `100 dollars in rupees`, `50 euros to usd`, `100 usd inr` |
-| time | `time in tokyo`, `tokyo time`, `time in japan`, `3pm in london`, `3pm london to new york`, `15:00 utc in ist` |
+| currency | `100 usd to eur`, `$100 in eur`, `100$ in eur`, `100 dollars in yen`, `50 euros to usd`, `100 usd eur` |
+| time | `time in tokyo`, `tokyo time`, `time in japan`, `3pm in london`, `3pm london to new york`, `15:00 utc in pst` |
 | dates | `days until christmas`, `days since 2026-01-01`, `in 30 days`, `10 days ago`, `today + 2 weeks`, `what day is 2026-12-25`, `week number`, a unix timestamp |
 
 Degrees without a unit are the local one: Fahrenheit in the US and the
@@ -287,11 +263,11 @@ then `LANG`, since plenty of people outside the US run en_US.
 
 Units cover length, mass, volume, temperature, data (`gb` is 1000³,
 `gib` 1024³), time, speed and area. Currencies are the ~30 the European
-Central Bank publishes, by code or by name (`dollars`, `rupees`, `yen`);
+Central Bank publishes, by code or by name (`dollars`, `euros`, `yen`);
 the rates are refreshed by the daemon once a day and work offline. Places
 are every city with its own time zone, every country, the common
-abbreviations (`ist`, `pst`, `cet`) and a few big cities without a zone
-(`delhi`, `san francisco`, `beijing`).
+abbreviations (`est`, `pst`, `cet`) and a few big cities without a zone
+(`san francisco`, `seattle`, `beijing`).
 
 Some entries answer in place too: `how much battery is left`, `free disk
 space`, `uptime`, `my ip`. Enter still does what the entry does.

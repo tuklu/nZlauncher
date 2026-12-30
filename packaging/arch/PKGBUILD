@@ -2,7 +2,7 @@
 pkgname=nzlauncher-git
 pkgver=r32.3becc3e
 pkgrel=1
-pkgdesc="Launcher for Hyprland that learns how you use it"
+pkgdesc="Launcher for Wayland that learns how you use it"
 arch=('x86_64' 'aarch64')
 url="https://github.com/tuklu/nZlauncher"
 license=('MIT')

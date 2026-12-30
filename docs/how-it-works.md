@@ -1,9 +1,9 @@
 # How it works
 
-There's no daemon and no cache. Every keystroke runs one function,
-`engine.Query`, which reads the catalog, scans `.desktop` files, asks
-Hyprland for open windows, replays the event log and ranks everything.
-Both faces and `nzlauncher query` call that same function.
+Every keystroke runs one function, `engine.Query`, which ranks the catalog,
+your apps, the open windows and what it has learned. The daemon keeps all of
+that in memory. Both faces and `nzlauncher query` ask the daemon, and run the
+function themselves when it isn't there.
 
 ## Query routing
 
@@ -29,7 +29,7 @@ up`), fixes typos in known words (a weighted edit distance where a
 neighbouring key counts half, one edit allowed from 5 letters, two from
 8), and pulls
 out values: numbers, percentages, durations, sizes, dates and periods,
-file types and folders. All of it is plain string work, no model, a few
+file types and folders. It is all string matching and takes a few
 microseconds.
 
 A file sentence is one with a plural type (`pdfs`), or two signals out of
@@ -171,7 +171,7 @@ above the guess. What cannot be taken back (`careful = true` in a block:
 power off, empty the trash, killing a process) only comes first when the
 sentence says it: "restart the music" does not offer a reboot first.
 
-All learning is rebuilt from this file on every query. Edit it, trim
+All learning comes from this file. Edit it, trim
 it or delete it and the launcher follows. `frecency.json` next to it is
 an older format that's still read as a starting point if it exists.
 
@@ -203,7 +203,7 @@ launches), before and after the engine rework in 0.3:
 | bar to visible, TUI face | 1489ms | 699ms (mostly ghostty starting) |
 
 Where it comes from: catalog, apps and the learning model stay loaded and
-reload only when their files change; the window list comes from Hyprland's
+reload only when their files change; the window list comes from the compositor's
 socket and is refetched only after window events; the CLI has no GTK linked
 in; the GTK face stays resident and only shows and hides.
 

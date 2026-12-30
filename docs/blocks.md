@@ -96,14 +96,14 @@ A name with an `@` is a list nZlauncher has: `@audio`, `@awake`, `@bluetooth`,
 `@monitor`, `@nightlight`, `@normal`, `@planned`, `@powermode`, `@remind`,
 `@transcode`, `@volume`, `@wallpaper`, `@wifi`, `@workspace`, and `@undo` and
 `@again` for what you ran last. The built-in blocks give them
-their words, so yours can change those, or say `wifi` in another language:
+their words, so yours can change those:
 
 ```toml
 [[action]]
-id = "wlan"
-words = ["wlan", "netz"]
+id = "net"
+words = ["net", "internet"]
 list = "@wifi"
-say = ["wlan {on|off}", "mit dem netz verbinden"]
+say = ["internet {on|off}", "get me online"]
 ```
 
 If two blocks have the same word, yours wins.

@@ -92,7 +92,7 @@ internal/
   voice/                recording, the speech model, running nzlauncher-voice
   shell/ sysinfo/       quoting and detached launch; battery and SSID
   ui/tui/ ui/gtk/       the two faces
-voice/                  nzlauncher-voice, the speech recogniser: Rust, built on its own
+voice/                  nzlauncher-voice, speech to text: Rust, built on its own
 test/dbusmock/          fake services for the D-Bus backends
 ```
 

@@ -16,7 +16,7 @@ right away. No rebuild, no reload.
   providers.d/          your own providers, see plugins.md
 ```
 
-`nzlauncher setup` is the quick way in: pick the blocks, the face and the
+`nzlauncher setup` does the common ones for you: pick the blocks, the face and the
 theme from a list. It changes nothing until Enter, and then only the lines and
 files for what you changed.
 
@@ -95,7 +95,7 @@ What drives each part of the system is found from the running services,
 not guessed from the distro: a Wi-Fi service on the system bus (iwd,
 NetworkManager), the compositor from its socket variables, the power
 daemon, the notification daemon by the name it reports. `nzlauncher setup show`
-prints what it found:
+prints what it found, here on Arch with Hyprland:
 
 ```
 compositor     hyprland
@@ -211,8 +211,8 @@ the program it found, or `fallback`.
 
 ### Encrypting the catalog
 
-The catalog is plain TOML by default, which is the simplest thing to edit
-and back up. If it holds commands you would rather keep to yourself,
+The catalog is plain TOML by default. If it holds commands you want to keep
+private,
 `nzlauncher catalog encrypt` turns it into `catalog.toml.enc`
 (AES-256-GCM), which only nzlauncher opens; a changed or damaged file is
 refused, not misread. `nzlauncher catalog edit` opens it in `$EDITOR`,
@@ -241,8 +241,8 @@ whatever nzlauncher does without asking you, including starting it and
 asking the daemon for results. So a key that needs no prompt protects the
 catalog at rest (copies, sync, backups, other users), and only a key that
 needs you (op, passphrase) keeps it from your own programs, at one prompt
-per login. The strongest habit is to keep secrets out of the catalog
-altogether and read them when a command runs, for example
+per login. It is safer to keep secrets out of the catalog and read them when
+a command runs, for example
 `cmd = "op run -- deploy"` or `secret-tool lookup ...`.
 
 ## Icon libraries

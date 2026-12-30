@@ -291,11 +291,12 @@ What can be made again: decoded images, rates.
 .I $XDG_RUNTIME_DIR/nzlauncher.sock
 The daemon's socket.
 .SH EXAMPLES
-Open the launcher on a key, in hyprland.lua:
+Open or close the launcher, the command to give a key in your desktop's
+settings:
 .PP
 .RS
 .nf
-hl.bind("SUPER + SPACE", hl.dsp.exec_cmd("nzlauncher bar"))
+nzlauncher bar
 .fi
 .RE
 .PP
