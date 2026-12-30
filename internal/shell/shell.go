@@ -94,7 +94,7 @@ func RunAfterClose(args []string) error {
 	for pid > 0 && time.Now().Before(deadline) && processAlive(pid) {
 		time.Sleep(closePoll)
 	}
-	for time.Now().Before(deadline) && launcherOnScreen() {
+	for time.Now().Before(deadline) && LauncherOnScreen() {
 		time.Sleep(closePoll)
 	}
 	time.Sleep(closeAnimationSettle)
@@ -106,7 +106,7 @@ func processAlive(pid int) bool {
 	return syscall.Kill(pid, 0) == nil
 }
 
-func launcherOnScreen() bool {
+func LauncherOnScreen() bool {
 	return compositor.OnScreen(launcherSurfaces)
 }
 

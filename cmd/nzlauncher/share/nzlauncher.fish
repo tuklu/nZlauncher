@@ -1,7 +1,7 @@
 # nzlauncher completion for fish. Network names come from the running system
 # through `nzlauncher wifi list`; everything else is static.
 
-set -l commands bar tui gtk pick dmenu query do understand serve setup blocks wifi tweak catalog focus ws help man completion
+set -l commands bar tui gtk listen pick dmenu query do understand serve setup voice blocks wifi tweak catalog focus ws help man completion
 
 complete -c nzlauncher -f
 complete -c nzlauncher -s h -l help -d 'Show help'
@@ -11,6 +11,10 @@ complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a bar -d 
 complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a tui -d 'Open the terminal face'
 complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a gtk -d 'Open the GTK face'
 complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a pick -d 'Choose a line from stdin'
+complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a listen -d 'Open the launcher with what you say'
+complete -c nzlauncher -n "__fish_seen_subcommand_from listen" -l print -d 'Print what was said'
+complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a voice -d 'Download the speech model'
+complete -c nzlauncher -n "__fish_seen_subcommand_from voice; and not __fish_seen_subcommand_from setup" -a setup
 complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a dmenu -d 'A dmenu-compatible picker'
 complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a query -d 'Print results, tab separated'
 complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a serve -d 'Run the daemon'

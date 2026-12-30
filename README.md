@@ -125,6 +125,7 @@ and offline, and sentences instead of commands to remember.
 | [Configuration](docs/configuration.md) | config.toml, backends, commands, catalog, themes |
 | [Hyprland](docs/hyprland.md) | binds, window and layer rules |
 | [Blocks](docs/blocks.md) | teaching it new things to be asked for |
+| [Voice](docs/voice.md) | experimental: saying it instead of typing it, the model to get |
 | [Plugins](docs/plugins.md) | writing your own providers |
 | [How it works](docs/how-it-works.md) | routing, ranking, the file index, the learning model, speed |
 | [Protocol](docs/protocol.md) | the daemon socket, for writing your own frontend |

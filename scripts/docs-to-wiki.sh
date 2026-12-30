@@ -15,6 +15,7 @@ pages=(
     "configuration.md:Configuration"
     "hyprland.md:Hyprland"
     "blocks.md:Blocks"
+    "voice.md:Voice"
     "plugins.md:Plugins"
     "how-it-works.md:How-it-works"
     "protocol.md:Protocol"

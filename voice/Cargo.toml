@@ -1,0 +1,16 @@
+[package]
+name = "nzlauncher-voice"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+# fetched by build.sh, which pins the commit
+tinyasr = { path = "tinyasr" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true

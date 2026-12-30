@@ -13,6 +13,8 @@ sudo apt install golang libgtk-4-dev libgirepository1.0-dev
 CGO_ENABLED=0 go build -o nzlauncher ./cmd/nzlauncher   # CLI, engine, TUI, daemon: no GTK
 go build -o nzlauncher-gtk ./cmd/nzlauncher-gtk          # the GTK face
 go vet ./...
+
+voice/build.sh   # optional, nzlauncher-voice: needs cargo, see voice.md
 ```
 
 The first build compiles the gotk4 bindings and takes a few minutes.
@@ -66,7 +68,7 @@ go test ./internal/files -run '^$' -bench Home -benchtime 30x
 ## Layout
 
 ```
-cmd/nzlauncher/         CLI: bar, tui, query, serve, setup, wifi, tweak, pick, dmenu
+cmd/nzlauncher/         CLI: bar, tui, query, serve, setup, wifi, tweak, pick, dmenu, listen
 cmd/nzlauncher-gtk/     the GTK face, its own binary so the CLI links no GTK
 internal/
   action/               the Action type
@@ -87,8 +89,10 @@ internal/
   config/               config.toml, catalog.toml, defaults
   hypr/                 Hyprland sockets and events
   icons/ identity/      TUI icon libraries; app id and window classes
+  voice/                recording, the speech model, running nzlauncher-voice
   shell/ sysinfo/       quoting and detached launch; battery and SSID
   ui/tui/ ui/gtk/       the two faces
+voice/                  nzlauncher-voice, the speech recogniser: Rust, built on its own
 test/dbusmock/          fake services for the D-Bus backends
 ```
 

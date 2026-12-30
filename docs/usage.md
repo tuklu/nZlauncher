@@ -19,6 +19,8 @@ Other commands:
 | `nzlauncher tui [query]` | run the terminal face in the current terminal |
 | `nzlauncher gtk [query]` | open the GTK face directly |
 | `nzlauncher query [text]` | print results as TSV (`id`, `cmd`, `display`), for scripts |
+| `nzlauncher listen [--print]` | experimental: open it with what you say typed in, see [Voice](voice.md) |
+| `nzlauncher voice setup` | download the speech model for that |
 | `nzlauncher pick [-p prompt] [-i]` | dmenu replacement, see below |
 | `nzlauncher dmenu [dmenu flags]` | drop-in for dmenu, rofi `-dmenu`, walker `--dmenu` |
 | `nzlauncher wifi connect\|join\|disconnect\|list` | drive Wi-Fi from scripts |

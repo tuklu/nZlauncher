@@ -39,6 +39,7 @@ Faces:
   bar [query]          open the launcher, in the face config.toml picks
   tui [query]          open the terminal face
   gtk [query]          open the GTK face (needs nzlauncher-gtk)
+  listen [--print]     open the launcher with what you say typed in (experimental)
 
 Pickers, for scripts:
   pick [-p prompt] [-i]
@@ -53,6 +54,7 @@ Engine:
   serve                run the daemon (nzlauncher.service does this)
   setup [show]         pick blocks, face and theme, or show what was found here
   blocks [action]      list what it can be asked for, turn parts on or off
+  voice setup          download the speech model listen needs (experimental)
 
 System:
   wifi <action>        connect, join or disconnect a network; list those in range
@@ -85,6 +87,25 @@ Open the terminal face in the current terminal, with query typed in.
 
 Open the GTK face, with query typed in. Needs nzlauncher-gtk next to this
 binary or on PATH.
+`,
+	"listen": `usage: nzlauncher listen [--print]
+
+Experimental, English only. Listen to the microphone until you stop talking,
+then open the launcher with what you said typed in. It never runs anything:
+Enter does. Running it again while it listens ends it there, and so does
+Ctrl+C or SIGINT. Everything happens on this machine and the sound is not
+kept.
+
+  --print   print what was said instead
+
+Needs nzlauncher-voice next to this binary or on PATH, a speech model from
+nzlauncher voice setup, and pw-record, parecord or arecord.
+`,
+	"voice": `usage: nzlauncher voice setup
+
+Experimental. Download the English speech model, 35 MB, from Telegram's
+TinyASR on huggingface.co to ~/.local/share/nzlauncher/voice/. Nothing is
+downloaded without this.
 `,
 	"pick": `usage: nzlauncher pick [-p prompt] [-i]
 

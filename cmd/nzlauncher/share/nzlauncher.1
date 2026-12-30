@@ -45,6 +45,20 @@ Open the GTK face. Needs
 .B nzlauncher\-gtk
 next to this binary or on
 .BR PATH .
+.TP
+.BR listen " [" \-\-print ]
+Experimental, English only. Listen to the microphone until the speaker has
+finished, then open the launcher with what was said typed in, or with
+.B \-\-print
+print it. Nothing is run until Enter. Running it again while it listens ends
+it there, and so does SIGINT. The sound stays on this machine and is not
+kept. Needs
+.B nzlauncher\-voice
+next to this binary or on
+.BR PATH ,
+a model from
+.BR "voice setup" ,
+and pw\-record, parecord or arecord.
 .SS Pickers
 .TP
 .BR pick " [\fB\-p\fR \fIprompt\fR] [\fB\-i\fR]"
@@ -76,6 +90,10 @@ Pick what the launcher can be asked for, its face and its theme. With
 .BR show ,
 or without a terminal, print what was found on this machine and what drives
 each capability.
+.TP
+.B voice setup
+Experimental. Download the English speech model, 35 MB, from huggingface.co.
+Nothing is downloaded without this.
 .SS System
 .TP
 .BI "wifi connect " ssid
@@ -262,6 +280,10 @@ Executable plugins: the first word of a query names one.
 .TP
 .I ~/.local/share/nzlauncher/
 What has been learned: events.jsonl and frecency.json.
+.TP
+.I ~/.local/share/nzlauncher/voice/
+The speech model from
+.BR "voice setup" .
 .TP
 .I ~/.cache/nzlauncher/
 What can be made again: decoded images, rates.

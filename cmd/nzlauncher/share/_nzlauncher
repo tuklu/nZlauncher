@@ -8,6 +8,7 @@ _nzlauncher_commands() {
     'bar:open the launcher, in the face config.toml picks'
     'tui:open the terminal face'
     'gtk:open the GTK face'
+    'listen:open the launcher with what you say typed in'
     'pick:choose a line from stdin and print it'
     'dmenu:a dmenu-compatible picker'
     'query:print results, tab separated'
@@ -15,6 +16,7 @@ _nzlauncher_commands() {
     'understand:have a local model reword a sentence'
     'serve:run the daemon'
     'setup:pick blocks, face and theme'
+    'voice:download the speech model listen needs'
     'wifi:connect, join, disconnect or list networks'
     'tweak:power profile, do not disturb, nightlight, keep awake'
     'blocks:list what it can be asked for, turn parts on or off'
@@ -93,6 +95,10 @@ _nzlauncher() {
         'edit[open it in your editor]' && ret=0 ;;
     ws)
       _values 'workspace' move 1 2 3 4 5 6 7 8 9 && ret=0 ;;
+    listen)
+      _arguments '--print[print what was said]' && ret=0 ;;
+    voice)
+      (( CURRENT == 2 )) && _values 'voice action' 'setup[download the speech model]' && ret=0 ;;
     pick)
       _arguments '-p[prompt]:prompt' '-i[accept typed text]' && ret=0 ;;
     help)

@@ -82,6 +82,10 @@ func main() {
 		err = runSetup(args)
 	case "blocks":
 		err = runBlocks(args)
+	case "listen":
+		err = runListen(args)
+	case "voice":
+		err = runVoice(args)
 	case "wifi":
 		err = runWifi(args)
 	case "tweak":
