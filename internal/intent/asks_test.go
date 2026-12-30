@@ -12,6 +12,10 @@ func TestTimeWordInPhrase(t *testing.T) {
 	}
 }
 
+func TestLoneSuffix(t *testing.T) {
+	NewAsks([]Ask{{ID: "x", Say: []string{"night lamp"}}}).Match("what 's up", noNames)
+}
+
 func TestNameIsNotASlip(t *testing.T) {
 	asks := NewAsks([]Ask{{ID: "alert", Say: []string{"alert sound"}}, {ID: "x", Say: []string{"night lamp"}}})
 	if got := asks.Match("albert sound test", noNames); len(got) == 0 || got[0].Score < 0.75 {

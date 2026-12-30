@@ -220,8 +220,8 @@ func Subject(q string) []string {
 func askTokens(q string) []string {
 	var out []string
 	for _, t := range strings.FieldsFunc(phraseToken(q), func(r rune) bool { return r == ' ' || r == '/' || r == '\t' }) {
-		if t = strings.Trim(t, `,.?!;:"()`); t != "" {
-			out = append(out, strings.TrimSuffix(t, "'s"))
+		if t = strings.TrimSuffix(strings.Trim(t, `,.?!;:"()`), "'s"); t != "" {
+			out = append(out, t)
 		}
 	}
 	return out

@@ -115,7 +115,8 @@ func QueryFor(raw, focusedClass string) ([]action.Action, error) {
 				matched = suggestions(q)
 			}
 			// a slip in a file name; only a name looks like "wifi_confg"
-			if len(matched) == 0 || strings.ContainsAny(q, "._-") {
+			named := slices.ContainsFunc(matched, func(a action.Action) bool { return a.Group == "file" })
+			if len(matched) == 0 || !named && strings.ContainsAny(q, "._-") {
 				matched = append(misspeltFiles(q), matched...)
 			}
 			ranked = append(append(ranked, matched...), snap.fallback(raw)...)
@@ -299,7 +300,10 @@ func misspeltFiles(q string) []action.Action {
 		return nil
 	}
 	hits, _ := files.Search(files.Filter{Terms: terms, Limit: 6, Typos: true})
-	ext := filepath.Ext(q) // "example.work" is a site, not example-workshop.txt
+	ext := ""
+	if _, site := urlAction(q); site {
+		ext = filepath.Ext(q) // "example.work" is not example-workshop.txt
+	}
 	hits = slices.DeleteFunc(hits, func(h files.Hit) bool {
 		return !h.Strong || h.Buried || !strings.HasSuffix(strings.ToLower(h.Path), ext)
 	})
