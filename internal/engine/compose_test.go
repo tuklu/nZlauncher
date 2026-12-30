@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -50,6 +51,21 @@ cmd = "true"
 requires = ["no-such-program-nz"]
 say = ["ride the unicorn"]
 `
+
+// A routine runs nzlauncher, which a build machine doesn't have installed.
+func TestMain(m *testing.M) {
+	bin, err := os.MkdirTemp("", "nz-bin")
+	if err != nil {
+		panic(err)
+	}
+	if err := os.WriteFile(filepath.Join(bin, "nzlauncher"), []byte("#!/bin/sh\n"), 0o755); err != nil {
+		panic(err)
+	}
+	os.Setenv("PATH", bin+":"+os.Getenv("PATH"))
+	code := m.Run()
+	os.RemoveAll(bin)
+	os.Exit(code)
+}
 
 // withShed is the engine with the built-in blocks and one of the user's.
 func withShed(t *testing.T) (snapshot, queryContext) {
