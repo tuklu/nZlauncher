@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/tuklu/nZlauncher/internal/action"
+	"github.com/tuklu/nZlauncher/internal/cage"
 	"github.com/tuklu/nZlauncher/internal/intent"
 	"github.com/tuklu/nZlauncher/internal/portable"
 	"github.com/tuklu/nZlauncher/internal/shell"
@@ -23,9 +24,12 @@ const (
 func (s snapshot) answerAsk(matches []intent.Asked, least float64) []action.Action {
 	var acts []action.Action
 	taken := 0
-	for _, m := range matches {
-		if m.Score < least || taken == maybes {
+	for _, m := range slices.Concat(s.own(matches), s.others(matches)) {
+		if taken == maybes {
 			break
+		}
+		if m.Score < least {
+			continue
 		}
 		if got := s.actionsFor(m); len(got) > 0 {
 			acts = append(acts, without(got, acts)...)
@@ -33,6 +37,15 @@ func (s snapshot) answerAsk(matches []intent.Asked, least float64) []action.Acti
 		}
 	}
 	return acts
+}
+
+// own leaves out what matched in added blocks, others is only that.
+func (s snapshot) own(matches []intent.Asked) []intent.Asked {
+	return slices.DeleteFunc(slices.Clone(matches), func(m intent.Asked) bool { return s.added[m.ID] })
+}
+
+func (s snapshot) others(matches []intent.Asked) []intent.Asked {
+	return slices.DeleteFunc(slices.Clone(matches), func(m intent.Asked) bool { return !s.added[m.ID] })
 }
 
 func (s snapshot) actionsFor(m intent.Asked) []action.Action {
@@ -53,8 +66,10 @@ func (s snapshot) actionsFor(m intent.Asked) []action.Action {
 	return nil
 }
 
-// runnable is the entry once its command is complete.
+// runnable is the entry once its command is complete: caged when it is from
+// an added block, in a terminal when it wants one.
 func runnable(a action.Action) []action.Action {
+	a.Cmd = cage.Command(a)
 	if a.Terminal {
 		a.Cmd = inTerminal(a.Cmd)
 	}

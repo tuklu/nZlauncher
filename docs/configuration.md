@@ -12,6 +12,7 @@ right away. No rebuild, no reload.
   theme/nz-tui.toml     TUI colors
   theme/nz-gtk.css      GTK styling
   blocks/               what it can be asked for, see blocks.md
+  added/                blocks from someone else, access.toml says what each may do
   providers.d/          your own providers, see plugins.md
 ```
 

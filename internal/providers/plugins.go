@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/tuklu/nZlauncher/internal/action"
+	"github.com/tuklu/nZlauncher/internal/cage"
 	"github.com/tuklu/nZlauncher/internal/config"
 )
 
@@ -35,14 +36,26 @@ func Plugin(word, q string) ([]action.Action, bool) {
 
 // script runs a block's own list from the blocks folder, where the files it
 // comes with are.
-func script(command, q string) []action.Action {
+func script(a action.Action, q string) []action.Action {
+	command, dir := a.List, filepath.Join(config.Dir(), "blocks")
+	if a.Dir != "" {
+		command, dir = cage.Wrap(a.List, a.Dir, a.Allow), a.Dir
+	}
 	cmd := exec.Command("sh", "-c", command, "sh", q)
-	cmd.Dir = filepath.Join(config.Dir(), "blocks")
+	cmd.Dir = dir
 	out, err := cmd.Output()
 	if err != nil {
 		return nil
 	}
-	return rows(out)
+	acts := rows(out)
+	for i := range acts {
+		if a.Dir != "" {
+			acts[i].ID = filepath.Base(a.Dir) + "/" + acts[i].ID
+			acts[i].Dir, acts[i].Allow = a.Dir, a.Allow
+			acts[i].Cmd = cage.Command(acts[i])
+		}
+	}
+	return acts
 }
 
 func rows(out []byte) []action.Action {

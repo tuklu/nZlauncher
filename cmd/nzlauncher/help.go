@@ -122,6 +122,9 @@ capability, overrides from config.toml included.
 	"blocks": `usage: nzlauncher blocks
        nzlauncher blocks on|off <block>
        nzlauncher blocks try <sentence>
+       nzlauncher blocks add <file or folder>
+       nzlauncher blocks allow <block> [network|files|desktop|power|all]...
+       nzlauncher blocks remove <block>
 
 A block is a file of things the launcher can be asked for. Yours go in
 ~/.config/nzlauncher/blocks/.
@@ -131,6 +134,10 @@ A block is a file of things the launcher can be asked for. Yours go in
   on       turn it on again
   try      the entries a sentence comes closest to, 1.00 is every word; from
            0.75 one goes first, from 0.60 it shows when nothing else fits
+  add      take in a block from someone else: shows what it runs and asks for
+           each thing it needs. It runs in a bubblewrap sandbox with only that
+  allow    set what an added block may do, nothing when none is named
+  remove   delete an added block
 
 example: nzlauncher blocks try make my screen warmer
 `,

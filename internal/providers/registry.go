@@ -49,13 +49,13 @@ func IsSource(list string) bool {
 	return !ok || sources[name] != nil
 }
 
-// List is the rows of a block's list for q, see action.Action.
-func List(list, q string) []action.Action {
-	if name, ok := strings.CutPrefix(list, "@"); ok {
+// List is the rows of an entry's list for q, see action.Action.
+func List(a action.Action, q string) []action.Action {
+	if name, ok := strings.CutPrefix(a.List, "@"); ok {
 		if source := sources[name]; source != nil {
 			return source(q)
 		}
 		return nil
 	}
-	return script(list, q)
+	return script(a, q)
 }

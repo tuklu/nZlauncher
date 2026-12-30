@@ -51,15 +51,10 @@ func (snap snapshot) fallback(raw string) []action.Action {
 		for _, a := range snap.fallbacks {
 			a.Name = strings.ReplaceAll(a.Name, "{query}", q)
 			a.Cmd = strings.ReplaceAll(a.Cmd, "{query}", shell.Quote(q))
-			if a.Terminal {
-				a.Cmd = inTerminal(a.Cmd)
-			}
 			if a.Group == "" {
 				a.Group = "fallback"
 			}
-			if a.Cmd != "" {
-				fb = append(fb, a)
-			}
+			fb = append(fb, runnable(a)...)
 		}
 	}
 	return fb

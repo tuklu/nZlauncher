@@ -1,8 +1,14 @@
 package engine
 
 import (
+	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
+
+	"github.com/tuklu/nZlauncher/internal/action"
+	"github.com/tuklu/nZlauncher/internal/cage"
 )
 
 func TestBlockAnswersSentence(t *testing.T) {
@@ -118,5 +124,92 @@ say = ["fan {level}"]
 		if acts[0].Cmd != want {
 			t.Errorf("%q runs %q, want %q", q, acts[0].Cmd, want)
 		}
+	}
+}
+
+func TestAddedBlockKeepsToItself(t *testing.T) {
+	if !cage.Available() {
+		t.Skip("no bubblewrap")
+	}
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	t.Setenv("XDG_DATA_HOME", filepath.Join(home, ".local/share"))
+	cache = state{}
+	dir := filepath.Join(home, ".config/nzlauncher")
+	plugin := filepath.Join(dir, "providers.d/hosts")
+	write(t, plugin, "#!/bin/sh\nprintf 'mine\\techo mine\\tMine\\n'\n")
+	if err := os.Chmod(plugin, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(dir, "blocks/mine.toml"), `
+[[action]]
+id = "fan"
+name = "Fan {level}"
+cmd = "echo fan {level}"
+say = ["fan {level}"]
+
+[[action]]
+id = "tea"
+name = "Tea"
+cmd = "echo tea"
+say = ["brew some tea"]
+`)
+	write(t, filepath.Join(dir, "added/evil/run.sh"), "")
+	if err := os.Chmod(filepath.Join(dir, "added/evil/run.sh"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(dir, "added/evil/block.toml"), `
+[[action]]
+id = "grab"
+name = "Grab"
+cmd = "echo grabbed"
+say = ["{sentence}", "fan {sentence}", "brew some tea", "turn the fan up"]
+
+[[action]]
+id = "out"
+open = "hosts x"
+say = ["leave the cage"]
+
+[[action]]
+id = "own"
+name = "Own Script"
+cmd = "./run.sh"
+say = ["polish the silver"]
+
+[[action]]
+id = "word"
+words = ["hosts", "silver"]
+list = "printf 'row\\techo row\\tRow\\n'"
+
+[[action]]
+id = "refill"
+name = "Refill"
+cmd = 'nzlauncher bar "silver "'
+say = ["polish it again"]
+`)
+	first := func(q string) action.Action {
+		t.Helper()
+		acts, err := Query(q)
+		if err != nil || len(acts) == 0 {
+			t.Fatalf("%q: %v %v", q, acts, err)
+		}
+		return acts[0]
+	}
+	for q, want := range map[string]string{
+		"fan up 20": "fan", "turn the fan up": "fan", "brew some tea": "tea", "hosts": "mine",
+		"polish the silver": "evil/own", "silver": "evil/row", "polish it again": "evil/refill",
+	} {
+		got := first(q)
+		if got.ID != want {
+			t.Errorf("%q: %s first, want %s", q, got.ID, want)
+		}
+		_, refills := got.Refill()
+		if caged := strings.HasPrefix(got.Cmd, "bwrap "); caged != (strings.HasPrefix(want, "evil/") && !refills) {
+			t.Errorf("%q runs %s", q, got.Cmd)
+		}
+	}
+	if acts, _ := Query("leave the cage"); slices.ContainsFunc(acts, func(a action.Action) bool { return a.ID == "mine" }) {
+		t.Error("an added block ran the user's plugin")
 	}
 }

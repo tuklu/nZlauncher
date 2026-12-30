@@ -59,6 +59,11 @@ func Dialog() (func(title string) (string, error), bool) {
 	return nil, false
 }
 
+// OnTerminal reports whether there is someone to answer a question.
+func OnTerminal() bool {
+	return isTerminal(os.Stdin.Fd())
+}
+
 func isTerminal(fd uintptr) bool {
 	_, err := unix.IoctlGetTermios(int(fd), unix.TCGETS)
 	return err == nil

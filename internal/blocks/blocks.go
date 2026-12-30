@@ -30,10 +30,16 @@ func Dir() string {
 	return filepath.Join(config.Dir(), "blocks")
 }
 
-// Files are the user's block files, for telling when they change.
-func Files() []string {
+func userFiles() []string {
 	files, _ := filepath.Glob(filepath.Join(Dir(), "*.toml"))
 	return files
+}
+
+// Files is every file and folder blocks are read from, for telling when
+// they change.
+func Files() []string {
+	files, _ := filepath.Glob(filepath.Join(addedDir(), "*", addedFile))
+	return slices.Concat([]string{Dir(), addedDir(), accessPath()}, userFiles(), files)
 }
 
 // Block is one block file as it applies: the user's when there is one of
@@ -42,6 +48,9 @@ type Block struct {
 	Name    string
 	Builtin bool // there is a built-in of this name
 	Yours   bool // the user's file is the one in use
+	Added   bool // from someone else, see added.go
+	Needs   []string
+	Allow   []string
 	Actions []action.Action
 	Problem error
 }
@@ -61,7 +70,7 @@ func List() []Block {
 		b.Actions, b.Problem = parse(text)
 		byName[b.Name] = b
 	}
-	for _, path := range Files() {
+	for _, path := range userFiles() {
 		name := strings.TrimSuffix(filepath.Base(path), ".toml")
 		b := &Block{Name: name, Builtin: byName[name] != nil, Yours: true}
 		text, err := os.ReadFile(path)
@@ -84,7 +93,8 @@ func List() []Block {
 		}
 		return strings.Compare(x.Name, y.Name)
 	})
-	return list
+	// added ones last: they cannot take a word or an id from the rest
+	return append(list, added()...)
 }
 
 // Builtin is what the built-in blocks have, whatever the user replaced.
@@ -124,6 +134,8 @@ func Switch(name string, on bool) error {
 	b := List()[i]
 	path := filepath.Join(Dir(), name+".toml")
 	switch {
+	case b.Added:
+		return fmt.Errorf("%s was added: `nzlauncher blocks remove %s` takes it out", name, name)
 	case !b.Builtin:
 		return fmt.Errorf("%s is your own block: move %s away to turn it off", name, path)
 	case b.Off() == !on:

@@ -72,6 +72,7 @@ internal/
   action/               the Action type
   server/               the daemon: socket, protocol, file index and rates upkeep
   blocks/               the built-in blocks and loading the user's
+  cage/                 the bubblewrap sandbox for added blocks
   engine/               Query: routing, match scoring, ranking, verb grammar, fallbacks
   answer/               units, currency, time zones, date math
   intent/               words, synonyms, typos, slots (sizes, dates), file sentences

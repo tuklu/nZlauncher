@@ -85,7 +85,7 @@ func QueryFor(raw, focusedClass string) ([]action.Action, error) {
 		}
 		// with a value the grammar goes first, it can use it: "set timer for 10"
 		var exact []action.Action
-		if len(asked) > 0 && !asked[0].Value {
+		if own := snap.own(asked); len(own) > 0 && !own[0].Value && own[0].Score >= askExact {
 			exact = sure(askExact)
 		}
 		// "f pdfs" goes to the file list, which reads the rest itself; with the
@@ -110,6 +110,10 @@ func QueryFor(raw, focusedClass string) ([]action.Action, error) {
 			ranked = append(ranked, acts...)
 		} else if provided, ok := snap.byPrefix(strings.TrimSpace(raw)); ok {
 			ranked = append(append(ranked, provided...), snap.fallback(raw)...)
+		} else if listed := snap.addedByPrefix(strings.TrimSpace(raw)); len(listed) > 0 {
+			pool := append(actions, cache.windowList()...)
+			ranked = append(ranked, namePrefixed(rank(pool, stats, ctx, q), q)...)
+			ranked = append(append(ranked, listed...), snap.fallback(raw)...)
 		} else {
 			pool := append(actions, cache.windowList()...)
 			matched := withFiles(openOnce(rank(pool, stats, ctx, q)), q)

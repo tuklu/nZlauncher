@@ -127,6 +127,16 @@ built-in one on or off, or see which entries a sentence comes closest to.
 Yours go in
 .IR ~/.config/nzlauncher/blocks/ .
 .TP
+.BR "blocks add" " \fIfile or folder\fP"
+Take in a block from someone else. It shows what the block runs, asks for each
+thing it needs, and from then on runs it in a bubblewrap sandbox.
+.TP
+.BR "blocks allow" " \fIblock\fP [" network | files | desktop | power | all ]...
+Set what an added block may do.
+.TP
+.BR "blocks remove" " \fIblock\fP"
+Delete an added block.
+.TP
 .BR "catalog status" | encrypt | decrypt | edit
 Keep the catalog in plain text, the default, or encrypted so that only
 nzlauncher opens it.

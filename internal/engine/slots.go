@@ -56,7 +56,9 @@ func slotPhrases(acts []action.Action) []slotPhrase {
 					p.choices = append(p.choices, choice{canons(c), c})
 				}
 			}
-			found = append(found, p)
+			if len(p.words) > 0 || p.slot == choiceSlot {
+				found = append(found, p)
+			}
 		}
 	}
 	return found
@@ -77,9 +79,12 @@ func (s snapshot) fillSlot(q string, words []intent.Word) (id, slot, value strin
 	for _, w := range words {
 		typed = append(typed, strings.ToLower(w.Raw))
 	}
-	for _, slot := range []string{sentenceSlot, choiceSlot, levelSlot} {
+	order := []string{sentenceSlot, choiceSlot, levelSlot}
+	for i := range 2 * len(order) {
+		// everything of the user's and the built-in blocks before added ones
+		slot, added := order[i%len(order)], i >= len(order)
 		for _, p := range s.phrases {
-			if p.slot != slot || !s.has(p.id) {
+			if p.slot != slot || s.added[p.id] != added || !s.has(p.id) {
 				continue
 			}
 			value := ""
@@ -177,17 +182,29 @@ func (s snapshot) withValue(id, slot, value string) []action.Action {
 // rows are the results of an entry that lists or opens something.
 func (s snapshot) rows(a action.Action, rest string) []action.Action {
 	if a.List != "" {
-		return providers.List(a.List, rest)
+		return providers.List(a, rest)
 	}
 	q := strings.TrimSpace(strings.ReplaceAll(a.Open, "{rest}", rest))
-	if list, arg, ok := s.typed(q, func(b action.Action) bool { return b.List != "" }); ok {
-		return providers.List(list.List, arg)
+	lists := func(b action.Action) bool { return b.List != "" }
+	builtin := snapshot{linked: s.builtin}
+	if a.Dir != "" {
+		// an added block opens its own lists and the built-in ones, not the
+		// user's, which run outside its cage
+		if list, arg, ok := s.typed(q, func(b action.Action) bool { return lists(b) && b.Dir == a.Dir }); ok {
+			return providers.List(list, arg)
+		}
+		if list, arg, ok := builtin.typed(q, lists); ok {
+			return providers.List(list, arg)
+		}
+		return nil
+	}
+	if list, arg, ok := s.typed(q, lists); ok {
+		return providers.List(list, arg)
 	}
 	// a built-in list keeps answering a block that opens it, also when the
 	// block that gave it its word is replaced
-	builtin := snapshot{linked: s.builtin}
-	if list, arg, ok := builtin.typed(q, func(b action.Action) bool { return b.List != "" }); ok {
-		return providers.List(list.List, arg)
+	if list, arg, ok := builtin.typed(q, lists); ok {
+		return providers.List(list, arg)
 	}
 	word, arg, _ := strings.Cut(q, " ")
 	acts, _ := providers.Plugin(word, arg)
@@ -213,12 +230,21 @@ func (s snapshot) typed(q string, among func(action.Action) bool) (a action.Acti
 // byPrefix answers a query whose first word opens a list. A bare word with
 // nothing behind it here ("bt" without Bluetooth) is a search like any other.
 func (s snapshot) byPrefix(q string) ([]action.Action, bool) {
-	if a, rest, ok := s.typed(q, func(action.Action) bool { return true }); ok {
+	if a, rest, ok := s.typed(q, func(a action.Action) bool { return a.Dir == "" }); ok {
 		acts := s.rows(a, rest)
 		return acts, len(acts) > 0 || rest != ""
 	}
 	word, rest, _ := strings.Cut(strings.ToLower(q), " ")
 	return providers.Plugin(word, strings.TrimSpace(rest))
+}
+
+// addedByPrefix is byPrefix for the added blocks. They come after what the
+// user has under that name, an app or a plugin.
+func (s snapshot) addedByPrefix(q string) []action.Action {
+	if a, rest, ok := s.typed(q, func(a action.Action) bool { return a.Dir != "" }); ok {
+		return s.rows(a, rest)
+	}
+	return nil
 }
 
 // byWord is the list a word of the grammar stands for.

@@ -77,6 +77,9 @@ _nzlauncher() {
       (( CURRENT == 2 )) && _values 'blocks action' \
         'on[turn a built-in block on]' \
         'off[turn a built-in block off]' \
+        'add[take in a block from someone else]' \
+        'allow[set what an added block may do]' \
+        'remove[delete an added block]' \
         'try[what a sentence comes closest to]' && ret=0 ;;
     catalog)
       (( CURRENT == 2 )) && _values 'catalog action' \

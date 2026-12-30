@@ -38,7 +38,7 @@ _nzlauncher() {
             elif (( cword == 4 )) && [[ ${words[2]} == awake ]]; then
                 candidates="on off 1800 3600 7200"
             fi ;;
-        blocks) (( cword == 2 )) && candidates="on off try" ;;
+        blocks) (( cword == 2 )) && candidates="on off try add allow remove" ;;
         catalog) (( cword == 2 )) && candidates="status encrypt decrypt edit" ;;
         ws) candidates="move 1 2 3 4 5 6 7 8 9" ;;
         pick) candidates="-p -i" ;;

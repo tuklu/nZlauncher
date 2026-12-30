@@ -13,6 +13,7 @@ import (
 
 	"github.com/tuklu/nZlauncher/internal/action"
 	"github.com/tuklu/nZlauncher/internal/blocks"
+	"github.com/tuklu/nZlauncher/internal/cage"
 	"github.com/tuklu/nZlauncher/internal/compositor"
 	"github.com/tuklu/nZlauncher/internal/config"
 	"github.com/tuklu/nZlauncher/internal/files"
@@ -45,6 +46,7 @@ type state struct {
 	blocks      []action.Action
 	asks        *intent.Asks
 	phrases     []slotPhrase
+	added       map[string]bool
 
 	appsStamp string
 	apps      []action.Action
@@ -110,6 +112,7 @@ type snapshot struct {
 	asks      *intent.Asks
 	linked    []action.Action // entries that show a list or open a query
 	phrases   []slotPhrase
+	added     map[string]bool          // ids from blocks someone else wrote
 	builtin   []action.Action          // what the built-in blocks have, in use or not
 	slotted   map[string]action.Action // entries whose command waits for a value
 	fallbacks []action.Action          // offered below the web search
@@ -152,12 +155,7 @@ func (s *state) snapshot(now time.Time) (snapshot, error) {
 				slotted[a.ID] = a
 			}
 		default:
-			if a.Terminal {
-				a.Cmd = inTerminal(a.Cmd)
-			}
-			if a.Cmd != "" {
-				actions = append(actions, a)
-			}
+			actions = append(actions, runnable(a)...)
 		}
 	}
 	for _, a := range s.catalog.Actions {
@@ -172,7 +170,7 @@ func (s *state) snapshot(now time.Time) (snapshot, error) {
 	}
 	actions = append(actions, s.apps...)
 	return snapshot{actions: actions, stats: s.stats, model: s.model, ssid: s.ssid, settings: s.settings,
-		asks: s.asks, linked: linked, phrases: s.phrases, builtin: builtinActions(), slotted: slotted, fallbacks: fallbacks}, nil
+		asks: s.asks, linked: linked, phrases: s.phrases, builtin: builtinActions(), added: s.added, slotted: slotted, fallbacks: fallbacks}, nil
 }
 
 // The catalog stamp is part of it: a legacy [settings] block lives there.
@@ -214,6 +212,9 @@ func installed(a action.Action) bool {
 		if strings.Contains(word, "=") {
 			continue
 		}
+		if a.Dir != "" && strings.Contains(word, "/") {
+			word = filepath.Join(a.Dir, word)
+		}
 		if !portable.Have(word) {
 			return false
 		}
@@ -248,7 +249,7 @@ func (s *state) refreshCatalog() {
 }
 
 func (s *state) refreshBlocks() {
-	stamp := stampOf(append(blocks.Files(), blocks.Dir(), config.CatalogPath(), config.SealedCatalogPath())...)
+	stamp := fmt.Sprint(cage.Available(), stampOf(append(blocks.Files(), config.CatalogPath(), config.SealedCatalogPath())...))
 	if stamp == s.blocksStamp && s.asks != nil {
 		return
 	}
@@ -257,6 +258,12 @@ func (s *state) refreshBlocks() {
 		log.Print(err)
 	}
 	all := slices.Concat(s.catalog.Actions, loaded)
+	s.added = map[string]bool{}
+	for _, a := range loaded {
+		if a.Dir != "" {
+			s.added[a.ID] = true
+		}
+	}
 	s.blocks, s.asks, s.phrases, s.blocksStamp = loaded, blocks.Asks(all), slotPhrases(all), stamp
 }
 

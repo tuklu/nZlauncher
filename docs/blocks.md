@@ -169,8 +169,48 @@ nzlauncher blocks try my screen is too bright
 A phrase with `{level}`, `{on|off}` or `{sentence}` shows as `fills`, with the
 value it got.
 
-A block runs commands as you, so read one before you take it from someone
-else.
+## A block from someone else
+
+A file you put in `blocks/` runs as you, with everything you can do. For one
+you did not write:
+
+```sh
+nzlauncher blocks add ~/Downloads/weather        # a folder, or one .toml file
+nzlauncher blocks allow weather network          # change your mind later
+nzlauncher blocks remove weather
+```
+
+`add` prints every command it runs and asks for each thing it needs. It then
+runs in a [bubblewrap](https://github.com/containers/bubblewrap) sandbox: it
+sees installed programs and its own folder, not your files, your session, the
+network or your environment variables. Without `bwrap` installed it doesn't
+run.
+
+| Permission | Opens |
+|---|---|
+| `network` | the internet, and servers on this computer |
+| `files` | reading your home folder, private keys included. Never writing |
+| `desktop` | windows, clipboard, notifications |
+| `power` | system services: shut down, sleep, mounts |
+| `all` | no sandbox |
+
+`desktop` can start programs outside the sandbox through your session, so
+give it only to a block you trust. `sudo` works only with `all`.
+
+An added block can't take a word or an entry from yours or the built-in ones.
+Adding it again installs the new version and asks again.
+
+To make one to share, put a `block.toml` in a folder with the scripts it runs,
+and say what it needs at the top:
+
+```toml
+needs = ["network"]
+
+[[action]]
+id = "weather"
+words = ["weather"]
+list = "./forecast.sh \"$1\""
+```
 
 A [plugin](plugins.md) you already have works too: point a block at it with
 `open = "ssh {rest}"`.

@@ -18,7 +18,7 @@ complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a setup -
 complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a wifi -d 'Connect, join, disconnect, list'
 complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a tweak -d 'Power, dnd, nightlight, keep awake'
 complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a blocks -d 'List what it can be asked for'
-complete -c nzlauncher -n "__fish_seen_subcommand_from blocks; and not __fish_seen_subcommand_from on off try" -a 'on off try'
+complete -c nzlauncher -n "__fish_seen_subcommand_from blocks; and not __fish_seen_subcommand_from on off try add allow remove" -a 'on off try add allow remove'
 complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a catalog -d 'Encrypt or decrypt the catalog'
 complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a focus -d 'Focus a window'
 complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a ws -d 'Go to a workspace'
