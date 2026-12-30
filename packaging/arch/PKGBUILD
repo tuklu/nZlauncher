@@ -6,9 +6,10 @@ pkgdesc="Launcher for Wayland that learns how you use it"
 arch=('x86_64' 'aarch64')
 url="https://github.com/tuklu/nZlauncher"
 license=('MIT')
-depends=('gtk4' 'gtk4-layer-shell' 'glib2' 'hyprland')
+depends=('gtk4' 'gtk4-layer-shell' 'glib2')
 makedepends=('go' 'git')
 optdepends=(
+  'hyprland: window, workspace and keybind features (sway and niri cover the first two)'
   'ghostty: TUI face'
   'cliphist: clipboard provider'
   'wl-clipboard: clipboard provider, copying results'
