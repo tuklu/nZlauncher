@@ -46,6 +46,8 @@ type Action struct {
 	Fallback bool `toml:"fallback"`
 	// Desktop limits an entry to these desktops or compositors.
 	Desktop []string `toml:"desktop"`
+	// Home is the folder of the block's file, where its list runs.
+	Home string `toml:"-"`
 	// Dir is the folder of the added block it is from, empty for everything
 	// that is the user's own; its commands run caged with what Allow names.
 	Dir   string   `toml:"-"`

@@ -8,11 +8,26 @@ import (
 	"github.com/tuklu/nZlauncher/internal/config"
 	"github.com/tuklu/nZlauncher/internal/platform"
 	"github.com/tuklu/nZlauncher/internal/portable"
+	"github.com/tuklu/nZlauncher/internal/prompt"
 )
 
-// runSetup prints what nzlauncher found on this machine and what drives
+// runSetup lets the user pick, or prints what was found when there is no
+// terminal to pick on.
+func runSetup(args []string) error {
+	switch {
+	case len(args) == 1 && args[0] == "show":
+		return showSetup()
+	case len(args) > 0:
+		return misuse("setup", "setup takes nothing or show")
+	case !prompt.OnTerminal():
+		return showSetup()
+	}
+	return pickSetup()
+}
+
+// showSetup prints what nzlauncher found on this machine and what drives
 // each capability, overrides from config.toml included.
-func runSetup() error {
+func showSetup() error {
 	settings, _ := config.LoadSettings()
 	platform.Configure(settings.Backends)
 	portable.Configure(settings.Commands)

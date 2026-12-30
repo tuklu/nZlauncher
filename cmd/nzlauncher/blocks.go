@@ -65,6 +65,8 @@ func listBlocks() {
 			}
 		case b.Builtin && b.Off():
 			state = "off"
+		case b.System:
+			state = "from the system"
 		case b.Yours && b.Builtin:
 			state = "yours, over the built-in"
 		case b.Yours:

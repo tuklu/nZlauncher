@@ -175,7 +175,7 @@ func (s *state) snapshot(now time.Time) (snapshot, error) {
 
 // The catalog stamp is part of it: a legacy [settings] block lives there.
 func (s *state) refreshSettings() {
-	stamp := stampOf(config.ConfigPath(), config.CatalogPath())
+	stamp := stampOf(config.SettingsFiles()...)
 	if stamp == s.settingsStamp && s.settingsStamp != "" {
 		return
 	}
@@ -183,7 +183,7 @@ func (s *state) refreshSettings() {
 	if settings, err := config.LoadSettings(); err == nil || s.settingsStamp == "" {
 		s.settings = settings
 	}
-	s.settingsStamp = stampOf(config.ConfigPath(), config.CatalogPath())
+	s.settingsStamp = stampOf(config.SettingsFiles()...)
 	settings := s.settings
 	providers.Configure(settings.Provider)
 	platform.Configure(settings.Backends)

@@ -14,7 +14,8 @@ complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a pick -d
 complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a dmenu -d 'A dmenu-compatible picker'
 complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a query -d 'Print results, tab separated'
 complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a serve -d 'Run the daemon'
-complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a setup -d 'Show what was found here'
+complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a setup -d 'Pick blocks, face and theme'
+complete -c nzlauncher -n "__fish_seen_subcommand_from setup; and not __fish_seen_subcommand_from show" -a show
 complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a wifi -d 'Connect, join, disconnect, list'
 complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a tweak -d 'Power, dnd, nightlight, keep awake'
 complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a blocks -d 'List what it can be asked for'

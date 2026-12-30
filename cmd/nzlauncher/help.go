@@ -48,7 +48,7 @@ Pickers, for scripts:
 Engine:
   query [text]         print results as id, command, display, tab separated
   serve                run the daemon (nzlauncher.service does this)
-  setup                show what was found on this machine and what drives it
+  setup [show]         pick blocks, face and theme, or show what was found here
   blocks [action]      list what it can be asked for, turn parts on or off
 
 System:
@@ -114,10 +114,14 @@ Run the daemon: keeps the engine warm, indexes files, holds keep awake.
 Listens on $XDG_RUNTIME_DIR/nzlauncher.sock. The systemd user unit
 nzlauncher.service runs this.
 `,
-	"setup": `usage: nzlauncher setup
+	"setup": `usage: nzlauncher setup [show]
 
-Show what nzlauncher found on this machine, and what drives each
-capability, overrides from config.toml included.
+Pick what the launcher can be asked for, its face and its theme. Nothing is
+changed until Enter.
+
+  show     print what nzlauncher found on this machine, and what drives each
+           capability, overrides from config.toml included. Also what setup
+           does without a terminal
 `,
 	"blocks": `usage: nzlauncher blocks
        nzlauncher blocks on|off <block>

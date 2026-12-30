@@ -156,6 +156,9 @@ nzlauncher blocks off power
 nzlauncher blocks on power
 ```
 
+`nzlauncher setup` has the same switches in a list. Blocks your distro ships
+work the same way, see [Shipping a setup](configuration.md#shipping-a-setup).
+
 The built-in ones are in
 [internal/blocks/builtin](../internal/blocks/builtin), copy one to start from.
 

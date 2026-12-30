@@ -16,6 +16,27 @@ right away. No rebuild, no reload.
   providers.d/          your own providers, see plugins.md
 ```
 
+`nzlauncher setup` is the quick way in: pick the blocks, the face and the
+theme from a list. It changes nothing until Enter, and then only the lines and
+files for what you changed.
+
+## Shipping a setup
+
+A distro or a desktop setup puts its own version of this folder in
+`/etc/xdg/nzlauncher/` (or any other folder in `$XDG_CONFIG_DIRS`):
+
+```
+/etc/xdg/nzlauncher/
+  config.toml           defaults, the user's config.toml goes over them line by line
+  blocks/               more blocks, or other versions of the built-in ones
+  theme/                the look when the user has no theme/ of their own
+  themes/<name>/        more to pick from, nz-tui.toml and nz-gtk.css in each
+```
+
+Users turn these blocks off like the built-in ones, or replace them with a
+file of the same name. Blocks from here are not sandboxed: whoever writes to
+`/etc` already runs the machine.
+
 ## config.toml
 
 Every setting is optional. The first run writes the file with each line
@@ -25,6 +46,7 @@ commented out and showing its default, so it doubles as the reference.
 interface = "tui"       # face `nzlauncher bar` opens: tui | gtk
 gtk_mode = "overlay"    # GTK face: overlay | window
 icon_library = "nerd"   # TUI glyphs: icons/<name>.toml
+theme = ""              # a folder in themes/, "" is theme/
 error_sound = "off"     # Backspace on an empty box: off | system | a sound file
 
 [wallpaper]
@@ -68,7 +90,7 @@ they are. `currency = false` stops the fetching too.
 What drives each part of the system is found from the running services,
 not guessed from the distro: a Wi-Fi service on the system bus (iwd,
 NetworkManager), the compositor from its socket variables, the power
-daemon, the notification daemon by the name it reports. `nzlauncher setup`
+daemon, the notification daemon by the name it reports. `nzlauncher setup show`
 prints what it found:
 
 ```
@@ -102,7 +124,8 @@ marked immutable, and tweaks stay runtime changes.
 
 The look comes from `theme/nz-gtk.css` and `theme/nz-tui.toml` when they
 exist, otherwise the built-in theme. nZlauncher never writes into `theme/`,
-so a desktop theme can link the whole directory in.
+so a desktop theme can link the whole directory in. To keep several, give each
+a folder in `themes/` and name one with `theme = "..."`.
 
 Before config.toml, settings lived in a `[settings]` block in catalog.toml.
 That block is still read, and anything in config.toml takes precedence.
@@ -179,7 +202,7 @@ open = "handlr open {target}"
 | `brightness`, `brightness_up`, `brightness_down` | `{n}`: percent, always positive |
 | `remind` | `{minutes}`, `{text}` (quoted for you) |
 
-`nzlauncher setup` lists every command and what decided it: `config.toml`,
+`nzlauncher setup show` lists every command and what decided it: `config.toml`,
 the program it found, or `fallback`.
 
 ### Encrypting the catalog

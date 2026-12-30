@@ -99,3 +99,48 @@ func TestSwitch(t *testing.T) {
 }
 
 func noNames(string) bool { return false }
+
+func TestSystemBlocks(t *testing.T) {
+	system := t.TempDir()
+	t.Setenv("XDG_CONFIG_DIRS", system)
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	dir := filepath.Join(system, "nzlauncher/blocks")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for name, text := range map[string]string{
+		"power.toml":  "[[action]]\nid = \"distro-lock\"\nsay = [\"lock up\"]\n",
+		"distro.toml": "[[action]]\nid = \"welcome\"\nwords = [\"welcome\"]\nlist = \"./welcome.sh\"\n",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	home := func(id string) string {
+		acts, err := Load()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, a := range acts {
+			if a.ID == id {
+				return a.Home
+			}
+		}
+		return "none"
+	}
+	if home("distro-lock") != dir || home("shutdown-in") != "none" || home("welcome") != dir {
+		t.Error("a system block is read, and replaces the built-in of its name")
+	}
+	if err := Switch("distro", false); err != nil || home("welcome") != "none" {
+		t.Errorf("the user turns it off: %v", err)
+	}
+	if err := Switch("distro", true); err != nil || home("welcome") != dir {
+		t.Errorf("and on again: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "power.toml"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if Switch("power", true) == nil {
+		t.Error("on did nothing for a block the system turned off, and did not say so")
+	}
+}

@@ -61,7 +61,7 @@ func Dialog() (func(title string) (string, error), bool) {
 
 // OnTerminal reports whether there is someone to answer a question.
 func OnTerminal() bool {
-	return isTerminal(os.Stdin.Fd())
+	return isTerminal(os.Stdin.Fd()) && isTerminal(os.Stdout.Fd())
 }
 
 func isTerminal(fd uintptr) bool {

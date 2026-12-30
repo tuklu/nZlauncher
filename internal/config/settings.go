@@ -1,12 +1,16 @@
 package config
 
 import (
+	"cmp"
 	_ "embed"
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 
 	"github.com/BurntSushi/toml"
 )
@@ -22,6 +26,8 @@ type Settings struct {
 	Interface   string `toml:"interface"`
 	GtkMode     string `toml:"gtk_mode"`
 	IconLibrary string `toml:"icon_library"`
+	// a folder in themes/, "" is theme/
+	Theme string `toml:"theme"`
 	// what Backspace on an empty box sounds like: "off", "system" or a file
 	ErrorSound string `toml:"error_sound"`
 
@@ -65,18 +71,38 @@ func ConfigPath() string {
 	return filepath.Join(Dir(), "config.toml")
 }
 
-// LoadSettings reads config.toml over any legacy [settings] in catalog.toml.
-// A missing config.toml is written as a commented template.
+// SettingsFiles are the files settings come from, the user's last.
+func SettingsFiles() []string {
+	var files []string
+	for _, d := range SystemDirs() {
+		files = append([]string{filepath.Join(d, "config.toml")}, files...)
+	}
+	return append(files, CatalogPath(), ConfigPath())
+}
+
+// LoadSettings reads config.toml over any legacy [settings] in catalog.toml,
+// and both over the system's. A missing config.toml is written as a commented
+// template.
 func LoadSettings() (Settings, error) {
 	var s Settings
+	for _, d := range slices.Backward(SystemDirs()) {
+		path := filepath.Join(d, "config.toml")
+		before := s
+		before.Providers, before.Fallbacks = maps.Clone(s.Providers), maps.Clone(s.Fallbacks)
+		before.Backends, before.Commands = maps.Clone(s.Backends), maps.Clone(s.Commands)
+		if _, err := toml.DecodeFile(path, &s); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			s = before // the user cannot fix it, so it does not stop theirs
+		}
+	}
 
 	var legacy struct {
 		Settings legacySettings `toml:"settings"`
 	}
 	if _, err := toml.DecodeFile(CatalogPath(), &legacy); err == nil {
 		l := legacy.Settings
-		s.Interface, s.GtkMode, s.IconLibrary = l.Interface, l.GtkMode, l.IconLibrary
-		s.Wallpaper.Dir, s.Wallpaper.Cmd = l.WallpaperDir, l.WallpaperCmd
+		s.Interface, s.GtkMode = cmp.Or(l.Interface, s.Interface), cmp.Or(l.GtkMode, s.GtkMode)
+		s.IconLibrary = cmp.Or(l.IconLibrary, s.IconLibrary)
+		s.Wallpaper.Dir, s.Wallpaper.Cmd = cmp.Or(l.WallpaperDir, s.Wallpaper.Dir), cmp.Or(l.WallpaperCmd, s.Wallpaper.Cmd)
 	}
 
 	path := ConfigPath()
@@ -88,6 +114,38 @@ func LoadSettings() (Settings, error) {
 		return s, fmt.Errorf("config: %w", err)
 	}
 	return s, nil
+}
+
+// Set writes one setting of config.toml that is not in a [section], in the
+// line that has it or its commented default. The rest of the file stays.
+func Set(key, value string) error {
+	if _, err := LoadSettings(); err != nil {
+		return err // also writes the template when there is no file
+	}
+	text, err := os.ReadFile(ConfigPath())
+	if err != nil {
+		return err
+	}
+	lines := strings.Split(string(text), "\n")
+	section := slices.IndexFunc(lines, func(l string) bool { return strings.HasPrefix(strings.TrimSpace(l), "[") })
+	if section < 0 {
+		section = len(lines)
+	}
+	setting := func(l string) bool {
+		name, _, ok := strings.Cut(l, "=")
+		return ok && strings.TrimSpace(name) == key
+	}
+	line := fmt.Sprintf("%s = %q", key, value)
+	at := slices.IndexFunc(lines[:section], setting)
+	if at < 0 {
+		at = slices.IndexFunc(lines[:section], func(l string) bool { return setting(strings.TrimPrefix(l, "#")) })
+	}
+	if at < 0 {
+		lines = slices.Insert(lines, section, line, "")
+	} else {
+		lines[at] = line
+	}
+	return os.WriteFile(ConfigPath(), []byte(strings.Join(lines, "\n")), 0o644)
 }
 
 // UI is "tui" unless set to "gtk".

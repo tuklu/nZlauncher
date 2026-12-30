@@ -12,7 +12,7 @@ _nzlauncher_commands() {
     'dmenu:a dmenu-compatible picker'
     'query:print results, tab separated'
     'serve:run the daemon'
-    'setup:show what was found on this machine'
+    'setup:pick blocks, face and theme'
     'wifi:connect, join, disconnect or list networks'
     'tweak:power profile, do not disturb, nightlight, keep awake'
     'blocks:list what it can be asked for, turn parts on or off'
@@ -73,6 +73,8 @@ _nzlauncher() {
              _values 'how long' 'on[until turned off]' 'off[let go]' \
                '1800[30 minutes]' '3600[1 hour]' '7200[2 hours]' && ret=0 ;;
       esac ;;
+    setup)
+      (( CURRENT == 2 )) && _values 'setup action' 'show[what was found on this machine]' && ret=0 ;;
     blocks)
       (( CURRENT == 2 )) && _values 'blocks action' \
         'on[turn a built-in block on]' \

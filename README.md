@@ -48,7 +48,8 @@ brightness, outputs, workspaces, do not disturb, nightlight, keep awake,
 power profiles, clipboard history with image previews, every keybind with
 a readable combo, emoji, kill a process.
 
-**Adapts to the setup.** `nzlauncher setup` shows what it found
+**Adapts to the setup.** `nzlauncher setup` picks what it can be asked for,
+its face and its theme. `nzlauncher setup show` prints what it found
 (compositor, wifi, power, notifications, idle, nightlight) and which
 command each action will run. Anything can be overridden in `config.toml`:
 a backend, a command (`terminal = "foot -e {cmd}"`), or a whole provider

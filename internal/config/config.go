@@ -3,10 +3,12 @@
 package config
 
 import (
+	"cmp"
 	_ "embed"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 
@@ -55,10 +57,46 @@ func CacheDir() string {
 	return filepath.Join(xdg("XDG_CACHE_HOME", ".cache"), "nzlauncher")
 }
 
-// ThemeFile is a file in <config>/theme/, which a desktop theme may link in.
+// SystemDirs are where a distro or a desktop setup puts its own config.toml,
+// blocks and themes, the most important first. The user's come over them.
+func SystemDirs() []string {
+	var dirs []string
+	for _, d := range filepath.SplitList(cmp.Or(os.Getenv("XDG_CONFIG_DIRS"), "/etc/xdg")) {
+		if filepath.IsAbs(d) {
+			dirs = append(dirs, filepath.Join(d, "nzlauncher"))
+		}
+	}
+	return dirs
+}
+
+// ThemeFile is a file of the theme config.toml names, or else the one in
+// <config>/theme/, which a desktop theme may link in, or in a system folder.
 // Frontends fall back to their built-in look when it is missing.
 func ThemeFile(name string) string {
-	return filepath.Join(Dir(), "theme", name)
+	own := filepath.Join(Dir(), "theme", name)
+	folder := "theme"
+	if s, _ := LoadSettings(); s.Theme != "" {
+		folder = filepath.Join("themes", filepath.Base(s.Theme))
+	}
+	for _, d := range append([]string{Dir()}, SystemDirs()...) {
+		if path := filepath.Join(d, folder, name); !missing(path) {
+			return path
+		}
+	}
+	return own
+}
+
+// Themes are the names config.toml's theme can have here.
+func Themes() []string {
+	var names []string
+	for _, d := range append([]string{Dir()}, SystemDirs()...) {
+		found, _ := filepath.Glob(filepath.Join(d, "themes", "*", "nz-*"))
+		for _, path := range found {
+			names = append(names, filepath.Base(filepath.Dir(path)))
+		}
+	}
+	slices.Sort(names)
+	return slices.Compact(names)
 }
 
 func CatalogPath() string {

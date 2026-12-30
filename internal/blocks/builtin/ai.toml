@@ -1,5 +1,5 @@
-# Hand a question to an AI assistant that is installed. It only shows below the
-# web search, and nothing is sent until it is picked.
+# Claude, Codex or Gemini, whichever is installed, below the web search.
+# Nothing is sent until it is picked.
 [[action]]
 id = "ask-ai"
 name = "Ask Claude: {query}"

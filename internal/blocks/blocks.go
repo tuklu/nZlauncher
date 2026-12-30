@@ -5,6 +5,7 @@
 package blocks
 
 import (
+	"cmp"
 	"embed"
 	"errors"
 	"fmt"
@@ -30,6 +31,30 @@ func Dir() string {
 	return filepath.Join(config.Dir(), "blocks")
 }
 
+// read is the block in text, from a file in home.
+func read(text []byte, home string) Block {
+	var b Block
+	if first, _, _ := strings.Cut(string(text), "\n"); strings.HasPrefix(first, "# ") {
+		b.About = first[2:]
+	}
+	b.Actions, b.Problem = parse(text)
+	for i := range b.Actions {
+		b.Actions[i].Home = home
+	}
+	return b
+}
+
+// systemFiles are the blocks a distro or desktop setup ships, the ones that
+// win last.
+func systemFiles() []string {
+	var files []string
+	for _, d := range slices.Backward(config.SystemDirs()) {
+		found, _ := filepath.Glob(filepath.Join(d, "blocks", "*.toml"))
+		files = append(files, found...)
+	}
+	return files
+}
+
 func userFiles() []string {
 	files, _ := filepath.Glob(filepath.Join(Dir(), "*.toml"))
 	return files
@@ -39,25 +64,27 @@ func userFiles() []string {
 // they change.
 func Files() []string {
 	files, _ := filepath.Glob(filepath.Join(addedDir(), "*", addedFile))
-	return slices.Concat([]string{Dir(), addedDir(), accessPath()}, userFiles(), files)
+	return slices.Concat([]string{Dir(), addedDir(), accessPath()}, systemFiles(), userFiles(), files)
 }
 
 // Block is one block file as it applies: the user's when there is one of
 // that name, the built-in otherwise.
 type Block struct {
 	Name    string
-	Builtin bool // there is a built-in of this name
-	Yours   bool // the user's file is the one in use
-	Added   bool // from someone else, see added.go
+	About   string // the comment the file opens with
+	Builtin bool   // it came with nzlauncher or the system, so it can be off
+	System  bool   // the one in use is the system's
+	Yours   bool   // the user's file is the one in use
+	Added   bool   // from someone else, see added.go
 	Needs   []string
 	Allow   []string
 	Actions []action.Action
 	Problem error
 }
 
-// Off is a built-in replaced by an empty file.
+// Off is a built-in replaced by an empty file, the user's or the system's.
 func (b Block) Off() bool {
-	return b.Yours && b.Problem == nil && len(b.Actions) == 0
+	return (b.Yours || b.System) && b.Problem == nil && len(b.Actions) == 0
 }
 
 // List is every block, the user's own first, then by name.
@@ -66,32 +93,45 @@ func List() []Block {
 	entries, _ := builtin.ReadDir("builtin")
 	for _, e := range entries {
 		text, _ := builtin.ReadFile("builtin/" + e.Name())
-		b := &Block{Name: strings.TrimSuffix(e.Name(), ".toml"), Builtin: true}
-		b.Actions, b.Problem = parse(text)
-		byName[b.Name] = b
+		b := read(text, "")
+		b.Name, b.Builtin = strings.TrimSuffix(e.Name(), ".toml"), true
+		byName[b.Name] = &b
 	}
-	for _, path := range userFiles() {
-		name := strings.TrimSuffix(filepath.Base(path), ".toml")
-		b := &Block{Name: name, Builtin: byName[name] != nil, Yours: true}
-		text, err := os.ReadFile(path)
-		if b.Problem = err; err == nil {
-			b.Actions, b.Problem = parse(text)
+	load := func(paths []string, system bool) {
+		for _, path := range paths {
+			var b Block
+			if text, err := os.ReadFile(path); err != nil {
+				b.Problem = err
+			} else {
+				b = read(text, filepath.Dir(path))
+			}
+			b.Name = strings.TrimSuffix(filepath.Base(path), ".toml")
+			shipped := byName[b.Name]
+			b.Builtin, b.System, b.Yours = system || shipped != nil, system, !system
+			if shipped != nil && b.About == "" {
+				b.About = shipped.About
+			}
+			byName[b.Name] = &b
 		}
-		byName[name] = b
 	}
+	load(systemFiles(), true)
+	load(userFiles(), false)
 	list := make([]Block, 0, len(byName))
 	for _, b := range byName {
 		list = append(list, *b)
 	}
-	// the user's first: their word or id wins over a built-in one
-	slices.SortFunc(list, func(x, y Block) int {
-		if x.Yours != y.Yours {
-			if x.Yours {
-				return -1
-			}
+	// the user's first, then the system's: their word or id wins
+	rank := func(b Block) int {
+		switch {
+		case b.Yours:
+			return 0
+		case b.System:
 			return 1
 		}
-		return strings.Compare(x.Name, y.Name)
+		return 2
+	}
+	slices.SortFunc(list, func(x, y Block) int {
+		return cmp.Or(rank(x)-rank(y), strings.Compare(x.Name, y.Name))
 	})
 	// added ones last: they cannot take a word or an id from the rest
 	return append(list, added()...)
@@ -140,6 +180,8 @@ func Switch(name string, on bool) error {
 		return fmt.Errorf("%s is your own block: move %s away to turn it off", name, path)
 	case b.Off() == !on:
 		return nil
+	case b.System && on:
+		return fmt.Errorf("the system turned %s off, a %s of your own brings it back", name, path)
 	case b.Yours && !b.Off():
 		return fmt.Errorf("%s is replaced by your own %s, which is left alone", name, path)
 	case on:

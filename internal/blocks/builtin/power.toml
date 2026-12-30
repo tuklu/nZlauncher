@@ -1,5 +1,6 @@
-# Lock, sleep, restart, shut down. An entry without cmd only teaches more ways
-# to ask for an action that is already there under that id.
+# Lock, sleep, restart, shut down.
+# An entry without cmd only teaches more ways to ask for an action that is
+# already there under that id.
 [[action]]
 id = "lock"
 say = ["lock the screen", "lock the computer", "lock everything", "i am leaving"]

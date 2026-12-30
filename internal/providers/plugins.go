@@ -1,6 +1,7 @@
 package providers
 
 import (
+	"cmp"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -34,10 +35,10 @@ func Plugin(word, q string) ([]action.Action, bool) {
 	return rows(out), true
 }
 
-// script runs a block's own list from the blocks folder, where the files it
-// comes with are.
+// script runs a block's own list from the folder its file is in, where the
+// scripts it comes with are.
 func script(a action.Action, q string) []action.Action {
-	command, dir := a.List, filepath.Join(config.Dir(), "blocks")
+	command, dir := a.List, cmp.Or(a.Home, filepath.Join(config.Dir(), "blocks"))
 	if a.Dir != "" {
 		command, dir = cage.Wrap(a.List, a.Dir, a.Allow), a.Dir
 	}
