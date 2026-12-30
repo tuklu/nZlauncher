@@ -1,0 +1,38 @@
+# Volume, outputs and the media player.
+[[action]]
+id = "ask:volume"
+open = "volume"
+say = ["too loud", "too quiet", "cannot hear anything", "no sound", "not hear anything", "sound is not working", "change the volume", "turn the sound down", "turn the sound up", "sound level", "turn up the volume", "turn down the volume", "speaker volume", "music volume", "make it louder", "make it quieter", "be quiet"]
+
+[[action]]
+id = "ask:audio"
+open = "audio"
+say = ["play sound through the speakers", "change to headphones", "change to speakers", "use the headphones", "change the sound output", "sound output device", "no sound from the speakers"]
+
+[[action]]
+id = "mute-mic"
+say = ["mute the microphone", "mute my mic", "turn off the microphone", "turn off my mic"]
+
+[[action]]
+id = "media-play"
+name = "Play or Pause"
+icon = "󰐎"
+group = "media"
+cmd = "playerctl play-pause"
+say = ["pause the music", "play music", "stop the music", "resume the music", "pause the video"]
+
+[[action]]
+id = "media-next"
+name = "Next Track"
+icon = "󰒭"
+group = "media"
+cmd = "playerctl next"
+say = ["next song", "play the next song", "skip this song", "skip the track"]
+
+[[action]]
+id = "media-previous"
+name = "Previous Track"
+icon = "󰒮"
+group = "media"
+cmd = "playerctl previous"
+say = ["previous song", "play the previous song", "last song", "go back a song"]

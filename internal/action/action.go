@@ -1,6 +1,11 @@
 // Package action defines the unit every provider produces and every face renders.
 package action
 
+import (
+	"regexp"
+	"strings"
+)
+
 type Action struct {
 	ID       string   `toml:"id"`
 	Name     string   `toml:"name"`
@@ -23,6 +28,26 @@ type Action struct {
 	// Unless hides an entry when one of these is installed: a portable
 	// screenshot entry gives way to neZha's screenshot script.
 	Unless []string `toml:"unless"`
+	// Say is how people ask for it, whole phrases.
+	Say []string `toml:"say"`
+	// Open is a query whose results answer the ask, instead of a command.
+	Open string `toml:"open"`
+	// Terminal runs the command in a terminal that stays open after it.
+	Terminal bool `toml:"terminal"`
+	// Desktop limits an entry to these desktops or compositors.
+	Desktop []string `toml:"desktop"`
+}
+
+var reopens = regexp.MustCompile(`^nzlauncher bar (?:"([^"$` + "`" + `\\]*)"|'([^']*)')$`)
+
+// Refill is the query an action only reopens the launcher with. A face puts
+// it in its box instead of running the command.
+func (a Action) Refill() (string, bool) {
+	m := reopens.FindStringSubmatch(strings.TrimSpace(a.Cmd))
+	if m == nil {
+		return "", false
+	}
+	return m[1] + m[2], true
 }
 
 // Badge is what goes in the right-hand column.

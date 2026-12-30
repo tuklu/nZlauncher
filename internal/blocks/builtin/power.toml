@@ -1,0 +1,54 @@
+# Lock, sleep, restart, shut down. An entry without cmd only teaches more ways
+# to ask for an action that is already there under that id.
+[[action]]
+id = "lock"
+say = ["lock the screen", "lock the computer", "lock everything", "i am leaving"]
+
+[[action]]
+id = "suspend"
+say = ["put the computer to sleep", "go to sleep", "sleep now", "suspend the computer"]
+
+[[action]]
+id = "restart"
+say = ["restart the computer", "restart now"]
+
+[[action]]
+id = "shutdown"
+say = ["shut down the computer", "shutdown the computer", "turn off the computer", "power off the computer", "switch the computer off"]
+
+[[action]]
+id = "logout"
+name = "Log Out"
+icon = "󰍃"
+group = "power"
+cmd = "loginctl terminate-session \"$XDG_SESSION_ID\""
+say = ["log out", "logout", "sign out", "end my session", "log out of the session"]
+
+[[action]]
+id = "shutdown-in"
+name = "Shut Down in {minutes} Minutes"
+icon = "󰔟"
+group = "power"
+cmd = "shutdown +{minutes}"
+say = ["shut down in {minutes}", "shutdown in {minutes}", "turn off the computer in {minutes}", "power off in {minutes}"]
+
+[[action]]
+id = "restart-in"
+name = "Restart in {minutes} Minutes"
+icon = "󰔟"
+group = "power"
+cmd = "shutdown -r +{minutes}"
+say = ["restart in {minutes}", "restart the computer in {minutes}"]
+
+[[action]]
+id = "shutdown-cancel"
+name = "Cancel Scheduled Shutdown"
+icon = "󰜺"
+group = "power"
+cmd = "shutdown -c"
+say = ["cancel the shutdown", "cancel the shut down", "stop the shutdown", "cancel the restart"]
+
+[[action]]
+id = "ask:profile"
+open = "profile"
+say = ["save battery", "save power", "make the battery last longer", "make the computer faster", "power mode", "performance mode", "change the power profile"]

@@ -1,0 +1,43 @@
+# Screen, light and what is on it.
+[[action]]
+id = "screenshot-smart"
+say = ["take a screenshot", "make a screenshot", "take an image of the screen", "capture the screen", "screen capture", "print screen"]
+
+[[action]]
+id = "screenshot-window"
+say = ["take a screenshot of a window", "screenshot this window", "capture the window"]
+
+[[action]]
+id = "screenshot-full"
+say = ["screenshot the whole screen", "capture the whole screen", "capture the entire screen", "full screenshot"]
+
+[[action]]
+id = "record-screen"
+say = ["record the screen", "start recording the screen", "make a video of the screen", "screen recording", "record the desktop", "video of the desktop", "stop recording"]
+
+[[action]]
+id = "record-screen-audio"
+say = ["record the screen with sound", "record the screen and the sound", "start recording the screen with sound"]
+
+[[action]]
+id = "ocr"
+say = ["copy text from the screen", "copy text from an image", "read text from an image", "extract text from an image", "text recognition"]
+
+[[action]]
+id = "color-picker"
+say = ["pick a color", "what color is this", "color of a pixel", "color picker", "get the color code"]
+
+[[action]]
+id = "ask:brightness"
+open = "brightness"
+say = ["screen is too bright", "screen is too dark", "screen brightness", "make the screen brighter", "make the screen darker", "dim the screen"]
+
+[[action]]
+id = "ask:nightlight"
+open = "nightlight"
+say = ["my eyes hurt", "screen hurts my eyes at night", "blue light", "blue light filter", "make the screen warmer", "warmer colors"]
+
+[[action]]
+id = "ask:awake"
+open = "awake"
+say = ["not turn off the screen", "stop the screen from turning off", "keep the screen on", "screen keeps turning off", "screen timeout", "not let the computer sleep"]

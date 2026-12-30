@@ -64,7 +64,24 @@ func QueryFor(raw, focusedClass string) ([]action.Action, error) {
 		ranked = append(binds, fallbacks(raw, ctx.settings)...)
 	default:
 		ranked = answers(raw, start)
-		if fq := intent.Files(strings.TrimSpace(raw), start); fq.Sure && providers.On("files") && !filePrefixed(q) {
+		// one word is a name being typed, not a sentence
+		var asked []intent.Asked
+		if strings.Contains(q, " ") {
+			asked = snap.asks.Match(q)
+		}
+		sure := func(least float64) []action.Action {
+			acts := snap.answerAsk(asked, least)
+			if len(acts) == 0 {
+				return nil
+			}
+			pool := append(actions, cache.windowList()...)
+			acts = append(acts, without(rank(pool, stats, ctx, q), acts)...)
+			acts = append(snap.learned(q, acts), withoutRun(fallbacks(raw, ctx.settings))...)
+			return acts
+		}
+		if acts := sure(askExact); len(acts) > 0 {
+			ranked = append(ranked, acts...)
+		} else if fq := intent.Files(strings.TrimSpace(raw), start); fq.Sure && providers.On("files") && !filePrefixed(q) {
 			// an app called like the query still comes first: "docs" may be one
 			pool := append(actions, cache.windowList()...)
 			ranked = append(ranked, namePrefixed(rank(pool, stats, ctx, q), q)...)
@@ -77,13 +94,17 @@ func QueryFor(raw, focusedClass string) ([]action.Action, error) {
 		} else if nl := nlIntent(actions, stats, ctx, q); len(nl) > 0 {
 			// a sentence that was understood is not a shell command too
 			ranked = append(append(ranked, nl...), withoutRun(fallbacks(raw, ctx.settings))...)
+		} else if acts := sure(askSure); len(acts) > 0 {
+			ranked = append(ranked, acts...)
 		} else if provided, ok := providers.ByPrefix(strings.TrimSpace(raw)); ok {
 			ranked = append(append(ranked, provided...), fallbacks(raw, ctx.settings)...)
 		} else {
 			pool := append(actions, cache.windowList()...)
 			matched := withFiles(openOnce(rank(pool, stats, ctx, q)), q)
-			// nothing matched: the sentence it nearly was ("stay unlok"), before
-			// the web search
+			// nothing matched: what it came closest to, before the web search
+			if len(matched) == 0 {
+				matched = snap.learned(q, snap.answerAsk(asked, askMaybe))
+			}
 			if len(matched) == 0 {
 				matched = suggestions(q)
 			}

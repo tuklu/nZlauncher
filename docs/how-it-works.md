@@ -14,8 +14,11 @@ The query goes to the first route that applies:
 "apps"             every app, by frecency
 a group name       that group (power, toggle, capture, info), by frecency
 an answer         put on top of whatever the routes below return
+a keybind word     the binds, when there are any                 + fallbacks
+a block's phrase   what the block offers, when it says it all    + fallbacks
 a file sentence    apps named like the query, then the file index  + fallbacks
 a sentence         the verb grammar sends it to a provider       + fallbacks
+most of a phrase   what the block offers                         + fallbacks
 a prefix word      built-in provider, else providers.d plugin    + fallbacks
 anything else      rank(catalog + apps + windows)                + fallbacks
 ```
@@ -35,6 +38,12 @@ with a name to look for. It becomes an index filter. A verb sentence
 starts with a known verb, or names a level (`volume 40%`), or opens or
 ends with on/off. If the grammar comes back empty, routing carries on to
 the prefix and ranking routes.
+
+A [block's](blocks.md) phrase is matched by the words it shares with the
+query, each weighed by how rare it is among all phrases, twice the shared
+weight over the weight of both. From 0.9 it goes ahead of the grammar, from
+0.75 after it. From 0.5 it only shows when nothing else matched, still
+above the web search.
 
 ## File index
 
@@ -120,7 +129,7 @@ The whole context bonus is capped at 40.
 ### Aliases
 
 Every pick stores the text you had typed. Once the same text has led to
-the same item twice, it becomes an alias:
+the same item twice, it becomes an alias. A sentence only needs one pick:
 
 - typing exactly that text again gives up to 150 points
 - typing the start of it (2+ characters) gives up to 70

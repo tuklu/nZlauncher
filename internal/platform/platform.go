@@ -247,3 +247,17 @@ func notificationServer() string {
 	}
 	return strings.ToLower(name)
 }
+
+// IsDesktop reports whether name is the running compositor or desktop
+// ("sway", "gnome", "kde").
+func IsDesktop(name string) bool {
+	if name == Current().Compositor {
+		return true
+	}
+	for _, d := range strings.Split(os.Getenv("XDG_CURRENT_DESKTOP"), ":") {
+		if strings.EqualFold(d, name) {
+			return true
+		}
+	}
+	return false
+}

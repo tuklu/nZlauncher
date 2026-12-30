@@ -81,6 +81,7 @@ nzlauncher query ssh prod                         # what the launcher will show
 
 ## When to write a built-in instead
 
-If it should ship with nZlauncher, or needs to be part of the sentence
+To reach a plugin with a sentence, point a [block](blocks.md) at it. If it
+should ship with nZlauncher, or needs to be part of the sentence
 grammar (`turn off ...`, `set ...`), it has to be Go code. See
 [Development](development.md).

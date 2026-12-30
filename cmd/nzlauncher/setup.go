@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os/exec"
 
+	"github.com/tuklu/nZlauncher/internal/blocks"
 	"github.com/tuklu/nZlauncher/internal/config"
 	"github.com/tuklu/nZlauncher/internal/platform"
 	"github.com/tuklu/nZlauncher/internal/portable"
@@ -40,6 +41,11 @@ func runSetup() error {
 		immutable = ", immutable: tweaks stay runtime only"
 	}
 	fmt.Printf("%-14s %s%s\n", "distro", detected.Distro, immutable)
+
+	if _, err := blocks.Load(); err != nil {
+		fmt.Println("\nblocks left out:")
+		fmt.Println(err)
+	}
 
 	fmt.Println("\ncommands (set in [commands] in config.toml)")
 	for _, r := range portable.Explain() {

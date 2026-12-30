@@ -11,6 +11,7 @@ right away. No rebuild, no reload.
   icons/nerd.toml       built-in icon library (copy it to make your own)
   theme/nz-tui.toml     TUI colors
   theme/nz-gtk.css      GTK styling
+  blocks/               what it can be asked for, see blocks.md
   providers.d/          your own providers, see plugins.md
 ```
 

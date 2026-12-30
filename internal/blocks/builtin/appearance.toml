@@ -1,0 +1,93 @@
+# How the desktop looks, through the settings GTK and most toolkits follow.
+[[action]]
+id = "dark-mode"
+name = "Dark Mode"
+icon = "󰖔"
+group = "toggle"
+desktop = ["kde"]
+cmd = "plasma-apply-colorscheme BreezeDark"
+say = ["dark mode", "turn on dark mode", "change to dark mode", "make everything dark"]
+
+[[action]]
+id = "dark-mode"
+name = "Dark Mode"
+icon = "󰖔"
+group = "toggle"
+cmd = "gsettings set org.gnome.desktop.interface color-scheme prefer-dark"
+
+[[action]]
+id = "light-mode"
+name = "Light Mode"
+icon = "󰖨"
+group = "toggle"
+desktop = ["kde"]
+cmd = "plasma-apply-colorscheme BreezeLight"
+say = ["light mode", "turn on light mode", "change to light mode", "turn off dark mode", "make everything light"]
+
+[[action]]
+id = "light-mode"
+name = "Light Mode"
+icon = "󰖨"
+group = "toggle"
+cmd = "gsettings set org.gnome.desktop.interface color-scheme prefer-light"
+
+[[action]]
+id = "text-bigger"
+name = "Bigger Text"
+icon = "󰛖"
+group = "toggle"
+cmd = "gsettings set org.gnome.desktop.interface text-scaling-factor \"$(gsettings get org.gnome.desktop.interface text-scaling-factor | LC_ALL=C awk '{ print $1 + 0.1 }')\""
+say = ["make the text bigger", "bigger text", "bigger font", "text is too small", "font size", "change the font size", "scale the text", "i cannot read the text"]
+
+[[action]]
+id = "text-smaller"
+name = "Smaller Text"
+icon = "󰛖"
+group = "toggle"
+cmd = "gsettings set org.gnome.desktop.interface text-scaling-factor \"$(gsettings get org.gnome.desktop.interface text-scaling-factor | LC_ALL=C awk '{ v = $1 - 0.1; print (v < 0.5 ? 0.5 : v) }')\""
+say = ["make the text smaller", "smaller text", "smaller font", "text is too big", "font is too big"]
+
+[[action]]
+id = "text-normal"
+name = "Normal Text Size"
+icon = "󰛖"
+group = "toggle"
+cmd = "gsettings reset org.gnome.desktop.interface text-scaling-factor"
+say = ["normal text size", "reset the text size", "reset the font size"]
+
+[[action]]
+id = "cursor-bigger"
+name = "Bigger Cursor"
+icon = "󰇀"
+group = "toggle"
+cmd = "gsettings set org.gnome.desktop.interface cursor-size \"$(( $(gsettings get org.gnome.desktop.interface cursor-size) + 8 ))\""
+say = ["bigger cursor", "make the cursor bigger", "cursor is too small", "cursor size", "cannot find my cursor"]
+
+[[action]]
+id = "cursor-smaller"
+name = "Smaller Cursor"
+icon = "󰇀"
+group = "toggle"
+cmd = "gsettings set org.gnome.desktop.interface cursor-size \"$(( $(gsettings get org.gnome.desktop.interface cursor-size) - 8 ))\""
+say = ["smaller cursor", "make the cursor smaller", "cursor is too big"]
+
+[[action]]
+id = "animations-off"
+name = "Turn Off Animations"
+icon = "󰗘"
+group = "toggle"
+cmd = "gsettings set org.gnome.desktop.interface enable-animations false"
+say = ["turn off animations", "animations off", "stop animations", "smaller motion", "no animations"]
+
+[[action]]
+id = "animations-on"
+name = "Turn On Animations"
+icon = "󰗘"
+group = "toggle"
+cmd = "gsettings set org.gnome.desktop.interface enable-animations true"
+say = ["turn on animations", "animations on"]
+
+[[action]]
+id = "ask:wallpaper"
+open = "wallpaper"
+say = ["change the wallpaper", "new wallpaper", "wallpaper image", "pick a wallpaper", "change the desktop image"]

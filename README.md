@@ -25,7 +25,13 @@ launched, the wifi you're on and the app you came from. All local.
 
 **Takes sentences, in any order, with typos.** `wifi off`, `disable
 bluetooth`, `louder`, `turn up the volume`, `night light 3500`, `keep
-awake for 2 hours`, `performance mode`, `remind me to call mum in 1h`.
+awake for 2 hours`, `performance mode`, `remind me to call mum in 1h`,
+`how do i take a screenshot`, `which key opens the browser`, `my screen is
+too bright`.
+
+**Learns new tricks from a file.** A [block](docs/blocks.md) is a few lines
+of TOML: what to run and how people ask for it. The built-in ones are the
+same files, so you can change or drop any of them.
 
 **Finds files without syntax.** `screenshots today`, `pdfs from last
 week`, `invoice docs bigger than 5mb`, `images in downloads`, `from 4 jan
@@ -117,6 +123,7 @@ and offline, and sentences instead of commands to remember.
 | [Usage](docs/usage.md) | searching, prefix words, sentences, files, answers, fallbacks |
 | [Configuration](docs/configuration.md) | config.toml, backends, commands, catalog, themes |
 | [Hyprland](docs/hyprland.md) | binds, window and layer rules |
+| [Blocks](docs/blocks.md) | teaching it new things to be asked for |
 | [Plugins](docs/plugins.md) | writing your own providers |
 | [How it works](docs/how-it-works.md) | routing, ranking, the file index, the learning model, speed |
 | [Protocol](docs/protocol.md) | the daemon socket, for writing your own frontend |

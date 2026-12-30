@@ -1,0 +1,242 @@
+# What the machine is doing, and keeping it up to date.
+[[action]]
+id = "ask:processes"
+open = "kill"
+say = ["what is eating my cpu", "cpu usage", "what is using the cpu", "computer is slow", "why is the computer so slow", "app is frozen", "app is not responding", "force close an app", "force quit an app", "kill a process", "running processes", "task manager"]
+
+[[action]]
+id = "battery"
+name = "Battery"
+icon = "󰁹"
+group = "info"
+cmd = "cat /sys/class/power_supply/BAT*/capacity /sys/class/power_supply/BAT*/status | paste -sd' ' | { read -r level state; notify-send -u low \"Battery $level%\" \"$state\"; }"
+say = ["how much battery is left", "battery level", "battery percentage", "is the computer charging", "battery status"]
+
+[[action]]
+id = "date"
+name = "Today's Date"
+icon = "󰃭"
+group = "info"
+cmd = "notify-send -u low \"$(date '+%A, %-d %B %Y')\" \"$(date '+%H:%M')\""
+say = ["what day is it", "what is the date", "date today", "what day is today"]
+
+[[action]]
+id = "disk-free"
+name = "Free Disk Space"
+icon = "󰋊"
+group = "info"
+cmd = "df -h -x tmpfs -x devtmpfs -x efivarfs"
+terminal = true
+say = ["how much disk space is left", "free disk space", "disk space", "disk is full", "how full is the disk"]
+
+[[action]]
+id = "disk-usage"
+name = "Space Used in Home"
+icon = "󱂵"
+group = "info"
+cmd = "du -xh --max-depth=1 \"$HOME\" 2>/dev/null | sort -rh | head -25"
+terminal = true
+say = ["what is taking up space", "what uses the disk space", "disk usage", "biggest directories", "size of a directory", "free up disk space"]
+
+[[action]]
+id = "memory"
+name = "Memory Use"
+icon = "󰍛"
+group = "info"
+cmd = "free -h; echo; ps -eo rss,comm --sort=-rss | head -12 | awk 'NR > 1 { printf \"%6d MB  %s\\n\", $1 / 1024, $2 }'"
+terminal = true
+say = ["how much memory am i using", "memory usage", "free memory", "what is using the memory"]
+
+[[action]]
+id = "temperature"
+name = "Temperatures"
+icon = "󰔏"
+group = "info"
+cmd = "for z in /sys/class/thermal/thermal_zone*; do printf '%-20s %s C\\n' \"$(cat \"$z/type\")\" \"$(( $(cat \"$z/temp\") / 1000 ))\"; done 2>/dev/null"
+terminal = true
+say = ["how hot is my cpu", "cpu temperature", "computer temperature", "computer is hot", "is it overheating"]
+
+[[action]]
+id = "system-info"
+name = "System Information"
+icon = "󰋽"
+group = "info"
+cmd = "hostnamectl"
+terminal = true
+say = ["system information", "system info", "what version of linux", "linux version", "kernel version", "about this computer", "what distro is this", "hardware information"]
+
+[[action]]
+id = "uptime"
+name = "Uptime"
+icon = "󰥔"
+group = "info"
+cmd = "notify-send -u low Uptime \"$(uptime -p)\""
+requires = ["uptime"]
+say = ["how long has the computer been on", "how long has this been running", "uptime", "since when is the computer running"]
+
+[[action]]
+id = "failed-services"
+name = "Failed Services"
+icon = "󰀦"
+group = "info"
+cmd = "systemctl --failed --no-pager; systemctl --user --failed --no-pager"
+requires = ["systemctl"]
+terminal = true
+say = ["failed services", "what services failed", "broken services", "service is not running"]
+
+[[action]]
+id = "logs"
+name = "Error Logs Since Boot"
+icon = "󰦪"
+group = "info"
+cmd = "journalctl -b -p err -e"
+requires = ["journalctl"]
+terminal = true
+say = ["error logs", "system logs", "logs", "what went wrong", "log file"]
+
+[[action]]
+id = "update"
+name = "Update the System"
+icon = "󰚰"
+group = "info"
+cmd = "yay -Syu"
+requires = ["yay"]
+terminal = true
+say = ["update the system", "install updates", "check for updates", "any updates", "update everything", "update all packages", "update all apps"]
+
+[[action]]
+id = "update"
+name = "Update the System"
+icon = "󰚰"
+group = "info"
+cmd = "paru -Syu"
+requires = ["paru"]
+terminal = true
+
+[[action]]
+id = "update"
+name = "Update the System"
+icon = "󰚰"
+group = "info"
+cmd = "sudo pacman -Syu"
+requires = ["pacman"]
+terminal = true
+
+[[action]]
+id = "update"
+name = "Update the System"
+icon = "󰚰"
+group = "info"
+cmd = "sudo apt update && sudo apt upgrade"
+requires = ["apt"]
+terminal = true
+
+[[action]]
+id = "update"
+name = "Update the System"
+icon = "󰚰"
+group = "info"
+cmd = "sudo dnf upgrade"
+requires = ["dnf"]
+terminal = true
+
+[[action]]
+id = "update"
+name = "Update the System"
+icon = "󰚰"
+group = "info"
+cmd = "sudo zypper update"
+requires = ["zypper"]
+terminal = true
+
+[[action]]
+id = "timezone"
+name = "Change the Time Zone"
+icon = "󰗐"
+group = "info"
+cmd = "read -rp 'Time zone, like Asia/Kolkata: ' zone && timedatectl set-timezone \"$zone\" && timedatectl"
+requires = ["timedatectl"]
+terminal = true
+say = ["change the time zone", "change the timezone", "time zone", "clock is wrong"]
+
+[[action]]
+id = "default-browser"
+name = "Change the Default Browser"
+icon = "󰖟"
+group = "info"
+cmd = "select b in $(grep -ls 'x-scheme-handler/https' /usr/share/applications/*.desktop ~/.local/share/applications/*.desktop | xargs -n1 basename | sort -u); do xdg-settings set default-web-browser \"$b\" && echo \"Default browser: $b\"; break; done"
+requires = ["xdg-settings"]
+terminal = true
+say = ["change the default browser", "default browser", "default web browser"]
+
+[[action]]
+id = "install"
+name = "Install {rest}"
+icon = "󰏔"
+group = "info"
+cmd = "yay {rest}"
+requires = ["yay"]
+terminal = true
+say = ["install {rest}"]
+
+[[action]]
+id = "install"
+name = "Install {rest}"
+icon = "󰏔"
+group = "info"
+cmd = "paru {rest}"
+requires = ["paru"]
+terminal = true
+
+[[action]]
+id = "install"
+name = "Install {rest}"
+icon = "󰏔"
+group = "info"
+cmd = "pacman -Ss {rest}"
+requires = ["pacman"]
+terminal = true
+
+[[action]]
+id = "install"
+name = "Install {rest}"
+icon = "󰏔"
+group = "info"
+cmd = "apt search {rest}"
+requires = ["apt"]
+terminal = true
+
+[[action]]
+id = "install"
+name = "Install {rest}"
+icon = "󰏔"
+group = "info"
+cmd = "dnf search {rest}"
+requires = ["dnf"]
+terminal = true
+
+[[action]]
+id = "install"
+name = "Install {rest}"
+icon = "󰏔"
+group = "info"
+cmd = "zypper search {rest}"
+requires = ["zypper"]
+terminal = true
+
+[[action]]
+id = "install"
+name = "Install {rest}"
+icon = "󰏔"
+group = "info"
+cmd = "flatpak search {rest}"
+requires = ["flatpak"]
+terminal = true
+
+[[action]]
+id = "set-reminder"
+say = ["set a reminder", "set an alarm", "wake me up", "wake up call", "alert me", "set a timer"]
+
+[[action]]
+id = "show-reminders"
+say = ["show my reminders", "what are my reminders", "list my alarms", "active timers"]

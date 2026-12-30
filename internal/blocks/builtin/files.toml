@@ -1,0 +1,31 @@
+# The clipboard, the trash, drives, conversions.
+[[action]]
+id = "ask:clipboard"
+open = "clip"
+say = ["what i copied before", "something i copied earlier", "clipboard history", "paste something i copied", "copied text"]
+
+[[action]]
+id = "ask:emoji"
+open = "emoji"
+say = ["insert an emoji", "type an emoji", "pick an emoji", "smiley"]
+
+[[action]]
+id = "transcode"
+say = ["convert a video", "convert an image", "compress a video", "make a video smaller", "convert a file"]
+
+[[action]]
+id = "trash-empty"
+name = "Empty the Trash"
+icon = "󰩹"
+group = "info"
+cmd = "gio trash --empty"
+say = ["empty the trash", "delete the trash", "delete everything in the trash", "empty the recycle bin"]
+
+[[action]]
+id = "eject"
+name = "Unmount USB Drives"
+icon = "󰕓"
+group = "info"
+cmd = "lsblk -nrpo NAME,RM,MOUNTPOINT | awk '$2 == 1 && $3 != \"\" { print $1 }' | while read -r d; do udisksctl unmount -b \"$d\" && notify-send -u low \"Safe to remove\" \"$d\"; done"
+requires = ["udisksctl"]
+say = ["eject the usb disk", "eject the usb stick", "unmount the usb disk", "safely remove the usb disk"]

@@ -1,0 +1,107 @@
+# what a person types	the ask it should reach; alternatives with |
+keyboard shorcuts	ask:shortcuts
+keybord shortcuts	ask:shortcuts
+show me my shortcuts	ask:shortcuts
+what are my keybindings	ask:shortcuts
+list all the keyboard shortcuts	ask:shortcuts
+which key opens the browser	ask:shortcut-for
+what's the shortcut for fullscreen	ask:shortcut-for
+shortcut to move window	ask:shortcut-for
+how do i take a screenshot	screenshot-smart
+take a picture of the screen	screenshot-smart
+grab a screenshot of this window	screenshot-window
+capture the whole screen	screenshot-full
+record my screen	record-screen
+start recording the screen with sound	record-screen-audio
+make a video of my desktop	record-screen
+copy the text from this image on screen	ocr
+what color is this pixel	color-picker
+pick a color	color-picker
+lock my computer	lock
+lock the laptop pls	lock
+i'm leaving lock everything	lock
+restart the laptop	restart
+reboot my machine	restart
+turn off the computer	shutdown
+power off this pc	shutdown
+shut down in 10 minutes	shutdown-in
+turn the computer off in half an hour	shutdown-in
+cancel the shutdown	shutdown-cancel
+put the laptop to sleep	suspend
+sleep now	suspend
+sign me out	logout
+log out of my session	logout
+make the text bigger	text-bigger
+the font is too small	text-bigger
+text is too large	text-smaller
+dark mode	dark-mode
+switch to the dark theme	dark-mode
+turn on dark theme	dark-mode
+i want light mode back	light-mode
+use the light theme	light-mode
+bigger mouse pointer	cursor-bigger
+my cursor is too small	cursor-bigger
+my screen is too bright	ask:brightness
+the display is too dark	ask:brightness
+it's too loud	ask:volume
+i can't hear anything	ask:volume|ask:audio
+turn the sound down a bit	ask:volume
+what's eating my cpu	ask:processes
+why is my computer so slow	ask:processes
+an app is frozen	ask:processes
+how much battery is left	battery
+is my laptop charging	battery
+what's my ip	ip-address
+show my local ip address	ip-address
+what is my public ip	public-ip
+am i connected to the internet	net-test
+is the internet down	net-test
+how much disk space do i have	disk-free
+is my drive full	disk-free
+what is taking up space	disk-usage
+how much ram am i using	memory
+how hot is my cpu	temperature
+what version of linux is this	system-info
+show system information	system-info
+how long has this been running	uptime
+update my system	update
+install updates	update
+are there any updates	update
+what services failed	failed-services
+show me the error logs	logs
+connect to wifi	ask:wifi
+change wifi network	ask:wifi
+connect my headphones	ask:bluetooth
+pair a new bluetooth device	ask:bluetooth
+play sound through the speakers	ask:audio
+switch to headphones	ask:audio
+paste something i copied earlier	ask:clipboard
+show what i copied before	ask:clipboard
+insert an emoji	ask:emoji
+change my wallpaper	ask:wallpaper
+set a new background picture	ask:wallpaper
+change the default browser	default-browser
+empty the trash	trash-empty
+delete everything in the trash	trash-empty
+eject the usb drive	eject
+pause the music	media-play
+skip this song	media-next
+play the previous track	media-previous
+close this window	window-close
+make this window fullscreen	window-fullscreen
+set the timezone	timezone
+change the time zone	timezone
+stop notifying me	ask:dnd
+silence notifications for a while	ask:dnd
+the screen hurts my eyes at night	ask:nightlight
+don't let the screen turn off	ask:awake
+save battery	ask:profile
+make the laptop faster	ask:profile
+turn off animations	animations-off
+reduce motion	animations-off
+convert a video	transcode
+go offline	airplane-on
+airplane mode	airplane-on
+what day is it	date
+install firefox	install
+can you install vlc for me	install

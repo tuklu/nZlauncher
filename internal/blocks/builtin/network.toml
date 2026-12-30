@@ -1,0 +1,37 @@
+# Wi-Fi, Bluetooth, addresses.
+[[action]]
+id = "ask:wifi"
+open = "wifi"
+say = ["connect to wifi", "connect to a network", "change the wifi network", "join a wifi network", "available networks", "wifi is not working"]
+
+[[action]]
+id = "ask:bluetooth"
+open = "bluetooth"
+say = ["connect my headphones", "connect bluetooth headphones", "pair a bluetooth device", "pair new headphones", "connect my earbuds", "connect a bluetooth mouse", "connect a bluetooth keyboard"]
+
+[[action]]
+id = "ip-address"
+name = "Copy Local IP Address"
+icon = "󰩟"
+group = "info"
+cmd = "ip -4 route get 1.1.1.1 | awk '{ for (i = 1; i < NF; i++) if ($i == \"src\") printf \"%s\", $(i + 1) }' | { read -r a; wl-copy -n \"$a\"; notify-send -u low \"Local IP\" \"$a, copied\"; }"
+requires = ["wl-copy"]
+say = ["my ip", "ip address", "local ip address", "ip of this computer"]
+
+[[action]]
+id = "public-ip"
+name = "Copy Public IP Address"
+icon = "󰩠"
+group = "info"
+cmd = "curl -fsS --max-time 5 https://icanhazip.com | { read -r a; wl-copy -n \"$a\"; notify-send -u low \"Public IP\" \"$a, copied\"; }"
+requires = ["wl-copy"]
+say = ["public ip", "public ip address", "external ip address"]
+
+[[action]]
+id = "net-test"
+name = "Check the Internet Connection"
+icon = "󰛳"
+group = "info"
+cmd = "ping -c 4 1.1.1.1"
+terminal = true
+say = ["am i connected to the internet", "is the internet down", "internet is not working", "test the internet connection", "check the internet connection", "ping"]

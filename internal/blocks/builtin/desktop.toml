@@ -1,0 +1,81 @@
+# Windows, notifications and shortcuts.
+[[action]]
+id = "ask:shortcuts"
+open = "keys"
+say = ["show keyboard shortcuts", "my shortcuts", "all the shortcuts"]
+
+[[action]]
+id = "ask:shortcut-for"
+open = "keys {rest}"
+say = ["shortcut {rest}", "keyboard shortcut {rest}"]
+
+[[action]]
+id = "ask:dnd"
+open = "dnd"
+say = ["stop notifications", "silence notifications", "turn off notifications", "stop notifying me", "no notifications", "do not disturb me"]
+
+[[action]]
+id = "airplane-on"
+name = "Airplane Mode On"
+icon = "󰀝"
+group = "toggle"
+cmd = "rfkill block all"
+say = ["airplane mode", "turn on airplane mode", "go offline", "turn off all radios"]
+
+[[action]]
+id = "airplane-off"
+name = "Airplane Mode Off"
+icon = "󰀞"
+group = "toggle"
+cmd = "rfkill unblock all"
+say = ["turn off airplane mode", "go online again"]
+
+[[action]]
+id = "window-close"
+name = "Close Window"
+icon = "󰅖"
+group = "window"
+desktop = ["hyprland"]
+cmd = "hyprctl dispatch killactive | grep -qx ok || hyprctl dispatch 'hl.dsp.window.close()'"
+say = ["close this window", "close the window", "close the current app"]
+
+[[action]]
+id = "window-close"
+name = "Close Window"
+icon = "󰅖"
+group = "window"
+desktop = ["sway"]
+cmd = "swaymsg kill"
+
+[[action]]
+id = "window-close"
+name = "Close Window"
+icon = "󰅖"
+group = "window"
+desktop = ["niri"]
+cmd = "niri msg action close-window"
+
+[[action]]
+id = "window-fullscreen"
+name = "Make Window Fullscreen"
+icon = "󰊓"
+group = "window"
+desktop = ["hyprland"]
+cmd = "hyprctl dispatch fullscreen 0 | grep -qx ok || hyprctl dispatch 'hl.dsp.window.fullscreen(0)'"
+say = ["make this window fullscreen", "fullscreen window", "fullscreen this app", "go fullscreen", "make the window full screen"]
+
+[[action]]
+id = "window-fullscreen"
+name = "Make Window Fullscreen"
+icon = "󰊓"
+group = "window"
+desktop = ["sway"]
+cmd = "swaymsg fullscreen toggle"
+
+[[action]]
+id = "window-fullscreen"
+name = "Make Window Fullscreen"
+icon = "󰊓"
+group = "window"
+desktop = ["niri"]
+cmd = "niri msg action fullscreen-window"

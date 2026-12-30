@@ -10,6 +10,7 @@ import (
 
 	"github.com/tuklu/nZlauncher/internal/action"
 	"github.com/tuklu/nZlauncher/internal/hypr"
+	"github.com/tuklu/nZlauncher/internal/intent"
 	"github.com/tuklu/nZlauncher/internal/shell"
 )
 
@@ -18,7 +19,6 @@ func Keys(q string) []action.Action {
 	if !On("keys") {
 		return nil
 	}
-	q = strings.ToLower(q)
 	out, err := hypr.JSON("binds")
 	if err != nil {
 		return nil
@@ -39,7 +39,9 @@ func Keys(q string) []action.Action {
 	luaBinds := scanLuaBinds()
 	luaSeen := map[string]int{}
 
+	// only the binds that mention the most of what was asked
 	var acts []action.Action
+	closest := 0.0
 	for _, b := range binds {
 		if b.Key == "" && b.Keycode > 0 {
 			b.Key = fmt.Sprintf("code:%d", b.Keycode)
@@ -90,9 +92,12 @@ func Keys(q string) []action.Action {
 		}
 		name := humanize(what)
 		// the combo is searchable both ways it is written
-		haystack := strings.ToLower(name + " " + pretty + " " + combo + " " + what)
-		if q != "" && !strings.Contains(haystack, q) {
+		share := intent.Mentions(name+" "+pretty+" "+combo+" "+what, q)
+		if share < closest || share < 0.5 {
 			continue
+		}
+		if share > closest {
+			acts, closest = nil, share
 		}
 
 		acts = append(acts, action.Action{

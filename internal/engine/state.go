@@ -2,7 +2,7 @@ package engine
 
 import (
 	"fmt"
-	"github.com/tuklu/nZlauncher/internal/compositor"
+	"log"
 	"os"
 	"path/filepath"
 	"slices"
@@ -12,9 +12,12 @@ import (
 	"time"
 
 	"github.com/tuklu/nZlauncher/internal/action"
+	"github.com/tuklu/nZlauncher/internal/blocks"
+	"github.com/tuklu/nZlauncher/internal/compositor"
 	"github.com/tuklu/nZlauncher/internal/config"
 	"github.com/tuklu/nZlauncher/internal/files"
 	"github.com/tuklu/nZlauncher/internal/icons"
+	"github.com/tuklu/nZlauncher/internal/intent"
 	"github.com/tuklu/nZlauncher/internal/learn"
 	"github.com/tuklu/nZlauncher/internal/platform"
 	"github.com/tuklu/nZlauncher/internal/portable"
@@ -37,6 +40,10 @@ type state struct {
 	catalogStamp string
 	catalog      config.Catalog
 	catalogErr   error
+
+	blocksStamp string
+	blocks      []action.Action
+	asks        *intent.Asks
 
 	appsStamp string
 	apps      []action.Action
@@ -95,6 +102,9 @@ type snapshot struct {
 	model    *learn.Model
 	ssid     string
 	settings config.Settings
+	asks     *intent.Asks
+	opens    map[string]string        // ask id to the query that answers it
+	slotted  map[string]action.Action // entries whose command waits for a value
 }
 
 func (s *state) snapshot(now time.Time) (snapshot, error) {
@@ -106,6 +116,7 @@ func (s *state) snapshot(now time.Time) (snapshot, error) {
 	if s.catalogErr != nil {
 		return snapshot{}, s.catalogErr
 	}
+	s.refreshBlocks()
 	s.refreshApps()
 	s.refreshLearned()
 	s.refreshFileBoosts(now)
@@ -113,15 +124,40 @@ func (s *state) snapshot(now time.Time) (snapshot, error) {
 		s.ssid, s.ssidAt = sysinfo.CurrentSSID(), now
 	}
 
-	actions := make([]action.Action, 0, len(s.catalog.Actions)+len(s.apps))
+	actions := make([]action.Action, 0, len(s.catalog.Actions)+len(s.blocks)+len(s.apps))
+	opens, slotted := map[string]string{}, map[string]action.Action{}
 	// checked per query, so a tool installed later shows up within a minute
+	add := func(a action.Action) {
+		switch {
+		case a.Open != "":
+			opens[a.ID] = a.Open
+		case a.Cmd == "" || !installed(a):
+		case strings.Contains(a.Cmd, "{minutes}") || strings.Contains(a.Cmd, "{rest}"):
+			if _, ok := slotted[a.ID]; !ok {
+				slotted[a.ID] = a
+			}
+		default:
+			if a.Terminal {
+				a.Cmd = inTerminal(a.Cmd)
+			}
+			if a.Cmd != "" {
+				actions = append(actions, a)
+			}
+		}
+	}
 	for _, a := range s.catalog.Actions {
-		if installed(a) {
-			actions = append(actions, a)
+		add(a)
+	}
+	// the catalog's own action of the same id comes before a block's, and so
+	// does the first variant of a block that fits this machine
+	for _, a := range s.blocks {
+		if !slices.ContainsFunc(actions, func(b action.Action) bool { return a.ID == b.ID }) {
+			add(a)
 		}
 	}
 	actions = append(actions, s.apps...)
-	return snapshot{actions: actions, stats: s.stats, model: s.model, ssid: s.ssid, settings: s.settings}, nil
+	return snapshot{actions: actions, stats: s.stats, model: s.model, ssid: s.ssid, settings: s.settings,
+		asks: s.asks, opens: opens, slotted: slotted}, nil
 }
 
 // The catalog stamp is part of it: a legacy [settings] block lives there.
@@ -150,7 +186,14 @@ var groupIcons = map[string]string{
 // installed reports whether a catalog entry's programs are on PATH: the
 // first word of its command, past any VAR=value, and what it requires.
 func installed(a action.Action) bool {
+	if len(a.Desktop) > 0 && !slices.ContainsFunc(a.Desktop, platform.IsDesktop) {
+		return false
+	}
 	for _, word := range strings.Fields(a.Cmd) {
+		// a terminal entry is a bash script, it may start with a keyword
+		if a.Terminal {
+			break
+		}
 		if strings.Contains(word, "=") {
 			continue
 		}
@@ -185,6 +228,24 @@ func (s *state) refreshCatalog() {
 	}
 	// stamp after loading: Load writes the default catalog on a first run
 	s.catalogStamp = stampOf(config.CatalogPath(), config.SealedCatalogPath())
+}
+
+func (s *state) refreshBlocks() {
+	stamp := stampOf(append(blocks.Files(), blocks.Dir(), config.CatalogPath(), config.SealedCatalogPath())...)
+	if stamp == s.blocksStamp && s.asks != nil {
+		return
+	}
+	loaded, err := blocks.Load()
+	if err != nil {
+		log.Print(err)
+	}
+	var asks []intent.Ask
+	for _, a := range slices.Concat(loaded, s.catalog.Actions) {
+		if len(a.Say) > 0 {
+			asks = append(asks, intent.Ask{ID: a.ID, Say: a.Say})
+		}
+	}
+	s.blocks, s.asks, s.blocksStamp = loaded, intent.NewAsks(asks), stamp
 }
 
 // Apps depend on the .desktop directories and on the icon library they are
