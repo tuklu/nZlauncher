@@ -58,7 +58,7 @@ func TestClockUntil(t *testing.T) {
 		"tonight": {0, 0},
 	}
 	for q, want := range cases {
-		d, used := clockUntil(intent.Words(q), now)
+		d, used := ClockUntil(intent.Words(q), now, false)
 		if d != want.d || used != want.used {
 			t.Errorf("%q: got %v/%d, want %v/%d", q, d, used, want.d, want.used)
 		}

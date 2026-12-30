@@ -47,6 +47,13 @@ type Action struct {
 	// Careful is for what cannot be taken back: a sentence has to say it for
 	// it to come first.
 	Careful bool `toml:"careful"`
+	// Undo is a query that takes it back.
+	Undo string `toml:"undo"`
+	// Tells is a shell command whose first line is the answer, shown in place
+	// of the name when the entry comes first.
+	Tells string `toml:"tells"`
+	// Steps are sentences to do one after the other, instead of a command.
+	Steps []string `toml:"steps"`
 	// Desktop limits an entry to these desktops or compositors.
 	Desktop []string `toml:"desktop"`
 	// Home is the folder of the block's file, where its list runs.

@@ -45,6 +45,12 @@ type Settings struct {
 		Exclude []string `toml:"exclude"`
 	} `toml:"files"`
 
+	// the language model on this machine, behind an OpenAI style API
+	AI struct {
+		URL   string `toml:"url"`
+		Model string `toml:"model"`
+	} `toml:"ai"`
+
 	Providers map[string]bool `toml:"providers"`
 	Fallbacks map[string]bool `toml:"fallbacks"`
 	// capability -> backend, over what is detected: wifi = "iwd"
@@ -183,6 +189,11 @@ func (s Settings) SearchURL() string {
 		return s.Search.URL
 	}
 	return "https://www.google.com/search?q=%s"
+}
+
+// LocalAI is Ollama's address unless set, and "" for its first model.
+func (s Settings) LocalAI() (url, model string) {
+	return cmp.Or(s.AI.URL, "http://127.0.0.1:11434/v1"), s.AI.Model
 }
 
 // Provider and Fallback are on unless config.toml sets them false.

@@ -198,6 +198,33 @@ words sit one letter from `wifi` or `file`).
 | system | `turn on do not disturb`, `night light off`, `night light 3500`, `keep awake for 2 hours`, `keep the screen on`, `stay unlocked`, `don't sleep until 6pm`, `lock but don't sleep`, `keep the laptop on for 3h`, `keep everything on forever`, `allow sleep`, `back to normal`, `performance mode`, `power saver` |
 | `remind`, `timer` | `remind me in 20 minutes to stretch`, `remind me to call mum in 1h`, `timer 5m`, `set a timer for half an hour` |
 
+### Several things, and later
+
+Join things with `and`, `then` or a comma, and one Enter does them in order.
+Each part has to be clear on its own, or nothing is offered:
+
+- `turn off wifi and lock the screen`, `volume 40, brightness 60`
+- `turn off wifi and bluetooth`, `wifi and bluetooth off`
+
+Add a time to do it later or for a while. This needs `systemd-run`:
+
+| | |
+|---|---|
+| `lock the screen in 10 minutes`, `shut down at 11pm` | once, then |
+| `dnd until 6`, `mute for an hour` | now, and back after. Only for what can be undone |
+| `power saver when the battery is under 20` | looks at the battery every minute |
+
+A bare `6` is the next six o'clock. `what is planned` lists what is waiting,
+and Enter on one cancels it. Plans don't survive logging out.
+
+`undo that` takes back the last thing that has a way back, for an hour after.
+`do that again` and `a bit more` repeat the last one.
+
+### Missing and extra spaces
+
+`turnoff wifi`, `wi fi off` and `blue tooth` are read as meant. This only
+happens when nothing is called what you typed.
+
 ### Files
 
 A sentence about files becomes a search of the file index, no syntax
@@ -262,6 +289,9 @@ the rates are refreshed by the daemon once a day and work offline. Places
 are every city with its own time zone, every country, the common
 abbreviations (`ist`, `pst`, `cet`) and a few big cities without a zone
 (`delhi`, `san francisco`, `beijing`).
+
+Some entries answer in place too: `how much battery is left`, `free disk
+space`, `uptime`, `my ip`. Enter still does what the entry does.
 
 ## Fallbacks
 

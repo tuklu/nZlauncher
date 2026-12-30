@@ -18,6 +18,7 @@ say = ["dnd {on|off}", "stop notifications", "silence notifications", "turn off 
 
 [[action]]
 id = "airplane-on"
+undo = "turn off airplane mode"
 name = "Airplane Mode On"
 icon = "󰀝"
 group = "toggle"
@@ -26,6 +27,7 @@ say = ["airplane mode", "turn on airplane mode", "go offline", "turn off all rad
 
 [[action]]
 id = "airplane-off"
+undo = "airplane mode"
 name = "Airplane Mode Off"
 icon = "󰀞"
 group = "toggle"

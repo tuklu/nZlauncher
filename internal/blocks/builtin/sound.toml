@@ -17,6 +17,7 @@ say = ["mute the microphone", "mute my mic", "turn off the microphone", "turn of
 
 [[action]]
 id = "media-play"
+undo = "play music"
 name = "Play or Pause"
 icon = "󰐎"
 group = "media"
@@ -25,6 +26,7 @@ say = ["pause the music", "play music", "stop the music", "resume the music", "p
 
 [[action]]
 id = "media-next"
+undo = "previous song"
 name = "Next Track"
 icon = "󰒭"
 group = "media"
@@ -33,6 +35,7 @@ say = ["next song", "play the next song", "skip this song", "next track", "skip 
 
 [[action]]
 id = "media-previous"
+undo = "next song"
 name = "Previous Track"
 icon = "󰒮"
 group = "media"

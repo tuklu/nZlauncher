@@ -142,6 +142,9 @@ func (s *state) snapshot(now time.Time) (snapshot, error) {
 	var linked, fallbacks []action.Action
 	// checked per query, so a tool installed later shows up within a minute
 	add := func(a action.Action) {
+		if len(a.Steps) > 0 {
+			a.Cmd = steps(a)
+		}
 		switch {
 		case a.Open != "" || a.List != "":
 			if installed(a) && !slices.ContainsFunc(linked, func(b action.Action) bool { return a.ID == b.ID }) {

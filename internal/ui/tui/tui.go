@@ -81,7 +81,7 @@ func (m *tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case tea.KeyEnter:
 			if m.cursor < len(m.actions) {
 				a := m.actions[m.cursor]
-				m.trail.Picked(a.ID, m.query, os.Getenv("NZ_FOCUSED"))
+				m.trail.Picked(a, m.query, os.Getenv("NZ_FOCUSED"))
 				if q, ok := a.Refill(); ok {
 					m.query = q
 					m.refresh()

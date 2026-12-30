@@ -182,7 +182,7 @@ func (s snapshot) withValue(id, slot, value string) []action.Action {
 // rows are the results of an entry that lists or opens something.
 func (s snapshot) rows(a action.Action, rest string) []action.Action {
 	if a.List != "" {
-		return providers.List(a, rest)
+		return s.listed(a, rest)
 	}
 	q := strings.TrimSpace(strings.ReplaceAll(a.Open, "{rest}", rest))
 	lists := func(b action.Action) bool { return b.List != "" }
@@ -191,24 +191,31 @@ func (s snapshot) rows(a action.Action, rest string) []action.Action {
 		// an added block opens its own lists and the built-in ones, not the
 		// user's, which run outside its cage
 		if list, arg, ok := s.typed(q, func(b action.Action) bool { return lists(b) && b.Dir == a.Dir }); ok {
-			return providers.List(list, arg)
+			return s.listed(list, arg)
 		}
 		if list, arg, ok := builtin.typed(q, lists); ok {
-			return providers.List(list, arg)
+			return s.listed(list, arg)
 		}
 		return nil
 	}
 	if list, arg, ok := s.typed(q, lists); ok {
-		return providers.List(list, arg)
+		return s.listed(list, arg)
 	}
 	// a built-in list keeps answering a block that opens it, also when the
 	// block that gave it its word is replaced
 	if list, arg, ok := builtin.typed(q, lists); ok {
-		return providers.List(list, arg)
+		return s.listed(list, arg)
 	}
 	word, arg, _ := strings.Cut(q, " ")
 	acts, _ := providers.Plugin(word, arg)
 	return acts
+}
+
+func (s snapshot) listed(a action.Action, rest string) []action.Action {
+	if rows, ok := s.follow(a); ok {
+		return rows
+	}
+	return providers.List(a, rest)
 }
 
 // typed finds the entry whose word q starts with, and what follows as typed.

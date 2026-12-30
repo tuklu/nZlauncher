@@ -1,6 +1,7 @@
 # How the desktop looks, through the settings GTK and most toolkits follow.
 [[action]]
 id = "dark-mode"
+undo = "light mode"
 name = "Dark Mode"
 icon = "󰖔"
 group = "toggle"
@@ -10,6 +11,7 @@ say = ["dark mode", "turn on dark mode", "change to dark mode", "make everything
 
 [[action]]
 id = "dark-mode"
+undo = "light mode"
 name = "Dark Mode"
 icon = "󰖔"
 group = "toggle"
@@ -17,6 +19,7 @@ cmd = "gsettings set org.gnome.desktop.interface color-scheme prefer-dark"
 
 [[action]]
 id = "light-mode"
+undo = "dark mode"
 name = "Light Mode"
 icon = "󰖨"
 group = "toggle"
@@ -26,6 +29,7 @@ say = ["light mode", "turn on light mode", "change to light mode", "turn off dar
 
 [[action]]
 id = "light-mode"
+undo = "dark mode"
 name = "Light Mode"
 icon = "󰖨"
 group = "toggle"
@@ -33,6 +37,7 @@ cmd = "gsettings set org.gnome.desktop.interface color-scheme prefer-light"
 
 [[action]]
 id = "text-bigger"
+undo = "make the text smaller"
 name = "Bigger Text"
 icon = "󰛖"
 group = "toggle"
@@ -41,6 +46,7 @@ say = ["make the text bigger", "bigger text", "bigger font", "text is too small"
 
 [[action]]
 id = "text-smaller"
+undo = "make the text bigger"
 name = "Smaller Text"
 icon = "󰛖"
 group = "toggle"
@@ -57,6 +63,7 @@ say = ["normal text size", "reset the text size", "reset the font size"]
 
 [[action]]
 id = "cursor-bigger"
+undo = "smaller cursor"
 name = "Bigger Cursor"
 icon = "󰇀"
 group = "toggle"
@@ -65,6 +72,7 @@ say = ["bigger cursor", "make the cursor bigger", "cursor is too small", "cursor
 
 [[action]]
 id = "cursor-smaller"
+undo = "bigger cursor"
 name = "Smaller Cursor"
 icon = "󰇀"
 group = "toggle"
@@ -73,6 +81,7 @@ say = ["smaller cursor", "make the cursor smaller", "cursor is too big"]
 
 [[action]]
 id = "animations-off"
+undo = "turn on animations"
 name = "Turn Off Animations"
 icon = "󰗘"
 group = "toggle"
@@ -81,6 +90,7 @@ say = ["turn off animations", "animations off", "stop animations", "smaller moti
 
 [[action]]
 id = "animations-on"
+undo = "turn off animations"
 name = "Turn On Animations"
 icon = "󰗘"
 group = "toggle"

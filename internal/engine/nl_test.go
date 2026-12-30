@@ -59,6 +59,7 @@ func TestFillSlot(t *testing.T) {
 		"raise volume by 10": "ask:volume +10", "lower the brightness": "ask:brightness -5", "volume up a bit": "ask:volume +5",
 		"brightness down a little": "ask:brightness -5", "make it louder": "ask:volume +5",
 		"volume max": "ask:volume 100", "volume half": "ask:volume 50", "brightness min": "ask:brightness 1",
+		"turn off the sound": "ask:volume mute", "wake me up in 30 minutes": "ask:remind wake me up in 30 minutes",
 		"mute mic": "", "mute the volume": "ask:volume mute", "mute it for the call": "ask:volume mute",
 
 		"remind me to turn wifi off in 10 minutes": "ask:remind remind me to turn wifi off in 10 minutes",
@@ -107,6 +108,13 @@ func TestTypoMatch(t *testing.T) {
 		if typoPrefix(words, q) != want {
 			t.Errorf("%q: want %v", q, want)
 		}
+	}
+}
+
+func TestLevelBeforeThePresets(t *testing.T) {
+	builtinSnapshot(t)
+	if got := ids(t, "volume up"); got[0] != "vol:up" {
+		t.Errorf("got %v", got[:1])
 	}
 }
 

@@ -227,13 +227,13 @@ func parse(text []byte) ([]action.Action, error) {
 		switch {
 		case a.ID == "":
 			return nil, fmt.Errorf("action %d has no id", i+1)
-		case a.Cmd != "" && a.Name == "":
+		case (a.Cmd != "" || len(a.Steps) > 0) && a.Name == "":
 			return nil, fmt.Errorf("%s has a cmd but no name", a.ID)
 		case !providers.IsSource(a.List):
 			return nil, fmt.Errorf("%s lists %s, which nzlauncher does not have", a.ID, a.List)
 		case len(a.Words) > 0 && a.List == "" && a.Open == "":
 			return nil, fmt.Errorf("%s has words but no list or open", a.ID)
-		case a.Cmd == "" && len(a.Say) == 0 && len(a.Words) == 0:
+		case a.Cmd == "" && len(a.Steps) == 0 && len(a.Say) == 0 && len(a.Words) == 0:
 			return nil, fmt.Errorf("%s has no cmd, say or words", a.ID)
 		}
 	}

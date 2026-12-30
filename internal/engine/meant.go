@@ -15,6 +15,7 @@ import (
 // query it was picked with, for a sentence that does not lead there itself.
 func withMeant(ranked []action.Action, meant learn.Meant, find func(q string) []action.Action) []action.Action {
 	is := func(a action.Action) bool { return a.ID == meant.ID }
+	before := ranked
 	i := slices.IndexFunc(ranked, is)
 	var known action.Action
 	if i >= 0 {
@@ -27,6 +28,9 @@ func withMeant(ranked []action.Action, meant learn.Meant, find func(q string) []
 			return ranked
 		}
 		known = found[j]
+	}
+	if known.Group == "fallback" && meant.Count < learn.SkipsNeeded {
+		return before
 	}
 	at := 0
 	for at < len(ranked) && ranked[at].Group == "answer" {

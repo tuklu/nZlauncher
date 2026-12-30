@@ -2,7 +2,9 @@
 package engine
 
 import (
+	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -11,6 +13,7 @@ import (
 
 	"github.com/tuklu/nZlauncher/internal/action"
 	"github.com/tuklu/nZlauncher/internal/answer"
+	"github.com/tuklu/nZlauncher/internal/cage"
 	"github.com/tuklu/nZlauncher/internal/config"
 	"github.com/tuklu/nZlauncher/internal/files"
 	"github.com/tuklu/nZlauncher/internal/intent"
@@ -39,8 +42,17 @@ func QueryFor(raw, focusedClass string) ([]action.Action, error) {
 	if err != nil {
 		return nil, err
 	}
+	q := strings.ToLower(strings.TrimSpace(raw))
 	ranked := snap.route(raw, focusedClass, start)
-	if q := strings.ToLower(strings.TrimSpace(raw)); strings.Contains(q, " ") {
+	if mended, ok := snap.mended(q, ranked); ok {
+		q = mended
+		found := withoutFallback(snap.route(q, focusedClass, start))
+		ranked = append(found, without(ranked, found)...)
+	}
+	if strings.Contains(q, " ") {
+		if a, ok := snap.composed(snap.context(focusedClass, start), q); ok {
+			ranked = append([]action.Action{a}, without(ranked, []action.Action{a})...)
+		}
 		meant, known := snap.model.Meant(q)
 		if known {
 			ranked = withMeant(ranked, meant, func(q string) []action.Action {
@@ -55,20 +67,58 @@ func QueryFor(raw, focusedClass string) ([]action.Action, error) {
 			ranked = snap.saferFirst(q, ranked)
 		}
 	}
-	return ranked, nil
+	return told(ranked), nil
+}
+
+// mended is the query with its spaces put back, when that finds something
+// and the query as typed has nothing of that name.
+func (s snapshot) mended(q string, ranked []action.Action) (string, bool) {
+	terms := strings.Fields(q)
+	if len(ranked) == 0 || ranked[0].Group == "answer" || matchScore(ranked[0], terms) >= scoreWordPrefix*len(terms) && ranked[0].Group != "fallback" {
+		return "", false
+	}
+	mended, ok := s.asks.Mend(q, files.Named)
+	if !ok {
+		return "", false
+	}
+	_, _, _, fills := s.fillSlot(mended, intent.Content(intent.Words(mended)))
+	_, _, lists := s.typed(mended, func(a action.Action) bool { return a.Dir == "" })
+	return mended, fills || lists || len(s.answerAsk(s.asks.Match(mended, files.Named), askSure)) > 0
+}
+
+func withoutFallback(acts []action.Action) []action.Action {
+	return slices.DeleteFunc(slices.Clone(acts), func(a action.Action) bool { return a.Group == "fallback" })
+}
+
+const tellsWithin = time.Second
+
+// told has the first entry answer in place when it can.
+func told(ranked []action.Action) []action.Action {
+	if len(ranked) == 0 || ranked[0].Tells == "" {
+		return ranked
+	}
+	a := &ranked[0]
+	command := a.Tells
+	if a.Dir != "" {
+		command = cage.Wrap(command, a.Dir, a.Allow)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), tellsWithin)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "sh", "-c", command)
+	cmd.Dir = a.Home
+	cmd.WaitDelay = tellsWithin
+	out, err := cmd.Output()
+	if line, _, _ := strings.Cut(strings.TrimSpace(string(out)), "\n"); err == nil && line != "" {
+		a.Hint, a.Name = a.Name, line
+	}
+	return ranked
 }
 
 // route finds and ranks what a query leads to, before what was learned from
 // whole sentences.
 func (snap snapshot) route(raw, focusedClass string, start time.Time) []action.Action {
 	actions, stats := snap.actions, snap.stats
-	ctx := queryContext{
-		model:    snap.model,
-		now:      start,
-		ssid:     snap.ssid,
-		settings: snap.settings,
-		focused:  focusedClass,
-	}
+	ctx := snap.context(focusedClass, start)
 	now := ctx.now.Unix()
 	q := strings.ToLower(strings.TrimSpace(raw))
 
@@ -107,7 +157,8 @@ func (snap snapshot) route(raw, focusedClass string, start time.Time) []action.A
 		}
 		// with a value the grammar goes first, it can use it: "set timer for 10"
 		var exact []action.Action
-		if own := snap.own(asked); len(own) > 0 && !own[0].Value && own[0].Score >= askExact {
+		filled, _, _, _ := snap.fillSlot(q, intent.Content(intent.Words(q)))
+		if own := snap.own(asked); len(own) > 0 && !own[0].Value && own[0].Score >= askExact && own[0].ID != filled {
 			exact = sure(askExact)
 		}
 		// "f pdfs" goes to the file list, which reads the rest itself; with the

@@ -28,12 +28,12 @@ func Bluetooth(q string) []action.Action {
 	var acts []action.Action
 	if state.Powered {
 		acts = append(acts, action.Action{
-			ID: "bt:power", Name: "Bluetooth Off", Icon: "󰂲", Group: "bluetooth", Hint: "on",
+			ID: "bt:power", Name: "Bluetooth Off", Icon: "󰂲", Group: "bluetooth", Hint: "on", Undo: "bluetooth on",
 			Cmd: "bluetoothctl power off >/dev/null && notify-send -u low 'Bluetooth off'",
 		})
 	} else {
 		acts = append(acts, action.Action{
-			ID: "bt:power", Name: "Bluetooth On", Icon: "󰂯", Group: "bluetooth", Hint: "off",
+			ID: "bt:power", Name: "Bluetooth On", Icon: "󰂯", Group: "bluetooth", Hint: "off", Undo: "bluetooth off",
 			Cmd: "bluetoothctl power on >/dev/null && notify-send -u low 'Bluetooth on'",
 		})
 	}
@@ -143,14 +143,14 @@ func Volume(q string) []action.Action {
 		return []action.Action{unmuteAction()}
 	case ok && sign == "+":
 		return []action.Action{{ID: "vol:up", Name: fmt.Sprintf("Volume Up %d%%", n), Icon: "󰕾", Group: "audio",
-			Cmd: portable.VolumeStep(n)}}
+			Undo: fmt.Sprintf("volume down %d", n), Cmd: portable.VolumeStep(n)}}
 	case ok && sign == "-":
 		return []action.Action{{ID: "vol:down", Name: fmt.Sprintf("Volume Down %d%%", n), Icon: "󰖀", Group: "audio",
-			Cmd: portable.VolumeStep(-n)}}
+			Undo: fmt.Sprintf("volume up %d", n), Cmd: portable.VolumeStep(-n)}}
 	case ok:
 		return []action.Action{{
 			ID: "vol:set", Name: fmt.Sprintf("Volume %d%%", n), Icon: "󰕾", Group: "audio",
-			Cmd: portable.Volume(n),
+			Undo: levelNow("volume", portable.VolumeNow), Cmd: portable.Volume(n),
 		}}
 	}
 	var acts []action.Action
@@ -164,11 +164,11 @@ func Volume(q string) []action.Action {
 }
 
 func muteAction() action.Action {
-	return action.Action{ID: "vol:mute", Name: "Mute", Icon: "󰝟", Group: "audio", Cmd: portable.Mute(true)}
+	return action.Action{ID: "vol:mute", Name: "Mute", Icon: "󰝟", Group: "audio", Undo: "unmute", Cmd: portable.Mute(true)}
 }
 
 func unmuteAction() action.Action {
-	return action.Action{ID: "vol:unmute", Name: "Unmute", Icon: "󰕾", Group: "audio", Cmd: portable.Mute(false)}
+	return action.Action{ID: "vol:unmute", Name: "Unmute", Icon: "󰕾", Group: "audio", Undo: "mute", Cmd: portable.Mute(false)}
 }
 
 // ws / workspace — jump or move the active window; "ws 3", "ws move 3".
@@ -216,14 +216,14 @@ func Brightness(q string) []action.Action {
 	switch sign, n, ok := level(q); {
 	case ok && sign == "+":
 		return []action.Action{{ID: "bright:up", Name: fmt.Sprintf("Brightness Up %d%%", n), Icon: "󰃠", Group: "display",
-			Cmd: portable.Brightness(fmt.Sprintf("+%d", n))}}
+			Undo: fmt.Sprintf("brightness down %d", n), Cmd: portable.Brightness(fmt.Sprintf("+%d", n))}}
 	case ok && sign == "-":
 		return []action.Action{{ID: "bright:down", Name: fmt.Sprintf("Brightness Down %d%%", n), Icon: "󰃞", Group: "display",
-			Cmd: portable.Brightness(fmt.Sprintf("-%d", n))}}
+			Undo: fmt.Sprintf("brightness up %d", n), Cmd: portable.Brightness(fmt.Sprintf("-%d", n))}}
 	case ok && n >= 1:
 		return []action.Action{{
 			ID: "bright:set", Name: fmt.Sprintf("Brightness %d%%", n), Icon: "󰃟", Group: "display",
-			Cmd: portable.Brightness(strconv.Itoa(n)),
+			Undo: levelNow("brightness", portable.BrightnessNow), Cmd: portable.Brightness(strconv.Itoa(n)),
 		}}
 	}
 	var acts []action.Action
@@ -234,6 +234,15 @@ func Brightness(q string) []action.Action {
 		})
 	}
 	return acts
+}
+
+// levelNow is the query for the level there is, to come back to.
+func levelNow(of string, read func() (int, bool)) string {
+	n, ok := read()
+	if !ok {
+		return ""
+	}
+	return fmt.Sprintf("%s %d", of, n)
 }
 
 // level reads "40", "40%", "+10", "-5", "up", "down" (a step of 5).

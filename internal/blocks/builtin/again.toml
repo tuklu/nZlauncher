@@ -1,0 +1,18 @@
+# Undo or repeat what you did last, and see what is planned for later.
+[[action]]
+id = "ask:undo"
+words = ["undo", "undo that", "revert", "put it back", "change it back", "a bit less", "too much"]
+list = "@undo"
+say = ["undo the last change", "revert that", "undo what i did"]
+
+[[action]]
+id = "ask:again"
+words = ["again", "do it again", "do that again", "a bit more", "some more", "once more"]
+list = "@again"
+say = ["repeat the last action", "repeat what i did"]
+
+[[action]]
+id = "ask:planned"
+words = ["planned", "scheduled"]
+list = "@planned"
+say = ["what is planned", "cancel what is planned", "what did i schedule", "cancel the scheduled action"]

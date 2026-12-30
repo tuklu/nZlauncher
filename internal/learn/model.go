@@ -17,6 +17,8 @@ type Model struct {
 	picks     tallies                   // sentence → what was picked for it
 	reworded  tallies                   // sentence given up → what was picked instead
 	last      *Event
+	undoable  *Event
+	repeat    *Event
 }
 
 const successorWindow = 900 // seconds: launches this close count as a sequence
@@ -37,13 +39,16 @@ func BuildModel(events []Event) *Model {
 	var missed []Event
 	for i := range events {
 		e := &events[i]
-		if e.Miss {
+		if e.Miss || e.ID == understandID {
 			missed = append(missed, *e)
 			continue
 		}
 		for _, miss := range missed {
-			if key := sentenceKey(miss.Query); key != "" && e.TS-miss.TS <= rewordWindow && !strings.HasPrefix(e.ID, "fallback:") {
+			if key := sentenceKey(miss.Query); key != "" && e.TS-miss.TS <= miss.window() && !strings.HasPrefix(e.ID, "fallback:") {
 				m.reworded.add(key, e.ID, e.Query, e.TS)
+				if miss.ID == understandID {
+					m.reworded.add(key, e.ID, e.Query, e.TS) // confirmed by picking it
+				}
 			}
 		}
 		missed = nil
@@ -82,6 +87,12 @@ func BuildModel(events []Event) *Model {
 				m.aliases[q] = map[string]int{}
 			}
 			m.aliases[q][e.ID]++
+		}
+		if e.Undo != "" {
+			m.undoable = e
+		}
+		if e.Query != "" && e.ID != "undo" && e.ID != "again" && !strings.HasPrefix(e.ID, "fallback:") {
+			m.repeat = e
 		}
 		prev = e
 	}
@@ -173,3 +184,18 @@ func (m *Model) AliasBonuses(q string) map[string]float64 {
 	}
 	return bonuses
 }
+
+// undoWindow is how long a pick can be taken back by asking, in seconds.
+const undoWindow = 3600
+
+// Undoable is the last pick that says how to take it back, nil for none
+// lately.
+func (m *Model) Undoable(now time.Time) *Event {
+	if m.undoable == nil || now.Unix()-m.undoable.TS > undoWindow {
+		return nil
+	}
+	return m.undoable
+}
+
+// Repeatable is the last pick that a query leads to.
+func (m *Model) Repeatable() *Event { return m.repeat }

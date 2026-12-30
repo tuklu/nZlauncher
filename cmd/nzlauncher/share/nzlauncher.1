@@ -124,6 +124,14 @@ The daemon holds these.
 .B tweak normal
 Let go of every keep awake hold and switch to the balanced power profile.
 .TP
+.BR do " \fIsentence\fP..."
+Do what each sentence says, in order, without opening the launcher. Stops at
+the first one that does not mean exactly one thing.
+.TP
+.BR understand " \fIsentence\fP"
+Have the language model on this machine say the sentence the way the blocks
+know it, and open the launcher with that. Runs nothing.
+.TP
 .BR blocks " [" "on|off \fIblock\fP" " | " "try \fIsentence\fP" ]
 List the blocks, the files of things the launcher can be asked for, turn a
 built-in one on or off, or see which entries a sentence comes closest to.

@@ -1,6 +1,10 @@
 package learn
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/tuklu/nZlauncher/internal/action"
+)
 
 // Trail follows what is typed while the launcher is open, to notice the
 // wordings that were given up for another one: they meant what was picked in
@@ -40,7 +44,7 @@ func (t *Trail) leave() {
 }
 
 // Picked records the pick, after the wordings that did not lead to it.
-func (t *Trail) Picked(id, query, focused string) error {
+func (t *Trail) Picked(a action.Action, query, focused string) error {
 	left := t.left
 	*t = Trail{}
 	for _, q := range left {
@@ -51,7 +55,7 @@ func (t *Trail) Picked(id, query, focused string) error {
 			return err
 		}
 	}
-	return RecordFor(id, query, focused)
+	return RecordFor(a, query, focused)
 }
 
 // GaveUp is for a launcher closed without a pick: the next one soon after

@@ -1,7 +1,7 @@
 # nzlauncher completion for fish. Network names come from the running system
 # through `nzlauncher wifi list`; everything else is static.
 
-set -l commands bar tui gtk pick dmenu query serve setup blocks wifi tweak catalog focus ws help man completion
+set -l commands bar tui gtk pick dmenu query do understand serve setup blocks wifi tweak catalog focus ws help man completion
 
 complete -c nzlauncher -f
 complete -c nzlauncher -s h -l help -d 'Show help'
@@ -14,6 +14,8 @@ complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a pick -d
 complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a dmenu -d 'A dmenu-compatible picker'
 complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a query -d 'Print results, tab separated'
 complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a serve -d 'Run the daemon'
+complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a do -d 'Do what each sentence says'
+complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a understand -d 'Have a local model reword a sentence'
 complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a setup -d 'Pick blocks, face and theme'
 complete -c nzlauncher -n "__fish_seen_subcommand_from setup; and not __fish_seen_subcommand_from show" -a show
 complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a wifi -d 'Connect, join, disconnect, list'

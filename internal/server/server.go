@@ -42,6 +42,7 @@ type Result struct {
 	Display  string `json:"display"`
 	Hint     string `json:"hint,omitempty"`
 	Preview  string `json:"preview,omitempty"`
+	Undo     string `json:"undo,omitempty"` // query that takes it back
 	Fill     string `json:"fill,omitempty"` // query to show in place, instead of running cmd
 }
 
@@ -165,7 +166,7 @@ func results(acts []action.Action) []Result {
 	out := make([]Result, len(acts))
 	for i, a := range acts {
 		fill, _ := a.Refill()
-		out[i] = Result{Fill: fill, ID: a.ID, Name: a.Name, Icon: a.Icon, IconName: a.IconName, Group: a.Group, Cmd: a.Cmd, Display: a.Display(), Hint: a.Hint, Preview: a.Preview}
+		out[i] = Result{Fill: fill, ID: a.ID, Name: a.Name, Icon: a.Icon, IconName: a.IconName, Group: a.Group, Cmd: a.Cmd, Display: a.Display(), Hint: a.Hint, Preview: a.Preview, Undo: a.Undo}
 	}
 	return out
 }
@@ -268,7 +269,7 @@ func Query(q, focused string) ([]action.Action, error) {
 	acts := make([]action.Action, len(resp.Results))
 	for i, r := range resp.Results {
 		acts[i] = action.Action{ID: r.ID, Name: r.Name, Icon: r.Icon, IconName: r.IconName,
-			Group: r.Group, Cmd: r.Cmd, Hint: r.Hint, Preview: r.Preview}
+			Group: r.Group, Cmd: r.Cmd, Hint: r.Hint, Preview: r.Preview, Undo: r.Undo}
 	}
 	return acts, nil
 }

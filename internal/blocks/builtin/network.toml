@@ -13,6 +13,7 @@ say = ["bluetooth {on|off}", "connect my headphones", "connect bluetooth headpho
 
 [[action]]
 id = "ip-address"
+tells = "ip -4 route get 1.1.1.1 | awk '{ for (i = 1; i < NF; i++) if ($i == \"src\") print \"Local IP \" $(i + 1) }'"
 name = "Copy Local IP Address"
 icon = "󰩟"
 group = "info"

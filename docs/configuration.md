@@ -56,6 +56,10 @@ cmd = "swaybg -m fill -i"   # the image path is appended
 [search]
 url = "https://www.google.com/search?q=%s"
 
+[ai]                    # a model on this machine, for sentences nothing fits
+url = "http://127.0.0.1:11434/v1"   # any OpenAI style API, this is Ollama's
+model = ""              # "" is the first one installed
+
 [providers]             # false turns one off everywhere
 emoji = false
 

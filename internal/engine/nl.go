@@ -114,6 +114,8 @@ func levelArg(ws []intent.Word) string {
 			sign = map[string]string{"up": "+", "down": "-"}[c]
 		case c == "mute" || c == "unmute":
 			muted = c
+		case c == "off":
+			muted = "mute"
 		case c == "mic" || c == "microphone" || c == "input":
 			return "" // not the speakers
 		case c == "max" || c == "maximum" || c == "full":

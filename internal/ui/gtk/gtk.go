@@ -225,7 +225,7 @@ func buildWindow(app *gtk.Application, mode string, resident bool, picked *strin
 	execute := func(idx int) {
 		if idx >= 0 && idx < len(actions) {
 			a := actions[idx]
-			f.trail.Picked(a.ID, entry.Text(), f.focused)
+			f.trail.Picked(a, entry.Text(), f.focused)
 			if q, ok := a.Refill(); ok {
 				entry.SetText(q)
 				entry.SetPosition(-1)

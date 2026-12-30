@@ -74,6 +74,10 @@ func main() {
 		err = compositor.Focus(args[0])
 	case "ws":
 		err = runWorkspace(args)
+	case "understand":
+		err = runUnderstand(strings.Join(args, " "))
+	case "do":
+		err = runDo(args)
 	case "setup":
 		err = runSetup(args)
 	case "blocks":

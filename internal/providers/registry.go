@@ -33,6 +33,7 @@ var sources = map[string]func(string) []action.Action{
 	"kill":       Kill,
 	"monitor":    Monitor,
 	"nightlight": Nightlight,
+	"planned":    Planned,
 	"normal":     Normal,
 	"powermode":  Power,
 	"remind":     Remind,
@@ -43,10 +44,13 @@ var sources = map[string]func(string) []action.Action{
 	"workspace":  Workspace,
 }
 
+// fromEngine are the lists the engine itself answers.
+var fromEngine = map[string]bool{"undo": true, "again": true}
+
 // IsSource reports whether a block's list names something there is.
 func IsSource(list string) bool {
 	name, ok := strings.CutPrefix(list, "@")
-	return !ok || sources[name] != nil
+	return !ok || sources[name] != nil || fromEngine[name]
 }
 
 // List is the rows of an entry's list for q, see action.Action.

@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/tuklu/nZlauncher/internal/action"
 	"github.com/tuklu/nZlauncher/internal/config"
 	"github.com/tuklu/nZlauncher/internal/sysinfo"
 )
@@ -24,6 +25,8 @@ type Event struct {
 	Focused string `json:"focus,omitempty"`
 	// Miss is a wording given up for another one, it has no ID
 	Miss bool `json:"miss,omitempty"`
+	// Undo is the query that takes the pick back
+	Undo string `json:"undo,omitempty"`
 }
 
 func dataDir() string {
@@ -39,15 +42,16 @@ func frecencyPath() string {
 }
 
 // Record appends one launch to the event log, tagged with current context.
-func Record(id, query string) error {
-	return RecordFor(id, query, os.Getenv("NZ_FOCUSED"))
+func Record(a action.Action, query string) error {
+	return RecordFor(a, query, os.Getenv("NZ_FOCUSED"))
 }
 
 // RecordFor is Record with the window the user came from given explicitly,
 // for a face that outlives one invocation.
-func RecordFor(id, query, focusedClass string) error {
+func RecordFor(a action.Action, query, focusedClass string) error {
 	return record(Event{
-		ID:      id,
+		ID:      a.ID,
+		Undo:    a.Undo,
 		Query:   query,
 		Battery: sysinfo.OnBattery(),
 		SSID:    sysinfo.CurrentSSID(),

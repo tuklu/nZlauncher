@@ -47,6 +47,9 @@ Pickers, for scripts:
 
 Engine:
   query [text]         print results as id, command, display, tab separated
+  do <sentence>...     do what each sentence says, without opening anything
+  understand <sentence>
+                       have a local model reword a sentence, then open it
   serve                run the daemon (nzlauncher.service does this)
   setup [show]         pick blocks, face and theme, or show what was found here
   blocks [action]      list what it can be asked for, turn parts on or off
@@ -107,6 +110,19 @@ by tabs. Asks the daemon, or runs the engine itself when none is running.
 An empty text gives the first view.
 
 example: nzlauncher query volume 40 | cut -f2 | sh
+`,
+	"do": `usage: nzlauncher do <sentence>...
+
+Do what each sentence says, in order. A sentence has to mean exactly one
+thing; at the first one that does not, or that fails, it stops and exits 1.
+
+example: nzlauncher do "dnd on" "lock the screen in 10 minutes"
+`,
+	"understand": `usage: nzlauncher understand <sentence>
+
+Ask the language model on this machine to say the sentence the way the blocks
+know it, and open the launcher with that. Runs nothing. The server is Ollama
+unless config.toml has another under [ai].
 `,
 	"serve": `usage: nzlauncher serve
 

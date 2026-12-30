@@ -7,6 +7,7 @@ say = ["what is eating my cpu", "cpu usage", "what is using the cpu", "computer 
 
 [[action]]
 id = "battery"
+tells = "cat /sys/class/power_supply/BAT*/capacity /sys/class/power_supply/BAT*/status | paste -sd' ' | { read -r level state; [ -n \"$state\" ] && echo \"Battery $level%, $state\"; }"
 name = "Battery"
 icon = "󰁹"
 group = "info"
@@ -15,6 +16,7 @@ say = ["how much battery is left", "battery level", "battery percentage", "is th
 
 [[action]]
 id = "date"
+tells = "date '+%A, %-d %B %Y, %H:%M'"
 name = "Today's Date"
 icon = "󰃭"
 group = "info"
@@ -23,6 +25,7 @@ say = ["what day is it", "what is the date", "date today", "what day is today"]
 
 [[action]]
 id = "disk-free"
+tells = "df -h --output=avail,size,pcent \"$HOME\" | awk 'NR == 2 { print $1 \" free of \" $2 \", \" $3 \" used\" }'"
 name = "Free Disk Space"
 icon = "󰋊"
 group = "info"
@@ -41,6 +44,7 @@ say = ["what is taking up space", "what uses the disk space", "disk usage", "big
 
 [[action]]
 id = "memory"
+tells = "LC_ALL=C free -h | awk '/^Mem/ { print $7 \" of \" $2 \" memory available\" }'"
 name = "Memory Use"
 icon = "󰍛"
 group = "info"
@@ -68,6 +72,7 @@ say = ["system information", "system info", "what version of linux", "linux vers
 
 [[action]]
 id = "uptime"
+tells = "uptime -p | sed 's/^u/U/'"
 name = "Uptime"
 icon = "󰥔"
 group = "info"
@@ -245,4 +250,4 @@ say = ["show my reminders", "what are my reminders", "list my alarms", "active t
 [[action]]
 id = "ask:remind"
 list = "@remind"
-say = ["remind {sentence}", "reminder {sentence}", "timer {sentence}", "alarm {sentence}", "remember {sentence}"]
+say = ["remind {sentence}", "reminder {sentence}", "timer {sentence}", "alarm {sentence}", "remember {sentence}", "wake {sentence}", "alert {sentence}"]

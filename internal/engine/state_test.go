@@ -62,7 +62,7 @@ func TestCacheFollowsChanges(t *testing.T) {
 	}
 
 	before := cache.stats["two"].Hits
-	if err := learn.Record("two", "zebra"); err != nil {
+	if err := learn.Record(action.Action{ID: "two"}, "zebra"); err != nil {
 		t.Fatal(err)
 	}
 	names(t, "zebra")

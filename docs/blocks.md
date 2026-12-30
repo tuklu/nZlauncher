@@ -29,6 +29,10 @@ so `say` works there too. A block has a few fields more:
 | `open` | a query whose results answer it, instead of `cmd`: `open = "wifi"` |
 | `words` | open it when a query starts with one: `words = ["ssh"]` answers `ssh pi` |
 | `list` | where the rows come from, see [below](#a-list-of-results) |
+| `undo` | a sentence that takes it back: `undo = "lamp off"`. `undo that` and `until 6` need it |
+| `tells` | a shell command whose first line is shown as the answer when the entry comes first. It gets a second at most |
+| `steps` | sentences to do in order, instead of `cmd`, see [below](#a-routine) |
+| `careful` | `true` for what can't be taken back: it only comes first when the sentence really says it |
 | `terminal` | `true` runs `cmd` as a bash script in a terminal that waits at the end |
 | `requires` | programs that have to be installed, or the entry is hidden |
 | `desktop` | only on these: `["hyprland", "sway", "niri", "gnome", "kde"]` |
@@ -89,8 +93,9 @@ so keep it fast.
 
 A name with an `@` is a list nZlauncher has: `@audio`, `@awake`, `@bluetooth`,
 `@brightness`, `@clipboard`, `@dnd`, `@emoji`, `@files`, `@keys`, `@kill`,
-`@monitor`, `@nightlight`, `@normal`, `@powermode`, `@remind`, `@transcode`,
-`@volume`, `@wallpaper`, `@wifi`, `@workspace`. The built-in blocks give them
+`@monitor`, `@nightlight`, `@normal`, `@planned`, `@powermode`, `@remind`,
+`@transcode`, `@volume`, `@wallpaper`, `@wifi`, `@workspace`, and `@undo` and
+`@again` for what you ran last. The built-in blocks give them
 their words, so yours can change those, or say `wifi` in another language:
 
 ```toml
@@ -102,6 +107,23 @@ say = ["wlan {on|off}", "mit dem netz verbinden"]
 ```
 
 If two blocks have the same word, yours wins.
+
+## A routine
+
+`steps` are sentences, the same ones you would type:
+
+```toml
+[[action]]
+id = "work"
+name = "Work Mode"
+steps = ["dnd on", "volume 20", "open thunderbird", "go to workspace 2"]
+say = ["work mode", "time to work"]
+undo = "dnd off and volume 50"
+```
+
+Each step has to mean exactly one thing. A step that is only a guess stops the
+routine there. `nzlauncher do "dnd on" "volume 20"` does the same from a
+script or a keybind.
 
 ## When nothing fits
 
@@ -120,6 +142,13 @@ fallback = true
 The built-in `ai` block does this for Claude, Codex or Gemini, whichever is
 installed. Nothing is sent until you pick it. `nzlauncher blocks off ai`
 drops it.
+
+With [Ollama](https://ollama.com) installed there is one more entry, `Work out
+what this means`. A model on your machine rewords the sentence into one the
+blocks know, in any language, and the launcher opens again with that. It
+never writes a command and nothing runs until you press Enter. What you pick
+is remembered, so the next time the model isn't needed. Another server or
+model goes in `config.toml` under `[ai]`.
 
 ## The same thing on another machine
 

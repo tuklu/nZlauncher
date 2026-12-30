@@ -5,6 +5,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/tuklu/nZlauncher/internal/action"
 	"github.com/tuklu/nZlauncher/internal/learn"
 )
 
@@ -25,7 +26,7 @@ func TestCarefulNeedsToBeSaid(t *testing.T) {
 	if got := names(t, "blow up the shed balloon"); got[0] == "Boom" || !slices.Contains(got, "Boom") {
 		t.Errorf("not quite said: %v", got)
 	}
-	if err := learn.Record("boom", "blow up the shed balloon"); err != nil {
+	if err := learn.Record(action.Action{ID: "boom"}, "blow up the shed balloon"); err != nil {
 		t.Fatal(err)
 	}
 	if got := names(t, "blow up the shed balloon"); got[0] != "Boom" {

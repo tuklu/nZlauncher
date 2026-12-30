@@ -48,7 +48,8 @@ func Power(q string) []action.Action {
 		}
 		name := "Power " + titleWords(strings.ReplaceAll(p, "-", " "))
 		acts = append(acts, action.Action{ID: "power:" + p, Name: name, Icon: profileIcons[p], Group: "tweak", Hint: hint,
-			Cmd: tweak("power "+shell.Quote(p), name)})
+			Undo: state.Active + " mode",
+			Cmd:  tweak("power "+shell.Quote(p), name)})
 	}
 	return acts
 }
@@ -64,11 +65,11 @@ func DND(q string) []action.Action {
 	}
 	if on {
 		return []action.Action{{ID: "dnd:off", Name: "Do Not Disturb Off", Icon: "󰂚", Group: "tweak",
-			Hint: "on · " + daemon, Cmd: tweak("dnd off", "Do not disturb off")}}
+			Hint: "on · " + daemon, Undo: "dnd on", Cmd: tweak("dnd off", "Do not disturb off")}}
 	}
 	// no notification for turning it on: it would be the last one let through
 	return []action.Action{{ID: "dnd:on", Name: "Do Not Disturb On", Icon: "󰂛", Group: "tweak",
-		Hint: "off · " + daemon, Cmd: "nzlauncher tweak dnd on || notify-send 'Could not turn on do not disturb'"}}
+		Hint: "off · " + daemon, Undo: "dnd off", Cmd: "nzlauncher tweak dnd on || notify-send 'Could not turn on do not disturb'"}}
 }
 
 // nightlight: warm the screen; "nightlight 3500" picks the temperature.
@@ -87,10 +88,10 @@ func Nightlight(q string) []action.Action {
 	}
 	if tweaks.NightlightOn(kelvin) {
 		return []action.Action{{ID: "nightlight:off", Name: "Nightlight Off", Icon: "󰖨", Group: "tweak",
-			Hint: fmt.Sprintf("on · %d K", kelvin), Cmd: tweak("nightlight off", "Nightlight off")}}
+			Hint: fmt.Sprintf("on · %d K", kelvin), Undo: "nightlight on", Cmd: tweak("nightlight off", "Nightlight off")}}
 	}
 	return []action.Action{{ID: "nightlight:on", Name: "Nightlight On", Icon: "󰖔", Group: "tweak",
-		Hint: "off · 4000 K", Cmd: tweak("nightlight 4000", "Nightlight on")}}
+		Hint: "off · 4000 K", Undo: "nightlight off", Cmd: tweak("nightlight 4000", "Nightlight on")}}
 }
 
 // awakeMode is what a keep-awake row holds: the screen, sleep, or both.
@@ -259,7 +260,7 @@ func parseAwake(q string) awakeRequest {
 		case foreverWords[c]:
 			req.set, req.d = true, 0
 		case c == "until" || c == "till" || c == "til":
-			if d, n := clockUntil(ws[i+1:], time.Now()); n > 0 {
+			if d, n := ClockUntil(ws[i+1:], time.Now(), false); n > 0 {
 				req.set, req.d = true, d
 				i += n
 			}
@@ -273,10 +274,10 @@ func parseAwake(q string) awakeRequest {
 	return req
 }
 
-// clockUntil reads a clock time at the start of ws ("18:30", "6pm", "6:30 pm",
+// ClockUntil reads a clock time at the start of ws ("18:30", "6pm", "6:30 pm",
 // "6.30pm") and returns how long until it next comes round, and how many
-// words it used.
-func clockUntil(ws []intent.Word, now time.Time) (time.Duration, int) {
+// words it used. bare also takes "6", as the next six o'clock.
+func ClockUntil(ws []intent.Word, now time.Time, bare bool) (time.Duration, int) {
 	if len(ws) == 0 {
 		return 0, 0
 	}
@@ -301,7 +302,18 @@ func clockUntil(ws []intent.Word, now time.Time) (time.Duration, int) {
 			return 0, 0
 		}
 	} else if suffix == "" {
-		return 0, 0 // a bare number is not a time: "until 5" could be anything
+		if !bare || h < 1 || h > 23 {
+			return 0, 0 // "until 5" could be anything
+		}
+		at := time.Date(now.Year(), now.Month(), now.Day(), h, 0, 0, 0, now.Location())
+		for !at.After(now) {
+			if h <= 12 {
+				at = at.Add(12 * time.Hour)
+			} else {
+				at = at.AddDate(0, 0, 1)
+			}
+		}
+		return at.Sub(now), used
 	}
 	switch suffix {
 	case "am":

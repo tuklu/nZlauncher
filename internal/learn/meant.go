@@ -10,6 +10,7 @@ import (
 // was picked with, which finds it again.
 type Meant struct {
 	ID, Query string
+	Count     int
 	// Sure is false for a wording that was only once given up for another
 	Sure bool
 }
@@ -18,9 +19,23 @@ type Meant struct {
 // as the same wish, in seconds.
 const rewordWindow = 60
 
-// skipsNeeded is how often the web search has to be picked over a guess
+// understandID is the entry that has a model reword the sentence. It may
+// take its time, and what is picked after it is what was meant.
+const (
+	understandID     = "understand"
+	understandWindow = 300
+)
+
+func (e Event) window() int64 {
+	if e.ID == understandID {
+		return understandWindow
+	}
+	return rewordWindow
+}
+
+// SkipsNeeded is how often the web search has to be picked over a guess
 // before the guess goes below it.
-const skipsNeeded = 2
+const SkipsNeeded = 2
 
 type tally struct {
 	count int
@@ -66,13 +81,10 @@ func (m *Model) Meant(q string) (Meant, bool) {
 		return Meant{}, false
 	}
 	if id, n := m.picks.top(key); n != nil {
-		if strings.HasPrefix(id, "fallback:") && n.count < skipsNeeded {
-			return Meant{}, false
-		}
-		return Meant{ID: id, Query: n.query, Sure: true}, true
+		return Meant{ID: id, Query: n.query, Count: n.count, Sure: true}, true
 	}
 	if id, n := m.reworded.top(key); n != nil {
-		return Meant{ID: id, Query: n.query, Sure: n.count > 1}, true
+		return Meant{ID: id, Query: n.query, Count: n.count, Sure: n.count > 1}, true
 	}
 	return Meant{}, false
 }

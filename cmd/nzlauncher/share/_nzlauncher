@@ -11,6 +11,8 @@ _nzlauncher_commands() {
     'pick:choose a line from stdin and print it'
     'dmenu:a dmenu-compatible picker'
     'query:print results, tab separated'
+    'do:do what each sentence says'
+    'understand:have a local model reword a sentence'
     'serve:run the daemon'
     'setup:pick blocks, face and theme'
     'wifi:connect, join, disconnect or list networks'

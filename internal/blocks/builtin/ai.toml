@@ -1,5 +1,13 @@
-# Claude, Codex or Gemini, whichever is installed, below the web search.
+# Claude, Codex or Gemini, and a model on this machine, below the web search.
 # Nothing is sent until it is picked.
+[[action]]
+id = "understand"
+name = "Work out what this means: {query}"
+icon = "󰧑"
+cmd = "nzlauncher understand {query}"
+requires = ["ollama"]
+fallback = true
+
 [[action]]
 id = "ask-ai"
 name = "Ask Claude: {query}"

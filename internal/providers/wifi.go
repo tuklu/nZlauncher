@@ -24,10 +24,10 @@ func Wifi(q string) []action.Action {
 
 	var acts []action.Action
 	if state.Enabled {
-		acts = append(acts, action.Action{ID: "wifi:off", Name: "WiFi Off", Icon: "󰖪", Group: "wifi", Hint: "on",
+		acts = append(acts, action.Action{ID: "wifi:off", Name: "WiFi Off", Icon: "󰖪", Group: "wifi", Hint: "on", Undo: "wifi on",
 			Cmd: "rfkill block wlan && notify-send -u low 'WiFi off'"})
 	} else {
-		acts = append(acts, action.Action{ID: "wifi:on", Name: "WiFi On", Icon: "󰖩", Group: "wifi", Hint: "off",
+		acts = append(acts, action.Action{ID: "wifi:on", Name: "WiFi On", Icon: "󰖩", Group: "wifi", Hint: "off", Undo: "wifi off",
 			Cmd: "rfkill unblock wlan && notify-send -u low 'WiFi on'"})
 	}
 

@@ -1,6 +1,10 @@
 package learn
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/tuklu/nZlauncher/internal/action"
+)
 
 func TestMeant(t *testing.T) {
 	pick := func(ts int64, q, id string) Event { return Event{TS: ts, Query: q, ID: id} }
@@ -11,13 +15,14 @@ func TestMeant(t *testing.T) {
 		want   Meant
 		ok     bool
 	}{
-		"picked before":        {[]Event{pick(1, "make it dark", "dark")}, "please make it dark", Meant{"dark", "make it dark", true}, true},
-		"reworded once":        {[]Event{miss(1, "make it dark"), pick(9, "dark mode", "dark")}, "make it dark", Meant{"dark", "dark mode", false}, true},
-		"reworded twice":       {[]Event{miss(1, "make it dark"), pick(9, "dark mode", "dark"), miss(20, "make it dark"), pick(29, "dark mode", "dark")}, "make it dark", Meant{"dark", "dark mode", true}, true},
+		"picked before":        {[]Event{pick(1, "make it dark", "dark")}, "please make it dark", Meant{"dark", "make it dark", 1, true}, true},
+		"reworded once":        {[]Event{miss(1, "make it dark"), pick(9, "dark mode", "dark")}, "make it dark", Meant{"dark", "dark mode", 1, false}, true},
+		"reworded twice":       {[]Event{miss(1, "make it dark"), pick(9, "dark mode", "dark"), miss(20, "make it dark"), pick(29, "dark mode", "dark")}, "make it dark", Meant{"dark", "dark mode", 2, true}, true},
 		"picked much later":    {[]Event{miss(1, "make it dark"), pick(500, "dark mode", "dark")}, "make it dark", Meant{}, false},
 		"gave up for a search": {[]Event{miss(1, "make it dark"), pick(9, "how to dark", "fallback:search")}, "make it dark", Meant{}, false},
-		"searched once":        {[]Event{pick(1, "log me in", "fallback:search")}, "log me in", Meant{}, false},
-		"searched twice":       {[]Event{pick(1, "log me in", "fallback:search"), pick(2, "log me in", "fallback:search")}, "log me in", Meant{"fallback:search", "log me in", true}, true},
+		"a model reworded it":  {[]Event{pick(1, "andhera kar do", "understand"), pick(120, "dark mode", "dark")}, "andhera kar do", Meant{"dark", "dark mode", 2, true}, true},
+		"searched once":        {[]Event{pick(1, "log me in", "fallback:search")}, "log me in", Meant{"fallback:search", "log me in", 1, true}, true},
+		"searched twice":       {[]Event{pick(1, "log me in", "fallback:search"), pick(2, "log me in", "fallback:search")}, "log me in", Meant{"fallback:search", "log me in", 2, true}, true},
 		"the other way round":  {[]Event{pick(1, "usd to inr", "x")}, "inr to usd", Meant{}, false},
 		"one word is a name":   {[]Event{pick(1, "dark", "dark")}, "dark", Meant{}, false},
 	}
@@ -46,7 +51,7 @@ func TestTrail(t *testing.T) {
 	for _, q := range []string{"make it dakr", "make it da", "make it dark"} {
 		trail.Typed(q)
 	}
-	if err := trail.Picked("dark", "make it dark", ""); err != nil {
+	if err := trail.Picked(action.Action{ID: "dark"}, "make it dark", ""); err != nil {
 		t.Fatal(err)
 	}
 	if events := LoadEvents(); len(events) != 1 || events[0].ID != "dark" {

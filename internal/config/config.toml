@@ -30,6 +30,12 @@
 # Web search fallback; %s is replaced by the query.
 # url = "https://www.google.com/search?q=%s"
 
+[ai]
+# The language model that rewords a sentence nothing fits, on this machine:
+# any OpenAI style API. An empty model is the first one it has.
+# url = "http://127.0.0.1:11434/v1"
+# model = ""
+
 [files]
 # What file search indexes. Exclude names a directory anywhere ("target") or
 # a path below a root ("go/pkg"). Leaving exclude out keeps the built-in list
