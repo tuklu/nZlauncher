@@ -75,10 +75,7 @@ func canons(text string) []string {
 // fillSlot finds the phrase the sentence fills. {sentence} goes first,
 // "remind me to turn wifi off" is no toggle, and a level last.
 func (s snapshot) fillSlot(q string, words []intent.Word) (id, slot, value string, ok bool) {
-	var typed []string
-	for _, w := range words {
-		typed = append(typed, strings.ToLower(w.Raw))
-	}
+	typed := strings.Fields(strings.ToLower(q))
 	order := []string{sentenceSlot, choiceSlot, levelSlot}
 	for i := range 2 * len(order) {
 		// everything of the user's and the built-in blocks before added ones

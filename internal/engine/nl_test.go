@@ -60,6 +60,7 @@ func TestFillSlot(t *testing.T) {
 		"brightness down a little": "ask:brightness -5", "make it louder": "ask:volume +5",
 		"volume max": "ask:volume 100", "volume half": "ask:volume 50", "brightness min": "ask:brightness 1",
 		"turn off the sound": "ask:volume mute", "wake me up in 30 minutes": "ask:remind wake me up in 30 minutes",
+		"alert me in 3 hours": "ask:remind alert me in 3 hours", "travel alert in cuba": "",
 		"mute mic": "", "mute the volume": "ask:volume mute", "mute it for the call": "ask:volume mute",
 
 		"remind me to turn wifi off in 10 minutes": "ask:remind remind me to turn wifi off in 10 minutes",
