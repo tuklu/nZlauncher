@@ -42,27 +42,47 @@ func Number(s string) (float64, bool) {
 	return n, err == nil && n >= 0
 }
 
-// Numeral is Number over one word or two: "forty five".
+// Numeral is Number over as many words as it takes: "forty five", "one
+// hundred and twenty".
 func Numeral(ws []Word, i int) (n float64, used int) {
-	if i >= len(ws) {
-		return 0, 0
-	}
-	n, ok := Number(ws[i].Canon)
-	if !ok {
-		return 0, 0
-	}
-	if i+1 < len(ws) && numberWords[ws[i].Canon] >= 1 {
-		next := numberWords[ws[i+1].Canon]
-		switch one := ws[i+1].Canon; {
-		case one == "a" || one == "an" || one == "few" || one == "several" || one == "couple":
-		case n >= 20 && n < 100 && next >= 1 && next < 10:
-			return n + next, 2
-		case n < 10 && next == 100:
-			return n * next, 2
+	spoken := func(k int) float64 {
+		if k >= len(ws) || notCounted[ws[k].Canon] {
+			return 0
 		}
+		return numberWords[ws[k].Canon]
 	}
-	return n, 1
+	n = spoken(i)
+	if n < 1 {
+		if i < len(ws) {
+			if n, ok := Number(ws[i].Canon); ok {
+				return n, 1
+			}
+		}
+		return 0, 0
+	}
+	used = 1
+	if n >= 20 && n < 100 && spoken(i+1) >= 1 && spoken(i+1) < 10 {
+		return n + spoken(i+1), 2
+	}
+	if n < 10 && spoken(i+1) == 100 {
+		n, used = n*100, 2
+	}
+	if n < 100 {
+		return n, used
+	}
+	next := i + used
+	if next < len(ws) && ws[next].Canon == "and" {
+		next++
+	}
+	if rest := spoken(next); rest >= 1 && rest < 100 {
+		more, words := Numeral(ws, next)
+		return n + more, next + words - i
+	}
+	return n, used
 }
+
+// notCounted are numbers only on their own: "forty a day" is no 41.
+var notCounted = map[string]bool{"a": true, "an": true, "few": true, "several": true, "couple": true}
 
 // splitNumber cuts "10m" into 10 and "m".
 func splitNumber(s string) (float64, string, bool) {

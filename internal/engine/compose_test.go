@@ -43,6 +43,12 @@ name = "Sky"
 cmd = "true"
 tells = "echo clear; echo more"
 say = ["how is the sky"]
+[[action]]
+id = "unicorn"
+name = "Unicorn"
+cmd = "true"
+requires = ["no-such-program-nz"]
+say = ["ride the unicorn"]
 `
 
 // withShed is the engine with the built-in blocks and one of the user's.
@@ -182,7 +188,7 @@ func TestModelIsNotOfferedTheCareful(t *testing.T) {
 	if !slices.Contains(known, "light up now") || !slices.Contains(known, "volume up") || slices.Contains(known, "blow up the shed") {
 		t.Errorf("known: %q", known)
 	}
-	for q, want := range map[string]bool{"light up now": true, "volume up": true, "blow up the shed": false, "boom": false, "light up now and blow up the shed": false, "order a pizza": false} {
+	for q, want := range map[string]bool{"light up now": true, "volume up": true, "blow up the shed": false, "boom": false, "light up now and blow up the shed": false, "order a pizza": false, "ride the unicorn": false} {
 		if Knows(q) != want {
 			t.Errorf("%q: want %v", q, want)
 		}

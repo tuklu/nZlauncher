@@ -76,6 +76,9 @@ func canons(text string) []string {
 // "remind me to turn wifi off" is no toggle, and a level last.
 func (s snapshot) fillSlot(q string, words []intent.Word) (id, slot, value string, ok bool) {
 	typed := strings.Fields(strings.ToLower(q))
+	for i, w := range typed {
+		typed[i] = strings.TrimRight(w, ",?!;:.")
+	}
 	order := []string{sentenceSlot, choiceSlot, levelSlot}
 	for i := range 2 * len(order) {
 		// everything of the user's and the built-in blocks before added ones

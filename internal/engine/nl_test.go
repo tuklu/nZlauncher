@@ -61,7 +61,8 @@ func TestFillSlot(t *testing.T) {
 		"volume max": "ask:volume 100", "volume half": "ask:volume 50", "brightness min": "ask:brightness 1",
 		"turn off the sound": "ask:volume mute", "wake me up in 30 minutes": "ask:remind wake me up in 30 minutes",
 		"alert me in 3 hours": "ask:remind alert me in 3 hours", "travel alert in cuba": "",
-		"mute mic": "", "mute the volume": "ask:volume mute", "mute it for the call": "ask:volume mute",
+		"reminder: call mom in 10 minutes": "ask:remind reminder: call mom in 10 minutes",
+		"mute mic":                         "", "mute the volume": "ask:volume mute", "mute it for the call": "ask:volume mute",
 
 		"remind me to turn wifi off in 10 minutes": "ask:remind remind me to turn wifi off in 10 minutes",
 	} {
@@ -79,11 +80,14 @@ func TestRemind(t *testing.T) {
 		minutes int
 		text    string
 	}{
-		"remind me in 20 minutes to stretch": {20, "stretch"},
-		"remind me to stretch in 1h":         {60, "stretch"},
-		"remind 10 tea":                      {10, "tea"},
-		"timer 5m":                           {5, ""},
-		"set a timer for half an hour":       {30, ""},
+		"remind me in 20 minutes to stretch":                {20, "stretch"},
+		"remind me to stretch in 1h":                        {60, "stretch"},
+		"reminder: tea in one hundred fifty minutes":        {150, "tea"},
+		"remind me in one hundred and five minutes to call": {105, "call"},
+		"remind me in a couple of hours to call":            {120, "call"},
+		"remind 10 tea":                                     {10, "tea"},
+		"timer 5m":                                          {5, ""},
+		"set a timer for half an hour":                      {30, ""},
 	}
 	for q, want := range cases {
 		acts := providers.Remind(q)
@@ -100,6 +104,16 @@ func TestRemind(t *testing.T) {
 	// without a duration only neZha's script can ask for one
 	if acts := providers.Remind("remind me"); portable.Have("reminder") != (len(acts) == 1) {
 		t.Errorf("remind me: %+v", acts)
+	}
+}
+
+func TestReminderTextStaysAsTyped(t *testing.T) {
+	if !portable.CanRemind() {
+		t.Skip("nothing here can set a reminder")
+	}
+	builtinSnapshot(t)
+	if got := names(t, "remind me in 10 minutes to call bri"); got[0] != "Remind in 10m: call bri" {
+		t.Errorf("got %v", got[:1])
 	}
 }
 

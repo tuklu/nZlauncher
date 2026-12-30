@@ -206,7 +206,7 @@ func Knows(sentence string) bool {
 	q := strings.ToLower(strings.TrimSpace(sentence))
 	ctx := snap.context("", now)
 	if matches := snap.asks.Match(q, files.Named); len(matches) > 0 && matches[0].Score >= askSure {
-		return !snap.careful[matches[0].ID]
+		return !snap.careful[matches[0].ID] && len(snap.actionsFor(matches[0])) > 0
 	}
 	a, sure := snap.clear(ctx, q)
 	return sure && a.Group != "several" && !snap.careful[a.ID]

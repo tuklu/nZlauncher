@@ -88,6 +88,10 @@ func (s snapshot) mended(q string, ranked []action.Action) (string, bool) {
 			return mended, true
 		}
 	}
+	// a reminder's text is the user's own words
+	if _, slot, _, _ := s.fillSlot(q, intent.Content(intent.Words(q))); slot == sentenceSlot {
+		return "", false
+	}
 	least := askSure
 	if ranked[0].Group != "fallback" {
 		least = askExact // there is something else to show
