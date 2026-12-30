@@ -146,13 +146,15 @@ The built-in `ai` block does this for Claude, Codex or Gemini, whichever is
 installed. Nothing is sent until you pick it. `nzlauncher blocks off ai`
 drops it.
 
-With [Ollama](https://ollama.com) installed there is one more entry, `Work out
+**Experimental:** with [Ollama](https://ollama.com) installed there is one more entry, `Work out
 what this means`. A model on your machine rewords the sentence into one the
-blocks know, in any language, and the launcher opens again with that. It
+blocks know, and the launcher opens again with that. It
 never writes a command and nothing runs until you press Enter. What you pick
 is remembered, so the next time the model isn't needed. It never suggests what
-can't be taken back, like a shutdown. Use a model of 4B or more: a 1.5B one
-mostly guessed wrong. Another server or
+can't be taken back, like a shutdown. It still guesses wrong at
+times. Use a model of 4B or more, like [Qwen3 4B](https://ollama.com/library/qwen3)
+(`ollama pull qwen3:4b`, about 5 GB of memory in use). A 1.5B one was wrong
+too often. Another server or
 model goes in `config.toml` under `[ai]`.
 
 ## The same thing on another machine

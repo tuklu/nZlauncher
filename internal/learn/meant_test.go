@@ -20,7 +20,7 @@ func TestMeant(t *testing.T) {
 		"reworded twice":       {[]Event{miss(1, "make it dark"), pick(9, "dark mode", "dark"), miss(20, "make it dark"), pick(29, "dark mode", "dark")}, "make it dark", Meant{"dark", "dark mode", 2, true}, true},
 		"picked much later":    {[]Event{miss(1, "make it dark"), pick(500, "dark mode", "dark")}, "make it dark", Meant{}, false},
 		"gave up for a search": {[]Event{miss(1, "make it dark"), pick(9, "how to dark", "fallback:search")}, "make it dark", Meant{}, false},
-		"a model reworded it":  {[]Event{pick(1, "andhera kar do", "understand"), pick(120, "dark mode", "dark")}, "andhera kar do", Meant{"dark", "dark mode", 2, true}, true},
+		"a model reworded it":  {[]Event{pick(1, "easier on the eyes", "understand"), pick(120, "dark mode", "dark")}, "easier on the eyes", Meant{"dark", "dark mode", 2, true}, true},
 		"searched once":        {[]Event{pick(1, "log me in", "fallback:search")}, "log me in", Meant{"fallback:search", "log me in", 1, true}, true},
 		"searched twice":       {[]Event{pick(1, "log me in", "fallback:search"), pick(2, "log me in", "fallback:search")}, "log me in", Meant{"fallback:search", "log me in", 2, true}, true},
 		"the other way round":  {[]Event{pick(1, "usd to inr", "x")}, "inr to usd", Meant{}, false},

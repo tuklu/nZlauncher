@@ -21,11 +21,11 @@ func TestReword(t *testing.T) {
 		json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": `{"command":" wifi off "}`}}}})
 	}))
 	defer server.Close()
-	got, err := Reword(server.URL+"/v1/", "", "wifi band karo", []string{"wifi {on|off}"})
+	got, err := Reword(server.URL+"/v1/", "", "get me off the network", []string{"wifi {on|off}"})
 	if err != nil || got != "wifi off" {
 		t.Errorf("got %q %v", got, err)
 	}
-	if !strings.Contains(asked, `"model":"small"`) || !strings.Contains(asked, "wifi band karo") || !strings.Contains(asked, "wifi {on|off}") {
+	if !strings.Contains(asked, `"model":"small"`) || !strings.Contains(asked, "get me off the network") || !strings.Contains(asked, "wifi {on|off}") {
 		t.Errorf("asked %s", asked)
 	}
 }

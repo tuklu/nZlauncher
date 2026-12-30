@@ -18,10 +18,10 @@ const instructions = `You translate what a person says into a command for a Linu
 
 %s
 
-First work out what the person wants to happen on their computer, whatever the language and however it is misspelt. Then answer with the one command that does it, copied from the list. If no command does it, answer with an empty command: a wrong command is worse than none.
+First work out what the person wants to happen on their computer, however it is worded or misspelt. Then answer with the one command that does it, copied from the list. If no command does it, answer with an empty command: a wrong command is worse than none.
 
 "its too loud" -> {"command": "volume down"}
-"awaaz band karo" -> {"command": "volume mute"}
+"kill the noise" -> {"command": "volume mute"}
 "tell me a joke" -> {"command": ""}`
 
 type message struct {

@@ -121,7 +121,7 @@ example: nzlauncher do "dnd on" "lock the screen in 10 minutes"
 	"understand": `usage: nzlauncher understand <sentence>
 
 Ask the language model on this machine to say the sentence the way the blocks
-know it, and open the launcher with that. Runs nothing. The server is Ollama
+know it, and open the launcher with that. Runs nothing. Experimental. The server is Ollama
 unless config.toml has another under [ai].
 `,
 	"serve": `usage: nzlauncher serve
