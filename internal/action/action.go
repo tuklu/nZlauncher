@@ -32,6 +32,13 @@ type Action struct {
 	Say []string `toml:"say"`
 	// Open is a query whose results answer the ask, instead of a command.
 	Open string `toml:"open"`
+	// Words open it when a query starts with one, the rest of the query is
+	// what it gets: "wifi home".
+	Words []string `toml:"words"`
+	// List is where its rows come from: "@wifi" is a source nzlauncher has,
+	// anything else a shell command that gets the rest of the query as $1 and
+	// prints an id, a command and a name per line, tabs between them.
+	List string `toml:"list"`
 	// Terminal runs the command in a terminal that stays open after it.
 	Terminal bool `toml:"terminal"`
 	// Fallback offers it below the web search for any sentence, which its

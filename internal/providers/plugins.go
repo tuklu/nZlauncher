@@ -30,13 +30,28 @@ func Plugin(word, q string) ([]action.Action, bool) {
 		return nil, true
 	}
 
-	var acts []action.Action
-	for _, line := range strings.Split(strings.TrimRight(string(out), "\n"), "\n") {
-		parts := strings.SplitN(line, "\t", 3)
-		if len(parts) < 3 {
-			continue
-		}
-		acts = append(acts, action.Action{ID: parts[0], Cmd: parts[1], Name: parts[2], Group: "plugin"})
+	return rows(out), true
+}
+
+// script runs a block's own list from the blocks folder, where the files it
+// comes with are.
+func script(command, q string) []action.Action {
+	cmd := exec.Command("sh", "-c", command, "sh", q)
+	cmd.Dir = filepath.Join(config.Dir(), "blocks")
+	out, err := cmd.Output()
+	if err != nil {
+		return nil
 	}
-	return acts, true
+	return rows(out)
+}
+
+func rows(out []byte) []action.Action {
+	var acts []action.Action
+	for line := range strings.Lines(string(out)) {
+		parts := strings.SplitN(strings.TrimRight(line, "\n"), "\t", 3)
+		if len(parts) == 3 {
+			acts = append(acts, action.Action{ID: parts[0], Cmd: parts[1], Name: parts[2], Group: "plugin"})
+		}
+	}
+	return acts
 }

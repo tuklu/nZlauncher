@@ -1,12 +1,14 @@
 # Volume, outputs and the media player.
 [[action]]
 id = "ask:volume"
-open = "volume"
-say = ["too loud", "too quiet", "cannot hear anything", "no sound", "not hear anything", "sound is not working", "change the volume", "turn the sound down", "turn the sound up", "sound level", "turn up the volume", "turn down the volume", "speaker volume", "music volume", "make it louder", "make it quieter", "mute the speakers", "mute the sound", "turn off the sound", "shut off the sound", "be quiet"]
+words = ["volume", "vol"]
+list = "@volume"
+say = ["volume {level}", "too loud", "too quiet", "cannot hear anything", "no sound", "not hear anything", "sound is not working", "change the volume", "turn the sound down", "turn the sound up", "sound level", "turn up the volume", "turn down the volume", "speaker volume", "music volume", "make it louder", "make it quieter", "mute the speakers", "mute the sound", "turn off the sound", "shut off the sound", "be quiet"]
 
 [[action]]
 id = "ask:audio"
-open = "audio"
+words = ["audio", "sound", "output"]
+list = "@audio"
 say = ["play sound through the speakers", "change to headphones", "change to speakers", "use the headphones", "change the sound output", "sound output device", "no sound from the speakers"]
 
 [[action]]

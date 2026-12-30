@@ -4,6 +4,9 @@ A plugin is any executable in `~/.config/nzlauncher/providers.d/`. The file
 name is the prefix word. Type `pass github` and nZlauncher runs
 `providers.d/pass github`.
 
+To ship one with phrases of its own, put the command in a
+[block](blocks.md#a-list-of-results) instead.
+
 ## Contract
 
 - Input: everything after the prefix word comes in as `$1`. It's an

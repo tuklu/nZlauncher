@@ -27,6 +27,8 @@ so `say` works there too. A block has a few fields more:
 |---|---|
 | `say` | phrases people use for it. Write a few real ones, not every variation |
 | `open` | a query whose results answer it, instead of `cmd`: `open = "wifi"` |
+| `words` | open it when a query starts with one: `words = ["ssh"]` answers `ssh pi` |
+| `list` | where the rows come from, see [below](#a-list-of-results) |
 | `terminal` | `true` runs `cmd` as a bash script in a terminal that waits at the end |
 | `requires` | programs that have to be installed, or the entry is hidden |
 | `desktop` | only on these: `["hyprland", "sway", "niri", "gnome", "kde"]` |
@@ -47,6 +49,59 @@ cmd = "shutdown +{minutes}"
 say = ["install {rest}"]            # whatever is left of the sentence
 cmd = "yay {rest}"                  # quoted for you, don't add quotes
 ```
+
+Three more slots are worked out for you, wherever they are in the sentence:
+
+| Slot | From | The command gets |
+|---|---|---|
+| `{level}` | `up`, `down 10`, `40%`, `half`, `mute` | `+5`, `-10`, `40`, `50`, `mute` |
+| `{on\|off}` | `turn the lamp off`, `enable the lamp` | `on` or `off`, as `{choice}` |
+| `{sentence}` | anything with the word in it | the whole sentence |
+
+The choices can be any words, not only on and off:
+
+```toml
+[[action]]
+id = "lamp"
+name = "Lamp {choice}"
+cmd = "lamp {choice}"
+say = ["lamp {on|off}", "lamp {red|warm|white}"]
+```
+
+A phrase takes one slot.
+
+## A list of results
+
+`list` is a shell command that prints one result per line: an id, the command
+to run and the text to show, with tabs between them. What follows the word is
+`$1`. It runs in the blocks folder, so a script can sit beside its block:
+
+```toml
+[[action]]
+id = "hosts"
+words = ["ssh"]
+list = "./hosts.sh \"$1\""
+say = ["log in to {rest}", "connect to the server {rest}"]
+```
+
+The format is the one [plugins](plugins.md) use. It runs on every keystroke,
+so keep it fast.
+
+A name with an `@` is a list nZlauncher has: `@audio`, `@awake`, `@bluetooth`,
+`@brightness`, `@clipboard`, `@dnd`, `@emoji`, `@files`, `@keys`, `@kill`,
+`@monitor`, `@nightlight`, `@normal`, `@powermode`, `@remind`, `@transcode`,
+`@volume`, `@wallpaper`, `@wifi`, `@workspace`. The built-in blocks give them
+their words, so yours can change those, or say `wifi` in another language:
+
+```toml
+[[action]]
+id = "wlan"
+words = ["wlan", "netz"]
+list = "@wifi"
+say = ["wlan {on|off}", "mit dem netz verbinden"]
+```
+
+If two blocks have the same word, yours wins.
 
 ## When nothing fits
 
@@ -111,9 +166,11 @@ wrong. To see how close a sentence comes to each entry:
 nzlauncher blocks try my screen is too bright
 ```
 
+A phrase with `{level}`, `{on|off}` or `{sentence}` shows as `fills`, with the
+value it got.
+
 A block runs commands as you, so read one before you take it from someone
 else.
 
-For results that come from a program (a list of hosts, notes, containers),
-write a [plugin](plugins.md) and point a block at it with
+A [plugin](plugins.md) you already have works too: point a block at it with
 `open = "ssh {rest}"`.

@@ -1,10 +1,14 @@
 package engine
 
 import (
+	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/tuklu/nZlauncher/internal/intent"
 	"github.com/tuklu/nZlauncher/internal/portable"
+	"github.com/tuklu/nZlauncher/internal/providers"
 )
 
 func TestLevelArg(t *testing.T) {
@@ -23,26 +27,50 @@ func TestLevelArg(t *testing.T) {
 	}
 }
 
-func TestToggleWords(t *testing.T) {
-	cases := map[string]string{
-		"wifi off": "off wifi", "off wifi": "off wifi", "turn bluetooth on": "on bluetooth",
-		"disable bluetooth": "off bluetooth", "enable night light": "on night light",
-		"pdfs on monday": "", "firefox": "",
-		"turn on do not disturb": "on do not disturb", "nightlight off": "off nightlight",
+// builtinSnapshot is the engine with only the built-in blocks.
+func builtinSnapshot(t *testing.T) snapshot {
+	t.Helper()
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	t.Setenv("XDG_DATA_HOME", filepath.Join(home, ".local/share"))
+	cache = state{}
+	t.Cleanup(func() { cache = state{} })
+	snap, err := cache.snapshot(time.Now())
+	if err != nil {
+		t.Fatal(err)
 	}
-	for q, want := range cases {
-		state, domain, ok := toggleWords(intent.Content(intent.Words(q)))
-		got := ""
-		if ok {
-			got = state + " " + domain
-		}
-		if got != want {
+	return snap
+}
+
+func TestFillSlot(t *testing.T) {
+	snap := builtinSnapshot(t)
+	for q, want := range map[string]string{
+		"wifi off": "ask:wifi off", "off wifi": "ask:wifi off", "turn bluetooth on": "ask:bluetooth on",
+		"disable bluetooth": "ask:bluetooth off", "enable night light": "ask:nightlight on",
+		"turn on do not disturb": "ask:dnd on", "nightlight off": "ask:nightlight off",
+		"turn off no sleep": "ask:awake-off off", "turn on no sleep": "ask:awake-sleep on", "pdfs on monday": "", "firefox": "",
+
+		"performance mode": "ask:profile performance", "power saver": "ask:profile power-saver",
+		"set power mode to balanced": "ask:profile balanced", "switch to performance": "ask:profile performance",
+		"power saver on": "ask:profile power-saver", "power off": "", "performance review pdf": "",
+
+		"turn up the volume": "ask:volume +5", "turn the volume up": "ask:volume +5", "increase volume": "ask:volume +5",
+		"raise volume by 10": "ask:volume +10", "lower the brightness": "ask:brightness -5", "volume up a bit": "ask:volume +5",
+		"brightness down a little": "ask:brightness -5", "make it louder": "ask:volume +5",
+		"volume max": "ask:volume 100", "volume half": "ask:volume 50", "brightness min": "ask:brightness 1",
+		"mute mic": "", "mute the volume": "ask:volume mute", "mute it for the call": "ask:volume mute",
+
+		"remind me to turn wifi off in 10 minutes": "ask:remind remind me to turn wifi off in 10 minutes",
+	} {
+		id, _, value, _ := snap.fillSlot(q, intent.Content(intent.Words(q)))
+		if got := strings.TrimSpace(id + " " + value); got != want {
 			t.Errorf("%q: got %q, want %q", q, got, want)
 		}
 	}
 }
 
-func TestReminderIntent(t *testing.T) {
+func TestRemind(t *testing.T) {
 	// the command depends on what is installed: compare with what this
 	// machine would run
 	cases := map[string]struct {
@@ -56,7 +84,7 @@ func TestReminderIntent(t *testing.T) {
 		"set a timer for half an hour":       {30, ""},
 	}
 	for q, want := range cases {
-		acts := reminderIntent(intent.Words(q))
+		acts := providers.Remind(q)
 		if !portable.CanRemind() {
 			if len(acts) != 0 {
 				t.Errorf("%q: no way to remind, yet %+v", q, acts)
@@ -68,7 +96,7 @@ func TestReminderIntent(t *testing.T) {
 		}
 	}
 	// without a duration only neZha's script can ask for one
-	if acts := reminderIntent(intent.Words("remind me")); portable.Have("reminder") != (len(acts) == 1) {
+	if acts := providers.Remind("remind me"); portable.Have("reminder") != (len(acts) == 1) {
 		t.Errorf("remind me: %+v", acts)
 	}
 }
@@ -78,19 +106,6 @@ func TestTypoMatch(t *testing.T) {
 	for q, want := range map[string]bool{"fierfox": true, "firfox": true, "fxzqw": false, "fire": false} {
 		if typoPrefix(words, q) != want {
 			t.Errorf("%q: want %v", q, want)
-		}
-	}
-}
-
-func TestProfileWords(t *testing.T) {
-	cases := map[string]string{
-		"performance mode": "performance", "power saver": "power-saver", "set power mode to balanced": "balanced",
-		"switch to performance": "performance", "power off": "", "performance review pdf": "",
-	}
-	for q, want := range cases {
-		got, _ := profileWords(intent.Content(intent.Words(q)))
-		if got != want {
-			t.Errorf("%q: got %q, want %q", q, got, want)
 		}
 	}
 }
@@ -120,28 +135,11 @@ func TestEdgeHuntSentences(t *testing.T) {
 		"remind me in 10 minutes to start the oven":  {10, "start oven"},
 		"remind me in 10 minutes to start the times": {10, "start times"},
 	}
+	snap := builtinSnapshot(t)
 	for q, want := range reminders {
-		acts := nlIntent(nil, nil, queryContext{}, q)
+		acts := snap.nlIntent(queryContext{}, q)
 		if len(acts) != 1 || acts[0].Cmd != portable.Remind(want.minutes, want.text) {
 			t.Errorf("%q: got %+v, want %d min %q", q, acts, want.minutes, want.text)
 		}
-	}
-	levels := map[string]string{
-		"turn up the volume": "+5", "turn the volume up": "+5", "increase volume": "+5",
-		"raise volume by 10": "+10", "lower the brightness": "-5", "volume up a bit": "+5",
-		"brightness down a little": "-5", "make it louder": "+5",
-		"volume max": "100", "volume full": "100", "volume half": "50", "brightness min": "1",
-	}
-	for q, want := range levels {
-		domain, others, ok := levelWords(intent.Content(intent.Words(q)))
-		if got := levelArg(others); !ok || got != want {
-			t.Errorf("%q: %s %q, want %q", q, domain, got, want)
-		}
-	}
-	if _, _, ok := levelWords(intent.Content(intent.Words("mute mic"))); ok {
-		t.Errorf("mute mic is not the speakers")
-	}
-	if p, ok := profileWords(intent.Content(intent.Words("power saver on"))); !ok || p != "power-saver" {
-		t.Errorf("power saver on: %q", p)
 	}
 }

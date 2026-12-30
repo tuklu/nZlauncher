@@ -33,7 +33,7 @@ func TestWordsResolveSynonymsAndTypos(t *testing.T) {
 		"keep the laptop on for 3h":  {"nosleep", "for", "3h"},
 		"stay unlocked":              {"awake"},
 		"allow sleep":                {"awakeoff"},
-		"back to normal":             {"normal"},
+		"back to normal":             {"allnormal"},
 		"do not disturb":             {"dnd"},
 	}
 	for q, want := range cases {

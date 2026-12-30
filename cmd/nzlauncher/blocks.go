@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/tuklu/nZlauncher/internal/blocks"
+	"github.com/tuklu/nZlauncher/internal/engine"
 )
 
 func runBlocks(args []string) error {
@@ -45,6 +46,9 @@ func listBlocks() {
 }
 
 func tryAsk(sentence string) error {
+	if id, value, ok := engine.Filled(sentence); ok {
+		fmt.Printf("fills  %s with %q\n", id, value)
+	}
 	acts, err := blocks.Load()
 	matches := blocks.Asks(acts).Match(sentence, func(string) bool { return false })
 	for _, m := range matches[:min(5, len(matches))] {

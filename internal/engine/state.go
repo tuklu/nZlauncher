@@ -44,6 +44,7 @@ type state struct {
 	blocksStamp string
 	blocks      []action.Action
 	asks        *intent.Asks
+	phrases     []slotPhrase
 
 	appsStamp string
 	apps      []action.Action
@@ -94,6 +95,10 @@ func (s *state) windowList() []action.Action {
 
 var cache state
 
+var builtinActions = sync.OnceValue(blocks.Builtin)
+
+var cmdSlots = []string{"{minutes}", "{rest}", levelSlot, choiceSlot, sentenceSlot}
+
 // snapshot is one query's view: actions is a private copy, since ranking
 // sorts and appends in place.
 type snapshot struct {
@@ -103,7 +108,9 @@ type snapshot struct {
 	ssid      string
 	settings  config.Settings
 	asks      *intent.Asks
-	opens     map[string]string        // ask id to the query that answers it
+	linked    []action.Action // entries that show a list or open a query
+	phrases   []slotPhrase
+	builtin   []action.Action          // what the built-in blocks have, in use or not
 	slotted   map[string]action.Action // entries whose command waits for a value
 	fallbacks []action.Action          // offered below the web search
 }
@@ -126,19 +133,21 @@ func (s *state) snapshot(now time.Time) (snapshot, error) {
 	}
 
 	actions := make([]action.Action, 0, len(s.catalog.Actions)+len(s.blocks)+len(s.apps))
-	opens, slotted := map[string]string{}, map[string]action.Action{}
-	var fallbacks []action.Action
+	slotted := map[string]action.Action{}
+	var linked, fallbacks []action.Action
 	// checked per query, so a tool installed later shows up within a minute
 	add := func(a action.Action) {
 		switch {
-		case a.Open != "":
-			opens[a.ID] = a.Open
+		case a.Open != "" || a.List != "":
+			if installed(a) && !slices.ContainsFunc(linked, func(b action.Action) bool { return a.ID == b.ID }) {
+				linked = append(linked, a)
+			}
 		case a.Cmd == "" || !installed(a):
 		case a.Fallback:
 			if !slices.ContainsFunc(fallbacks, func(b action.Action) bool { return a.ID == b.ID }) {
 				fallbacks = append(fallbacks, a)
 			}
-		case strings.Contains(a.Cmd, "{minutes}") || strings.Contains(a.Cmd, "{rest}"):
+		case slices.ContainsFunc(cmdSlots, func(slot string) bool { return strings.Contains(a.Cmd, slot) }):
 			if _, ok := slotted[a.ID]; !ok {
 				slotted[a.ID] = a
 			}
@@ -163,7 +172,7 @@ func (s *state) snapshot(now time.Time) (snapshot, error) {
 	}
 	actions = append(actions, s.apps...)
 	return snapshot{actions: actions, stats: s.stats, model: s.model, ssid: s.ssid, settings: s.settings,
-		asks: s.asks, opens: opens, slotted: slotted, fallbacks: fallbacks}, nil
+		asks: s.asks, linked: linked, phrases: s.phrases, builtin: builtinActions(), slotted: slotted, fallbacks: fallbacks}, nil
 }
 
 // The catalog stamp is part of it: a legacy [settings] block lives there.
@@ -247,7 +256,8 @@ func (s *state) refreshBlocks() {
 	if err != nil {
 		log.Print(err)
 	}
-	s.blocks, s.asks, s.blocksStamp = loaded, blocks.Asks(slices.Concat(loaded, s.catalog.Actions)), stamp
+	all := slices.Concat(s.catalog.Actions, loaded)
+	s.blocks, s.asks, s.phrases, s.blocksStamp = loaded, blocks.Asks(all), slotPhrases(all), stamp
 }
 
 // Apps depend on the .desktop directories and on the icon library they are

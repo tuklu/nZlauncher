@@ -1,7 +1,8 @@
 # Windows, notifications and shortcuts.
 [[action]]
 id = "ask:shortcuts"
-open = "keys"
+words = ["keys", "binds", "shortcuts", "hotkeys", "keybinds", "keybindings", "keyboard shortcuts"]
+list = "@keys"
 say = ["show keyboard shortcuts", "my shortcuts", "all the shortcuts"]
 
 [[action]]
@@ -11,8 +12,9 @@ say = ["shortcut {rest}", "keyboard shortcut {rest}"]
 
 [[action]]
 id = "ask:dnd"
-open = "dnd"
-say = ["stop notifications", "silence notifications", "turn off notifications", "stop notifying me", "no notifications", "do not disturb me"]
+words = ["dnd"]
+list = "@dnd"
+say = ["dnd {on|off}", "stop notifications", "silence notifications", "turn off notifications", "stop notifying me", "no notifications", "do not disturb me"]
 
 [[action]]
 id = "airplane-on"
@@ -79,3 +81,8 @@ icon = "󰊓"
 group = "window"
 desktop = ["niri"]
 cmd = "niri msg action fullscreen-window"
+
+[[action]]
+id = "ask:workspace"
+words = ["workspace", "ws"]
+list = "@workspace"

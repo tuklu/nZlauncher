@@ -76,7 +76,7 @@ internal/
   answer/               units, currency, time zones, date math
   intent/               words, synonyms, typos, slots (sizes, dates), file sentences
   providers/            apps, windows, keys, wifi, bluetooth, audio, files, clipboard,
-                        tweaks, emoji, monitor, transcode, plugins, the prefix table
+                        tweaks, emoji, monitor, transcode, plugins, the lists a block can show
   files/                the in-memory file index and its search
   wifi/ bluez/ tweaks/  services over D-Bus: iwd, NetworkManager, BlueZ, power
                         profiles, notification daemons, hyprsunset, keep awake
@@ -92,7 +92,7 @@ test/dbusmock/          fake services for the D-Bus backends
 ```
 
 `providers` never imports `engine`, so the sentence grammar in `engine`
-can call providers by name without an import cycle; `intent` and `answer`
+can use providers without an import cycle; `intent` and `answer`
 are pure functions with no providers under them.
 
 Default files that get embedded (`catalog.toml`, `nerd.toml`,
@@ -118,15 +118,22 @@ func YourThing(q string) []action.Action {
 }
 ```
 
-Then register its words in `internal/providers/registry.go`:
+Then add it to `sources` in `internal/providers/registry.go`:
 
 ```go
-{[]string{"yourthing", "yt"}, YourThing},
+"yourthing": YourThing,
 ```
 
-To make it reachable from sentences (`set yourthing ...`,
-`turn off yourthing`), add a case to `domainProvider` in
-`internal/engine/nl.go`.
+and give it words and phrases in a block in `internal/blocks/builtin/`. The
+engine has no list of its own:
+
+```toml
+[[action]]
+id = "ask:yourthing"
+words = ["yourthing", "yt"]
+list = "@yourthing"
+say = ["yourthing {on|off}", "show me your thing"]
+```
 
 Things to keep to:
 

@@ -9,7 +9,6 @@ import (
 	"github.com/tuklu/nZlauncher/internal/action"
 	"github.com/tuklu/nZlauncher/internal/intent"
 	"github.com/tuklu/nZlauncher/internal/portable"
-	"github.com/tuklu/nZlauncher/internal/providers"
 	"github.com/tuklu/nZlauncher/internal/shell"
 )
 
@@ -37,20 +36,14 @@ func (s snapshot) answerAsk(matches []intent.Asked, least float64) []action.Acti
 }
 
 func (s snapshot) actionsFor(m intent.Asked) []action.Action {
-	if open, ok := s.opens[m.ID]; ok {
-		acts, _ := providers.ByPrefix(strings.ReplaceAll(open, "{rest}", m.Rest))
-		return acts
+	if i := slices.IndexFunc(s.linked, func(a action.Action) bool { return a.ID == m.ID }); i >= 0 {
+		return s.rows(s.linked[i], m.Rest)
 	}
 	if a, ok := s.slotted[m.ID]; ok {
 		n := strconv.Itoa(m.Minutes)
 		a.Name = strings.NewReplacer("{minutes}", n, "{rest}", m.Rest).Replace(a.Name)
 		a.Cmd = strings.NewReplacer("{minutes}", n, "{rest}", shell.Quote(m.Rest)).Replace(a.Cmd)
-		if a.Terminal {
-			if a.Cmd = inTerminal(a.Cmd); a.Cmd == "" {
-				return nil
-			}
-		}
-		return []action.Action{a}
+		return runnable(a)
 	}
 	for _, a := range s.actions {
 		if a.ID == m.ID {
@@ -58,6 +51,17 @@ func (s snapshot) actionsFor(m intent.Asked) []action.Action {
 		}
 	}
 	return nil
+}
+
+// runnable is the entry once its command is complete.
+func runnable(a action.Action) []action.Action {
+	if a.Terminal {
+		a.Cmd = inTerminal(a.Cmd)
+	}
+	if a.Cmd == "" {
+		return nil
+	}
+	return []action.Action{a}
 }
 
 func without(acts, shown []action.Action) []action.Action {
@@ -75,7 +79,7 @@ func inTerminal(script string) string {
 func (s snapshot) learned(q string, acts []action.Action) []action.Action {
 	picked := s.model.AliasBonuses(q)
 	var first []action.Action
-	for _, a := range append(slices.Clone(acts), suggestions(q)...) {
+	for _, a := range append(slices.Clone(acts), s.suggestions(q)...) {
 		if picked[a.ID] > 0 {
 			first = append(first, a)
 		}

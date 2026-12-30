@@ -89,5 +89,6 @@ say = ["turn on animations", "animations on"]
 
 [[action]]
 id = "ask:wallpaper"
-open = "wallpaper"
+words = ["wallpaper", "wp"]
+list = "@wallpaper"
 say = ["change the wallpaper", "new wallpaper", "wallpaper image", "pick a wallpaper", "change the desktop image"]

@@ -29,15 +29,46 @@ say = ["pick a color", "what color is this", "color of a pixel", "color picker",
 
 [[action]]
 id = "ask:brightness"
-open = "brightness"
-say = ["screen is too bright", "screen is too dark", "screen brightness", "make the screen brighter", "make the screen darker", "dim the screen"]
+words = ["brightness", "bright"]
+list = "@brightness"
+say = ["brightness {level}", "screen is too bright", "screen is too dark", "screen brightness", "make the screen brighter", "make the screen darker", "dim the screen"]
 
 [[action]]
 id = "ask:nightlight"
-open = "nightlight"
-say = ["my eyes hurt", "screen hurts my eyes at night", "blue light", "blue light filter", "make the screen warmer", "warmer colors"]
+words = ["nightlight", "night"]
+list = "@nightlight"
+say = ["nightlight {on|off}", "my eyes hurt", "screen hurts my eyes at night", "blue light", "blue light filter", "make the screen warmer", "warmer colors"]
 
 [[action]]
 id = "ask:awake"
-open = "awake"
-say = ["not turn off the screen", "stop the screen from turning off", "keep the screen on", "screen keeps turning off", "screen timeout", "not let the computer sleep"]
+words = ["awake", "caffeine"]
+list = "@awake"
+say = ["awake {on}", "not turn off the screen", "stop the screen from turning off", "keep the screen on", "screen keeps turning off", "screen timeout", "not let the computer sleep"]
+
+[[action]]
+id = "ask:awake-off"
+words = ["awakeoff"]
+open = "awake off"
+say = ["awake {off}", "nosleep {off}", "awakeall {off}"]
+
+[[action]]
+id = "ask:awake-sleep"
+words = ["nosleep"]
+open = "awake sleep {rest}"
+say = ["nosleep {on}"]
+
+[[action]]
+id = "ask:awake-all"
+words = ["awakeall"]
+open = "awake all {rest}"
+say = ["awakeall {on}"]
+
+[[action]]
+id = "ask:normal"
+words = ["allnormal"]
+list = "@normal"
+
+[[action]]
+id = "ask:monitor"
+words = ["monitor", "display", "mon"]
+list = "@monitor"

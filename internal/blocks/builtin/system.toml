@@ -1,7 +1,8 @@
 # What the machine is doing, and keeping it up to date.
 [[action]]
 id = "ask:processes"
-open = "kill"
+words = ["kill"]
+list = "@kill"
 say = ["what is eating my cpu", "cpu usage", "what is using the cpu", "computer is slow", "why is the computer so slow", "app is frozen", "app is not responding", "force close an app", "force quit an app", "kill a process", "running processes", "task manager"]
 
 [[action]]
@@ -240,3 +241,8 @@ say = ["set a reminder", "set an alarm", "wake me up", "wake me", "alert me", "s
 [[action]]
 id = "show-reminders"
 say = ["show my reminders", "what are my reminders", "list my alarms", "active timers"]
+
+[[action]]
+id = "ask:remind"
+list = "@remind"
+say = ["remind {sentence}", "reminder {sentence}", "timer {sentence}", "alarm {sentence}", "remember {sentence}"]

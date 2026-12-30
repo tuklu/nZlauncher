@@ -50,5 +50,6 @@ say = ["cancel the shutdown", "cancel the shut down", "stop the shutdown", "canc
 
 [[action]]
 id = "ask:profile"
-open = "profile"
-say = ["save battery", "save power", "make the battery last longer", "make the computer faster", "power mode", "performance mode", "change the power profile"]
+words = ["profile", "powermode"]
+list = "@powermode"
+say = ["{power-saver|balanced|performance}", "power {power-saver|balanced|performance}", "power mode {power-saver|balanced|performance}", "save battery", "save power", "make the battery last longer", "make the computer faster", "power mode", "performance mode", "change the power profile"]

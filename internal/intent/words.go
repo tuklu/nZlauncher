@@ -66,7 +66,7 @@ var vocabulary = func() map[string]bool {
 		"today", "yesterday", "recent", "recently", "latest", "newest", "week", "month",
 		"year", "hours", "minutes", "older", "newer", "bigger", "larger", "smaller",
 		"since", "before", "after",
-		"dnd", "nightlight", "awake", "awakeall", "nosleep", "awakeoff", "normal",
+		"dnd", "nightlight", "awake", "awakeall", "nosleep", "awakeoff", "allnormal",
 		"powermode", "performance", "balanced", "forever", "until", "till",
 	} {
 		v[w] = true
@@ -126,8 +126,8 @@ var phrases = []struct {
 	{[]string{"allow", "lock"}, "awakeoff"},
 	{[]string{"let", "it", "sleep"}, "awakeoff"},
 	{[]string{"stop", "keeping", "awake"}, "awakeoff"},
-	{[]string{"back", "to", "normal"}, "normal"},
-	{[]string{"normal", "mode"}, "normal"},
+	{[]string{"back", "to", "normal"}, "allnormal"},
+	{[]string{"normal", "mode"}, "allnormal"},
 	{[]string{"keep", "the", "screen", "on"}, "awake"},
 	{[]string{"keep", "screen", "on"}, "awake"},
 	{[]string{"keep", "the", "screen", "unlocked"}, "awake"},
@@ -299,4 +299,11 @@ func correct(tok string) string {
 		return fix
 	}
 	return tok
+}
+
+// Misspelt reports whether w was typed with a slip, not as another word for
+// the same thing.
+func Misspelt(w Word) bool {
+	typed := strings.ToLower(w.Raw)
+	return !vocabulary[typed] && correct(typed) == w.Canon
 }

@@ -1,13 +1,15 @@
 # Wi-Fi, Bluetooth, addresses.
 [[action]]
 id = "ask:wifi"
-open = "wifi"
-say = ["connect to wifi", "connect to a network", "change the wifi network", "join a wifi network", "available networks", "wifi is not working"]
+words = ["wifi", "net", "network"]
+list = "@wifi"
+say = ["wifi {on|off}", "connect to wifi", "connect to a network", "change the wifi network", "join a wifi network", "available networks", "wifi is not working"]
 
 [[action]]
 id = "ask:bluetooth"
-open = "bluetooth"
-say = ["connect my headphones", "connect bluetooth headphones", "pair a bluetooth device", "pair new headphones", "connect my earbuds", "connect a bluetooth mouse", "connect a bluetooth keyboard"]
+words = ["bluetooth", "bt"]
+list = "@bluetooth"
+say = ["bluetooth {on|off}", "connect my headphones", "connect bluetooth headphones", "pair a bluetooth device", "pair new headphones", "connect my earbuds", "connect a bluetooth mouse", "connect a bluetooth keyboard"]
 
 [[action]]
 id = "ip-address"

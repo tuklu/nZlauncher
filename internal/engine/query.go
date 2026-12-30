@@ -51,7 +51,10 @@ func QueryFor(raw, focusedClass string) ([]action.Action, error) {
 	q := strings.ToLower(strings.TrimSpace(raw))
 
 	// before sentences: "keys" also reads as .key files, "keys mute" as mute
-	binds := providers.KeysByWord(q)
+	var binds []action.Action
+	if keys, rest, ok := snap.typed(q, fromList("@keys")); ok {
+		binds = snap.rows(keys, rest)
+	}
 
 	var ranked []action.Action
 	switch {
@@ -85,9 +88,12 @@ func QueryFor(raw, focusedClass string) ([]action.Action, error) {
 		if len(asked) > 0 && !asked[0].Value {
 			exact = sure(askExact)
 		}
+		// "f pdfs" goes to the file list, which reads the rest itself; with the
+		// whole query here the "f" would become a name term
+		_, _, filePrefixed := snap.typed(q, fromList("@files"))
 		if len(exact) > 0 {
 			ranked = append(ranked, exact...)
-		} else if fq := intent.Files(strings.TrimSpace(raw), start); fq.Sure && providers.On("files") && !filePrefixed(q) {
+		} else if fq := intent.Files(strings.TrimSpace(raw), start); fq.Sure && providers.On("files") && !filePrefixed {
 			// an app called like the query still comes first: "docs" may be one
 			pool := append(actions, cache.windowList()...)
 			ranked = append(ranked, namePrefixed(rank(pool, stats, ctx, q), q)...)
@@ -97,12 +103,12 @@ func QueryFor(raw, focusedClass string) ([]action.Action, error) {
 			}
 			ranked = append(ranked, found...)
 			ranked = append(ranked, snap.fallback(raw)...)
-		} else if nl := nlIntent(actions, stats, ctx, q); len(nl) > 0 {
+		} else if nl := snap.nlIntent(ctx, q); len(nl) > 0 {
 			// a sentence that was understood is not a shell command too
 			ranked = append(append(ranked, nl...), withoutRun(snap.fallback(raw))...)
 		} else if acts := sure(askSure); len(acts) > 0 {
 			ranked = append(ranked, acts...)
-		} else if provided, ok := providers.ByPrefix(strings.TrimSpace(raw)); ok {
+		} else if provided, ok := snap.byPrefix(strings.TrimSpace(raw)); ok {
 			ranked = append(append(ranked, provided...), snap.fallback(raw)...)
 		} else {
 			pool := append(actions, cache.windowList()...)
@@ -112,7 +118,7 @@ func QueryFor(raw, focusedClass string) ([]action.Action, error) {
 				matched = snap.learned(q, snap.answerAsk(asked, askMaybe))
 			}
 			if len(matched) == 0 {
-				matched = suggestions(q)
+				matched = snap.suggestions(q)
 			}
 			// a slip in a file name; only a name looks like "wifi_confg"
 			named := slices.ContainsFunc(matched, func(a action.Action) bool { return a.Group == "file" })
@@ -341,14 +347,6 @@ func openOnce(ranked []action.Action) []action.Action {
 		out = append(out, a)
 	}
 	return out
-}
-
-// "f pdfs" goes to the file provider, which reads the rest itself; with the
-// whole query here the "f" would become a name term.
-func filePrefixed(q string) bool {
-	_, isF := providers.PrefixArg(q, "f")
-	_, isFile := providers.PrefixArg(q, "file")
-	return isF || isFile
 }
 
 // namePrefixed keeps the ranked actions whose name starts with q.

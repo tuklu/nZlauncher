@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -18,6 +19,7 @@ import (
 	"github.com/tuklu/nZlauncher/internal/action"
 	"github.com/tuklu/nZlauncher/internal/config"
 	"github.com/tuklu/nZlauncher/internal/intent"
+	"github.com/tuklu/nZlauncher/internal/providers"
 )
 
 //go:embed builtin/*.toml
@@ -49,7 +51,7 @@ func (b Block) Off() bool {
 	return b.Yours && b.Problem == nil && len(b.Actions) == 0
 }
 
-// List is every block by name.
+// List is every block, the user's own first, then by name.
 func List() []Block {
 	byName := map[string]*Block{}
 	entries, _ := builtin.ReadDir("builtin")
@@ -72,8 +74,29 @@ func List() []Block {
 	for _, b := range byName {
 		list = append(list, *b)
 	}
-	slices.SortFunc(list, func(x, y Block) int { return strings.Compare(x.Name, y.Name) })
+	// the user's first: their word or id wins over a built-in one
+	slices.SortFunc(list, func(x, y Block) int {
+		if x.Yours != y.Yours {
+			if x.Yours {
+				return -1
+			}
+			return 1
+		}
+		return strings.Compare(x.Name, y.Name)
+	})
 	return list
+}
+
+// Builtin is what the built-in blocks have, whatever the user replaced.
+func Builtin() []action.Action {
+	var all []action.Action
+	entries, _ := builtin.ReadDir("builtin")
+	for _, e := range entries {
+		text, _ := builtin.ReadFile("builtin/" + e.Name())
+		acts, _ := parse(text)
+		all = append(all, acts...)
+	}
+	return all
 }
 
 // Load is what every block offers. A broken one is left out and named in
@@ -119,12 +142,21 @@ func Switch(name string, on bool) error {
 	return os.WriteFile(path, nil, 0o644)
 }
 
+var grammarSlot = regexp.MustCompile(`\{(level|sentence|on|off|[^{}]*\|[^{}]*)\}`)
+
+// GrammarSlot is the slot in a phrase that the grammar fills instead of the
+// phrase matcher, "" when there is none.
+func GrammarSlot(say string) string {
+	return grammarSlot.FindString(say)
+}
+
 // Asks is the phrase matcher over actions.
 func Asks(acts []action.Action) *intent.Asks {
 	var asks []intent.Ask
 	for _, a := range acts {
-		if len(a.Say) > 0 {
-			asks = append(asks, intent.Ask{ID: a.ID, Say: a.Say})
+		say := slices.DeleteFunc(slices.Clone(a.Say), func(s string) bool { return GrammarSlot(s) != "" })
+		if len(say) > 0 {
+			asks = append(asks, intent.Ask{ID: a.ID, Say: say})
 		}
 	}
 	return intent.NewAsks(asks)
@@ -143,8 +175,12 @@ func parse(text []byte) ([]action.Action, error) {
 			return nil, fmt.Errorf("action %d has no id", i+1)
 		case a.Cmd != "" && a.Name == "":
 			return nil, fmt.Errorf("%s has a cmd but no name", a.ID)
-		case a.Cmd == "" && len(a.Say) == 0:
-			return nil, fmt.Errorf("%s has neither cmd nor say", a.ID)
+		case !providers.IsSource(a.List):
+			return nil, fmt.Errorf("%s lists %s, which nzlauncher does not have", a.ID, a.List)
+		case len(a.Words) > 0 && a.List == "" && a.Open == "":
+			return nil, fmt.Errorf("%s has words but no list or open", a.ID)
+		case a.Cmd == "" && len(a.Say) == 0 && len(a.Words) == 0:
+			return nil, fmt.Errorf("%s has no cmd, say or words", a.ID)
 		}
 	}
 	return block.Actions, nil
