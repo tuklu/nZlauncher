@@ -106,6 +106,7 @@ type face struct {
 	entry   *gtk.SearchEntry
 	refresh func()
 	focused string // class of the window the user came from
+	trail   learn.Trail
 }
 
 func (f *face) show(q, focused string) {
@@ -121,6 +122,7 @@ func (f *face) show(q, focused string) {
 
 func (f *face) toggle(q, focused string) {
 	if f.win.IsVisible() {
+		f.trail.GaveUp()
 		f.win.SetVisible(false)
 		return
 	}
@@ -223,7 +225,7 @@ func buildWindow(app *gtk.Application, mode string, resident bool, picked *strin
 	execute := func(idx int) {
 		if idx >= 0 && idx < len(actions) {
 			a := actions[idx]
-			learn.RecordFor(a.ID, entry.Text(), f.focused)
+			f.trail.Picked(a.ID, entry.Text(), f.focused)
 			if q, ok := a.Refill(); ok {
 				entry.SetText(q)
 				entry.SetPosition(-1)
@@ -312,7 +314,10 @@ func buildWindow(app *gtk.Application, mode string, resident bool, picked *strin
 		pv.show(actions[row.Index()].Preview)
 	})
 
-	entry.ConnectSearchChanged(refresh)
+	entry.ConnectSearchChanged(func() {
+		f.trail.Typed(entry.Text())
+		refresh()
+	})
 	entry.ConnectActivate(func() {
 		idx := 0
 		if sel := list.SelectedRow(); sel != nil {
@@ -330,6 +335,7 @@ func buildWindow(app *gtk.Application, mode string, resident bool, picked *strin
 	keys.ConnectKeyPressed(func(keyval, _ uint, _ gdk.ModifierType) bool {
 		switch keyval {
 		case gdk.KEY_Escape:
+			f.trail.GaveUp()
 			dismiss()
 			return true
 		case gdk.KEY_Down:

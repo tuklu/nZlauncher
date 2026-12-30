@@ -47,6 +47,7 @@ type state struct {
 	asks        *intent.Asks
 	phrases     []slotPhrase
 	added       map[string]bool
+	careful     map[string]bool
 
 	appsStamp string
 	apps      []action.Action
@@ -113,6 +114,7 @@ type snapshot struct {
 	linked    []action.Action // entries that show a list or open a query
 	phrases   []slotPhrase
 	added     map[string]bool          // ids from blocks someone else wrote
+	careful   map[string]bool          // ids of what cannot be taken back
 	builtin   []action.Action          // what the built-in blocks have, in use or not
 	slotted   map[string]action.Action // entries whose command waits for a value
 	fallbacks []action.Action          // offered below the web search
@@ -170,7 +172,7 @@ func (s *state) snapshot(now time.Time) (snapshot, error) {
 	}
 	actions = append(actions, s.apps...)
 	return snapshot{actions: actions, stats: s.stats, model: s.model, ssid: s.ssid, settings: s.settings,
-		asks: s.asks, linked: linked, phrases: s.phrases, builtin: builtinActions(), added: s.added, slotted: slotted, fallbacks: fallbacks}, nil
+		asks: s.asks, linked: linked, phrases: s.phrases, builtin: builtinActions(), added: s.added, careful: s.careful, slotted: slotted, fallbacks: fallbacks}, nil
 }
 
 // The catalog stamp is part of it: a legacy [settings] block lives there.
@@ -258,10 +260,13 @@ func (s *state) refreshBlocks() {
 		log.Print(err)
 	}
 	all := slices.Concat(s.catalog.Actions, loaded)
-	s.added = map[string]bool{}
-	for _, a := range loaded {
+	s.added, s.careful = map[string]bool{}, map[string]bool{}
+	for _, a := range all {
 		if a.Dir != "" {
 			s.added[a.ID] = true
+		}
+		if a.Careful {
+			s.careful[a.ID] = true
 		}
 	}
 	s.blocks, s.asks, s.phrases, s.blocksStamp = loaded, blocks.Asks(all), slotPhrases(all), stamp

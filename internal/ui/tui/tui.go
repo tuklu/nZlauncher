@@ -31,6 +31,7 @@ type tuiModel struct {
 	st      tuiStyles
 	picked  string // command to run once the window is gone
 	preview preview
+	trail   learn.Trail
 }
 
 func Run(initial string) error {
@@ -50,6 +51,7 @@ func Run(initial string) error {
 }
 
 func (m *tuiModel) refresh() {
+	m.trail.Typed(m.query)
 	acts, err := server.Query(m.query, os.Getenv("NZ_FOCUSED"))
 	if err != nil {
 		acts = nil
@@ -74,11 +76,12 @@ func (m *tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.KeyMsg:
 		switch msg.Type {
 		case tea.KeyCtrlC, tea.KeyEsc:
+			m.trail.GaveUp()
 			return m, tea.Quit
 		case tea.KeyEnter:
 			if m.cursor < len(m.actions) {
 				a := m.actions[m.cursor]
-				learn.Record(a.ID, m.query)
+				m.trail.Picked(a.ID, m.query, os.Getenv("NZ_FOCUSED"))
 				if q, ok := a.Refill(); ok {
 					m.query = q
 					m.refresh()

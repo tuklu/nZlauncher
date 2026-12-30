@@ -44,6 +44,9 @@ type Action struct {
 	// Fallback offers it below the web search for any sentence, which its
 	// name and command get as {query}.
 	Fallback bool `toml:"fallback"`
+	// Careful is for what cannot be taken back: a sentence has to say it for
+	// it to come first.
+	Careful bool `toml:"careful"`
 	// Desktop limits an entry to these desktops or compositors.
 	Desktop []string `toml:"desktop"`
 	// Home is the folder of the block's file, where its list runs.

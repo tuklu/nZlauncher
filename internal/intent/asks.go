@@ -217,6 +217,12 @@ func Subject(q string) []string {
 	return askWords(askTokens(q))
 }
 
+// Key is the same for sentences with the same words that matter, whatever is
+// around them.
+func Key(q string) string {
+	return strings.Join(Subject(q), " ")
+}
+
 func askTokens(q string) []string {
 	var out []string
 	for _, t := range strings.FieldsFunc(phraseToken(q), func(r rune) bool { return r == ' ' || r == '/' || r == '\t' }) {

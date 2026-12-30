@@ -147,6 +147,8 @@ func Kill(q string) []action.Action {
 			Icon:  "󰚌",
 			Group: "kill",
 			Cmd:   "kill " + pid,
+
+			Careful: true,
 		})
 		if len(acts) == 25 {
 			break

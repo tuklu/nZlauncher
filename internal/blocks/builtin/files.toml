@@ -17,6 +17,7 @@ say = ["convert a video", "convert an image", "compress a video", "make a video 
 
 [[action]]
 id = "trash-empty"
+careful = true
 name = "Empty the Trash"
 icon = "󰩹"
 group = "info"

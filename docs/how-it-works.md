@@ -162,6 +162,15 @@ then on.
 | `ssid` | current wifi network |
 | `focus` | class of the window that had focus before the launcher opened |
 
+A sentence is remembered by the words that matter in it: pick something for
+it once and it comes first the next time, also with a "please" around it. A
+wording you give up for another one is logged as a miss, and what you pick
+within a minute is taken as what it meant: second in the list after one
+time, first after two. Pick the web search twice for a sentence and it goes
+above the guess. What cannot be taken back (`careful = true` in a block:
+power off, empty the trash, killing a process) only comes first when the
+sentence says it: "restart the music" does not offer a reboot first.
+
 All learning is rebuilt from this file on every query. Edit it, trim
 it or delete it and the launcher follows. `frecency.json` next to it is
 an older format that's still read as a starting point if it exists.

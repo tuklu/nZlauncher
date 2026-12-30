@@ -22,6 +22,8 @@ type Event struct {
 	Battery bool   `json:"bat,omitempty"`
 	SSID    string `json:"ssid,omitempty"`
 	Focused string `json:"focus,omitempty"`
+	// Miss is a wording given up for another one, it has no ID
+	Miss bool `json:"miss,omitempty"`
 }
 
 func dataDir() string {
@@ -44,14 +46,17 @@ func Record(id, query string) error {
 // RecordFor is Record with the window the user came from given explicitly,
 // for a face that outlives one invocation.
 func RecordFor(id, query, focusedClass string) error {
-	e := Event{
+	return record(Event{
 		ID:      id,
-		TS:      time.Now().Unix(),
 		Query:   query,
 		Battery: sysinfo.OnBattery(),
 		SSID:    sysinfo.CurrentSSID(),
 		Focused: focusedClass,
-	}
+	})
+}
+
+func record(e Event) error {
+	e.TS = time.Now().Unix()
 	data, err := json.Marshal(e)
 	if err != nil {
 		return err
@@ -97,7 +102,7 @@ func EventsSince(offset int64) ([]Event, int64) {
 	var events []Event
 	for line := range bytes.SplitSeq(data[:end], []byte{'\n'}) {
 		var e Event
-		if json.Unmarshal(line, &e) == nil && e.ID != "" {
+		if json.Unmarshal(line, &e) == nil && (e.ID != "" || e.Miss) {
 			events = append(events, e)
 		}
 	}
@@ -115,6 +120,9 @@ func Stats(events []Event) map[string]Stat {
 		json.Unmarshal(data, &stats)
 	}
 	for _, e := range events {
+		if e.Miss {
+			continue
+		}
 		s := stats[e.ID]
 		s.Hits++
 		if e.TS > s.Last {

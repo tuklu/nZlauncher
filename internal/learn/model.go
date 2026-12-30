@@ -14,6 +14,8 @@ type Model struct {
 	ssid      map[string]map[string]int
 	focus     map[string]map[string]int
 	aliases   map[string]map[string]int // typed query → picked id → count
+	picks     tallies                   // sentence → what was picked for it
+	reworded  tallies                   // sentence given up → what was picked instead
 	last      *Event
 }
 
@@ -27,11 +29,27 @@ func BuildModel(events []Event) *Model {
 		ssid:      map[string]map[string]int{},
 		focus:     map[string]map[string]int{},
 		aliases:   map[string]map[string]int{},
+		picks:     tallies{},
+		reworded:  tallies{},
 	}
 
 	var prev *Event
+	var missed []Event
 	for i := range events {
 		e := &events[i]
+		if e.Miss {
+			missed = append(missed, *e)
+			continue
+		}
+		for _, miss := range missed {
+			if key := sentenceKey(miss.Query); key != "" && e.TS-miss.TS <= rewordWindow && !strings.HasPrefix(e.ID, "fallback:") {
+				m.reworded.add(key, e.ID, e.Query, e.TS)
+			}
+		}
+		missed = nil
+		if key := sentenceKey(e.Query); key != "" {
+			m.picks.add(key, e.ID, e.Query, e.TS)
+		}
 		m.total[e.ID]++
 
 		h := time.Unix(e.TS, 0).Hour()
@@ -68,9 +86,7 @@ func BuildModel(events []Event) *Model {
 		prev = e
 	}
 
-	if len(events) > 0 {
-		m.last = &events[len(events)-1]
-	}
+	m.last = prev
 	return m
 }
 

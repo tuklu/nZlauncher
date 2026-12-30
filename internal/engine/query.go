@@ -39,6 +39,28 @@ func QueryFor(raw, focusedClass string) ([]action.Action, error) {
 	if err != nil {
 		return nil, err
 	}
+	ranked := snap.route(raw, focusedClass, start)
+	if q := strings.ToLower(strings.TrimSpace(raw)); strings.Contains(q, " ") {
+		meant, known := snap.model.Meant(q)
+		if known {
+			ranked = withMeant(ranked, meant, func(q string) []action.Action {
+				again, err := cache.snapshot(start)
+				if err != nil {
+					return nil
+				}
+				return again.route(q, focusedClass, start)
+			})
+		}
+		if !known || !meant.Sure {
+			ranked = snap.saferFirst(q, ranked)
+		}
+	}
+	return ranked, nil
+}
+
+// route finds and ranks what a query leads to, before what was learned from
+// whole sentences.
+func (snap snapshot) route(raw, focusedClass string, start time.Time) []action.Action {
 	actions, stats := snap.actions, snap.stats
 	ctx := queryContext{
 		model:    snap.model,
@@ -133,7 +155,7 @@ func QueryFor(raw, focusedClass string) ([]action.Action, error) {
 		}
 	}
 
-	return ranked, nil
+	return ranked
 }
 
 func frecencySorted(actions []action.Action, stats map[string]learn.Stat, now int64) []action.Action {

@@ -11,14 +11,17 @@ say = ["put the computer to sleep", "go to sleep", "sleep now", "suspend the com
 
 [[action]]
 id = "restart"
+careful = true
 say = ["restart the computer", "restart now"]
 
 [[action]]
 id = "shutdown"
-say = ["shut down the computer", "shutdown the computer", "turn off the computer", "power off the computer", "switch the computer off"]
+careful = true
+say = ["shut down the computer", "shutdown the computer", "turn off the computer", "power off the computer", "power off", "switch the computer off"]
 
 [[action]]
 id = "logout"
+careful = true
 name = "Log Out"
 icon = "󰍃"
 group = "power"
@@ -27,6 +30,7 @@ say = ["log out", "logout", "sign out", "end my session", "log out of the sessio
 
 [[action]]
 id = "shutdown-in"
+careful = true
 name = "Shut Down in {minutes} Minutes"
 icon = "󰔟"
 group = "power"
@@ -35,6 +39,7 @@ say = ["shut down in {minutes}", "shutdown in {minutes}", "turn off the computer
 
 [[action]]
 id = "restart-in"
+careful = true
 name = "Restart in {minutes} Minutes"
 icon = "󰔟"
 group = "power"
