@@ -46,8 +46,10 @@ func QueryFor(raw, focusedClass string) ([]action.Action, error) {
 	ctx := snap.context(focusedClass, start)
 	ranked := snap.found(ctx, raw)
 	if mended, ok := snap.mended(q, ranked); ok {
-		q = mended
-		found := withoutFallback(snap.found(ctx, q))
+		found := withoutFallback(snap.found(ctx, mended))
+		if !strings.HasPrefix(mended, q) {
+			q = mended // a finished word is still only a guess
+		}
 		ranked = append(found, without(ranked, found)...)
 	}
 	if strings.Contains(q, " ") {
@@ -73,20 +75,44 @@ func (s snapshot) found(ctx queryContext, raw string) []action.Action {
 	return ranked
 }
 
-// mended is the query with its spaces put back, when that finds something
-// and the query as typed has nothing of that name.
+// mended is the query with its spaces put back or its last word finished,
+// when that finds something and the query as typed has nothing of that name.
 func (s snapshot) mended(q string, ranked []action.Action) (string, bool) {
 	terms := strings.Fields(q)
 	if len(ranked) == 0 || ranked[0].Group == "answer" || matchScore(ranked[0], terms) >= scoreWordPrefix*len(terms) && ranked[0].Group != "fallback" {
 		return "", false
 	}
-	mended, ok := s.asks.Mend(q, files.Named)
-	if !ok {
-		return "", false
+	if mended, ok := s.asks.Mend(q, files.Named); ok {
+		_, _, lists := s.typed(mended, func(a action.Action) bool { return a.Dir == "" })
+		if lists || s.understands(mended) >= askSure {
+			return mended, true
+		}
 	}
-	_, _, _, fills := s.fillSlot(mended, intent.Content(intent.Words(mended)))
-	_, _, lists := s.typed(mended, func(a action.Action) bool { return a.Dir == "" })
-	return mended, fills || lists || len(s.answerAsk(s.asks.Match(mended, files.Named), askSure)) > 0
+	least := askSure
+	if ranked[0].Group != "fallback" {
+		least = askExact // there is something else to show
+	}
+	best, most := "", 0.0
+	for _, finished := range s.asks.Finish(q, files.Named) {
+		if score := s.understands(finished); score > most {
+			best, most = finished, score
+		}
+	}
+	return best, most >= least
+}
+
+// understands is how well a sentence fits something here, 1 is in so many
+// words.
+func (s snapshot) understands(q string) float64 {
+	if _, _, _, fills := s.fillSlot(q, intent.Content(intent.Words(q))); fills {
+		return 1
+	}
+	for _, m := range s.own(s.asks.Match(q, files.Named)) {
+		if len(s.actionsFor(m)) > 0 {
+			return m.Score
+		}
+	}
+	return 0
 }
 
 func withoutFallback(acts []action.Action) []action.Action {

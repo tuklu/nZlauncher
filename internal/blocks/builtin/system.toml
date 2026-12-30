@@ -250,4 +250,4 @@ say = ["show my reminders", "what are my reminders", "list my alarms", "active t
 [[action]]
 id = "ask:remind"
 list = "@remind"
-say = ["remind {sentence}", "reminder {sentence}", "timer {sentence}", "alarm {sentence}", "remember {sentence}", "wake {sentence}", "alert {sentence}"]
+say = ["remind {sentence}", "reminder {sentence}", "timer {sentence}", "alarm {sentence}", "remember {sentence}", "wake {sentence}"]

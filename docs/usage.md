@@ -223,7 +223,8 @@ and Enter on one cancels it. Plans don't survive logging out.
 ### Missing and extra spaces
 
 `turnoff wifi`, `wi fi off` and `blue tooth` are read as meant. This only
-happens when nothing is called what you typed.
+happens when nothing is called what you typed. A word you have only started
+works too: `turn off wi`, `how much disk sp`.
 
 ### Files
 

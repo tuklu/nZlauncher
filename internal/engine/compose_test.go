@@ -166,7 +166,7 @@ func TestDoOnlyWhatIsClear(t *testing.T) {
 
 func TestSpacesPutBack(t *testing.T) {
 	withShed(t)
-	for q, want := range map[string]string{"lightup now": "Lamp On", "light dow n now": "Lamp Off"} {
+	for q, want := range map[string]string{"lightup now": "Lamp On", "light dow n now": "Lamp Off", "how is the sk": "clear", "blow up the sh": "Search web: blow up the sh"} {
 		if got := names(t, q); got[0] != want {
 			t.Errorf("%q: got %v, want %q", q, got, want)
 		}
