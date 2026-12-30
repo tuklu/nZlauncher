@@ -42,7 +42,7 @@ the prefix and ranking routes.
 A [block's](blocks.md) phrase is matched by the words it shares with the
 query, each weighed by how rare it is among all phrases, twice the shared
 weight over the weight of both. From 0.9 it goes ahead of the grammar, from
-0.75 after it. From 0.5 it only shows when nothing else matched, still
+0.75 after it. From 0.6 it only shows when nothing else matched, still
 above the web search.
 
 ## File index

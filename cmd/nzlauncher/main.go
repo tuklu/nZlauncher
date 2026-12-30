@@ -76,6 +76,8 @@ func main() {
 		err = runWorkspace(args)
 	case "setup":
 		err = noArgs("setup", args, runSetup)
+	case "blocks":
+		err = runBlocks(args)
 	case "wifi":
 		err = runWifi(args)
 	case "tweak":

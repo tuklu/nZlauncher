@@ -1,0 +1,28 @@
+# Hand a question to an AI assistant that is installed. It only shows below the
+# web search, and nothing is sent until it is picked.
+[[action]]
+id = "ask-ai"
+name = "Ask Claude: {query}"
+icon = "󰚩"
+cmd = "claude -- {query}"
+requires = ["claude"]
+terminal = true
+fallback = true
+
+[[action]]
+id = "ask-ai"
+name = "Ask Codex: {query}"
+icon = "󰚩"
+cmd = "codex -- {query}"
+requires = ["codex"]
+terminal = true
+fallback = true
+
+[[action]]
+id = "ask-ai"
+name = "Ask Gemini: {query}"
+icon = "󰚩"
+cmd = "gemini -i {query}"
+requires = ["gemini"]
+terminal = true
+fallback = true

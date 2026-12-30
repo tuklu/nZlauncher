@@ -5,7 +5,7 @@ with the things it can do and the ways people say them. The engine only
 works out which one you meant.
 
 nZlauncher ships with blocks for power, appearance, screen, sound, network,
-system, files and the desktop. Yours go in `~/.config/nzlauncher/blocks/`
+system, files, the desktop and AI. Yours go in `~/.config/nzlauncher/blocks/`
 and are read on the next keystroke, no restart.
 
 ```toml
@@ -48,6 +48,24 @@ say = ["install {rest}"]            # whatever is left of the sentence
 cmd = "yay {rest}"                  # quoted for you, don't add quotes
 ```
 
+## When nothing fits
+
+`fallback = true` puts an entry below the web search for every sentence, with
+what was typed as `{query}`:
+
+```toml
+[[action]]
+id = "ask-notes"
+name = "Search my notes: {query}"
+cmd = "rg -i {query} ~/notes"
+terminal = true
+fallback = true
+```
+
+The built-in `ai` block does this for Claude, Codex or Gemini, whichever is
+installed. Nothing is sent until you pick it. `nzlauncher blocks off ai`
+drops it.
+
 ## The same thing on another machine
 
 Give several entries one `id`. The first one that fits the machine is used:
@@ -74,20 +92,23 @@ block's phrases then lead to yours.
 
 ## Changing or removing a built-in block
 
-A file with the same name replaces it. An empty one turns it off:
+A file with the same name replaces it. An empty one turns it off, which is
+what this does:
 
 ```sh
-touch ~/.config/nzlauncher/blocks/power.toml
+nzlauncher blocks            # every block and whose it is
+nzlauncher blocks off power
+nzlauncher blocks on power
 ```
 
 The built-in ones are in
 [internal/blocks/builtin](../internal/blocks/builtin), copy one to start from.
 
-`nzlauncher setup` lists blocks that were left out and why. To see what a
-sentence leads to:
+A block with a mistake in it is left out, and `nzlauncher blocks` says what is
+wrong. To see how close a sentence comes to each entry:
 
 ```sh
-nzlauncher query my screen is too bright
+nzlauncher blocks try my screen is too bright
 ```
 
 A block runs commands as you, so read one before you take it from someone

@@ -15,6 +15,7 @@ _nzlauncher_commands() {
     'setup:show what was found on this machine'
     'wifi:connect, join, disconnect or list networks'
     'tweak:power profile, do not disturb, nightlight, keep awake'
+    'blocks:list what it can be asked for, turn parts on or off'
     'catalog:encrypt or decrypt the catalog, edit it'
     'focus:focus a window by class or title'
     'ws:go to a workspace, or move the window there'
@@ -72,6 +73,11 @@ _nzlauncher() {
              _values 'how long' 'on[until turned off]' 'off[let go]' \
                '1800[30 minutes]' '3600[1 hour]' '7200[2 hours]' && ret=0 ;;
       esac ;;
+    blocks)
+      (( CURRENT == 2 )) && _values 'blocks action' \
+        'on[turn a built-in block on]' \
+        'off[turn a built-in block off]' \
+        'try[what a sentence comes closest to]' && ret=0 ;;
     catalog)
       (( CURRENT == 2 )) && _values 'catalog action' \
         'status[plain or encrypted, and the key source]' \

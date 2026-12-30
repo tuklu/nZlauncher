@@ -235,7 +235,7 @@ terminal = true
 
 [[action]]
 id = "set-reminder"
-say = ["set a reminder", "set an alarm", "wake me up", "wake up call", "alert me", "set a timer"]
+say = ["set a reminder", "set an alarm", "wake me up", "wake me", "alert me", "set a timer"]
 
 [[action]]
 id = "show-reminders"

@@ -57,7 +57,7 @@ cmd = "niri msg action close-window"
 
 [[action]]
 id = "window-fullscreen"
-name = "Make Window Fullscreen"
+name = "Toggle Fullscreen"
 icon = "󰊓"
 group = "window"
 desktop = ["hyprland"]
@@ -66,7 +66,7 @@ say = ["make this window fullscreen", "fullscreen window", "fullscreen this app"
 
 [[action]]
 id = "window-fullscreen"
-name = "Make Window Fullscreen"
+name = "Toggle Fullscreen"
 icon = "󰊓"
 group = "window"
 desktop = ["sway"]
@@ -74,7 +74,7 @@ cmd = "swaymsg fullscreen toggle"
 
 [[action]]
 id = "window-fullscreen"
-name = "Make Window Fullscreen"
+name = "Toggle Fullscreen"
 icon = "󰊓"
 group = "window"
 desktop = ["niri"]

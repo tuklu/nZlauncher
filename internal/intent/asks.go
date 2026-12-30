@@ -21,6 +21,7 @@ type Asked struct {
 	Score   float64 // 1 is every word that matters, and none besides
 	Rest    string
 	Minutes int
+	Value   bool // the sentence has a number or time the ask does not take
 }
 
 const (
@@ -29,6 +30,8 @@ const (
 	// restScore is what a phrase with leftover words is worth: they are the
 	// argument, not a miss, but a phrase that says it all is better
 	restScore = 0.75
+	// guessedScore is what a match needs when only corrected words carry it
+	guessedScore = 0.75
 )
 
 type phrase struct {
@@ -103,14 +106,21 @@ func (a *Asks) Match(q string) []Asked {
 	tokens := askTokens(q)
 	minutes, tokens := takeMinutes(tokens)
 	typed := slices.Clone(tokens)
+	guessed := map[string]bool{} // words that are only a corrected spelling
 	for i, t := range tokens {
 		if !a.known[t] {
 			if fixed, ok := a.spell.Correct(t); ok {
 				tokens[i] = fixed
+				for _, w := range askWords([]string{fixed}) {
+					guessed[w] = true
+				}
 			}
 		}
 	}
-	words := askWords(tokens)
+	// "night" is a time, unless a phrase is about it
+	isValue := func(t string) bool { return isValue(t) && !a.known[t] }
+	value := slices.ContainsFunc(tokens, isValue)
+	words := askWords(slices.DeleteFunc(slices.Clone(tokens), isValue))
 	total := 0.0
 	for i, w := range words {
 		if !slices.Contains(words[:i], w) {
@@ -127,17 +137,22 @@ func (a *Asks) Match(q string) []Asked {
 		if slices.Contains(words, "not") && !slices.Contains(p.words, "not") {
 			continue
 		}
-		shared, subject := 0.0, false
+		shared, subject, certain := 0.0, false, false
 		for _, w := range p.words {
 			if slices.Contains(words, w) {
 				shared += a.weights[w]
 				subject = subject || !weakAskWords[w]
+				certain = certain || !weakAskWords[w] && !guessed[w]
 			}
 		}
 		if !p.rest && !subject && shared < max(total, p.weight) {
 			continue
 		}
-		got := Asked{ID: p.id, Minutes: minutes, Score: 2 * shared / (total + p.weight)}
+		got := Asked{ID: p.id, Value: value, Minutes: minutes, Score: 2 * shared / (total + p.weight)}
+		// "albert" may be "alert" misspelt, but not on its own word
+		if !certain && len(guessed) > 0 && got.Score < guessedScore {
+			continue
+		}
 		if p.rest {
 			if shared < p.weight {
 				continue
@@ -219,10 +234,30 @@ func askWords(tokens []string) []string {
 		if same, ok := sameWord[t]; ok {
 			t = same
 		}
-		out = append(out, stem(t))
+		out = append(out, askStem(t))
 	}
 	return out
 }
+
+// askStem keeps "speaker" and "speaking" apart, which stem does not.
+func askStem(w string) string {
+	for _, suffix := range []string{"ing", "ed", "es", "s"} {
+		if s, ok := strings.CutSuffix(w, suffix); ok && len(s) > 2 {
+			return strings.TrimSuffix(s, "e")
+		}
+	}
+	return strings.TrimSuffix(w, "e")
+}
+
+// isValue is a number or a time in a sentence: how much or when, not what.
+func isValue(t string) bool {
+	return t[0] >= '0' && t[0] <= '9' || valueWords[t]
+}
+
+var valueWords = wordSet(
+	"one two three four five six seven eight nine ten eleven twelve fifteen twenty thirty forty fifty sixty seventy eighty ninety hundred",
+	"percent % pm o'clock half quarter morning evening night tonight tomorrow",
+	"monday tuesday wednesday thursday friday saturday sunday weekday weekend")
 
 func wordSet(lists ...string) map[string]bool {
 	set := map[string]bool{}
@@ -256,8 +291,8 @@ var weakAskWords = func() map[string]bool {
 		"change make turn start stop cancel delete open close install check find search add copy move keep put pick save go take test use change",
 		"too all everything anything something normal current whole entire full big small bigger smaller best good fast slow wrong",
 		"version status type level list information info code working work available earlier once first",
-		"cannot computer app size name number number file order wait hurt eyes hear leaving people about eat play start") {
-		set[stem(w)] = true
+		"cannot computer app size name number number file order wait hurt eyes hear leaving people about eat play start charge charging") {
+		set[askStem(w)] = true
 	}
 	return set
 }()
@@ -277,7 +312,7 @@ var sameWord = map[string]string{
 	"binding": "shortcut", "bindings": "shortcut", "binds": "shortcut",
 	"enable": "on", "disable": "off", "deactivate": "off", "activate": "on",
 	"remove": "delete", "erase": "delete", "clear": "delete", "wipe": "delete",
-	"audio": "sound", "music": "song", "track": "song", "pointer": "cursor", "mouse": "cursor",
+	"audio": "sound", "music": "song", "pointer": "cursor", "mouse": "cursor",
 	"online": "internet", "font": "text", "wi-fi": "wifi", "wireless": "wifi", "wlan": "wifi",
 	"reboot": "restart", "background": "wallpaper", "drive": "disk", "storage": "disk", "ram": "memory",
 	"photos": "image", "pictures": "image", "images": "image", "upgrade": "update", "upgrades": "update",

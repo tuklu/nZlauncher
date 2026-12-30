@@ -49,6 +49,7 @@ Engine:
   query [text]         print results as id, command, display, tab separated
   serve                run the daemon (nzlauncher.service does this)
   setup                show what was found on this machine and what drives it
+  blocks [action]      list what it can be asked for, turn parts on or off
 
 System:
   wifi <action>        connect, join or disconnect a network; list those in range
@@ -117,6 +118,21 @@ nzlauncher.service runs this.
 
 Show what nzlauncher found on this machine, and what drives each
 capability, overrides from config.toml included.
+`,
+	"blocks": `usage: nzlauncher blocks
+       nzlauncher blocks on|off <block>
+       nzlauncher blocks try <sentence>
+
+A block is a file of things the launcher can be asked for. Yours go in
+~/.config/nzlauncher/blocks/.
+
+  (none)   every block, how many entries it has and whose it is
+  off      turn a built-in block off, with an empty file of its name
+  on       turn it on again
+  try      the entries a sentence comes closest to, 1.00 is every word; from
+           0.75 one goes first, from 0.60 it shows when nothing else fits
+
+example: nzlauncher blocks try make my screen warmer
 `,
 	"wifi": `usage: nzlauncher wifi connect <ssid>
        nzlauncher wifi join <ssid>

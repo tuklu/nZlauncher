@@ -16,7 +16,7 @@ import (
 const (
 	askExact = 0.9 // says it in so many words: ahead of the grammar
 	askSure  = 0.75
-	askMaybe = 0.5 // worth showing when nothing else matched
+	askMaybe = 0.6 // worth showing when nothing else matched
 	maybes   = 3
 )
 

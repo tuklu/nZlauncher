@@ -121,6 +121,12 @@ The daemon holds these.
 .B tweak normal
 Let go of every keep awake hold and switch to the balanced power profile.
 .TP
+.BR blocks " [" "on|off \fIblock\fP" " | " "try \fIsentence\fP" ]
+List the blocks, the files of things the launcher can be asked for, turn a
+built-in one on or off, or see which entries a sentence comes closest to.
+Yours go in
+.IR ~/.config/nzlauncher/blocks/ .
+.TP
 .BR "catalog status" | encrypt | decrypt | edit
 Keep the catalog in plain text, the default, or encrypted so that only
 nzlauncher opens it.

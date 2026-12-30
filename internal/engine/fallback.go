@@ -12,7 +12,8 @@ import (
 )
 
 // An unmatched query is never a dead end: it becomes an intent.
-func fallbacks(raw string, s config.Settings) []action.Action {
+func (snap snapshot) fallback(raw string) []action.Action {
+	s := snap.settings
 	q := strings.TrimSpace(raw)
 	if q == "" {
 		return nil
@@ -45,6 +46,21 @@ func fallbacks(raw string, s config.Settings) []action.Action {
 
 	if s.Fallback("search") {
 		fb = append(fb, searchAction(q, s))
+	}
+	if strings.Contains(q, " ") {
+		for _, a := range snap.fallbacks {
+			a.Name = strings.ReplaceAll(a.Name, "{query}", q)
+			a.Cmd = strings.ReplaceAll(a.Cmd, "{query}", shell.Quote(q))
+			if a.Terminal {
+				a.Cmd = inTerminal(a.Cmd)
+			}
+			if a.Group == "" {
+				a.Group = "fallback"
+			}
+			if a.Cmd != "" {
+				fb = append(fb, a)
+			}
+		}
 	}
 	return fb
 }

@@ -34,6 +34,9 @@ type Action struct {
 	Open string `toml:"open"`
 	// Terminal runs the command in a terminal that stays open after it.
 	Terminal bool `toml:"terminal"`
+	// Fallback offers it below the web search for any sentence, which its
+	// name and command get as {query}.
+	Fallback bool `toml:"fallback"`
 	// Desktop limits an entry to these desktops or compositors.
 	Desktop []string `toml:"desktop"`
 }

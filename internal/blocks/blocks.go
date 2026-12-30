@@ -11,11 +11,13 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/BurntSushi/toml"
 
 	"github.com/tuklu/nZlauncher/internal/action"
 	"github.com/tuklu/nZlauncher/internal/config"
+	"github.com/tuklu/nZlauncher/internal/intent"
 )
 
 //go:embed builtin/*.toml
@@ -32,40 +34,100 @@ func Files() []string {
 	return files
 }
 
-// Load reads every block. A broken one is left out and named in the error;
-// the others still work.
-func Load() ([]action.Action, error) {
-	text := map[string][]byte{}
+// Block is one block file as it applies: the user's when there is one of
+// that name, the built-in otherwise.
+type Block struct {
+	Name    string
+	Builtin bool // there is a built-in of this name
+	Yours   bool // the user's file is the one in use
+	Actions []action.Action
+	Problem error
+}
+
+// Off is a built-in replaced by an empty file.
+func (b Block) Off() bool {
+	return b.Yours && b.Problem == nil && len(b.Actions) == 0
+}
+
+// List is every block by name.
+func List() []Block {
+	byName := map[string]*Block{}
 	entries, _ := builtin.ReadDir("builtin")
 	for _, e := range entries {
-		text[e.Name()], _ = builtin.ReadFile("builtin/" + e.Name())
+		text, _ := builtin.ReadFile("builtin/" + e.Name())
+		b := &Block{Name: strings.TrimSuffix(e.Name(), ".toml"), Builtin: true}
+		b.Actions, b.Problem = parse(text)
+		byName[b.Name] = b
 	}
-	var problems []error
 	for _, path := range Files() {
-		data, err := os.ReadFile(path)
-		if err != nil {
-			problems = append(problems, err)
-			continue
+		name := strings.TrimSuffix(filepath.Base(path), ".toml")
+		b := &Block{Name: name, Builtin: byName[name] != nil, Yours: true}
+		text, err := os.ReadFile(path)
+		if b.Problem = err; err == nil {
+			b.Actions, b.Problem = parse(text)
 		}
-		text[filepath.Base(path)] = data
+		byName[name] = b
 	}
-
-	names := make([]string, 0, len(text))
-	for name := range text {
-		names = append(names, name)
+	list := make([]Block, 0, len(byName))
+	for _, b := range byName {
+		list = append(list, *b)
 	}
-	slices.Sort(names)
+	slices.SortFunc(list, func(x, y Block) int { return strings.Compare(x.Name, y.Name) })
+	return list
+}
 
+// Load is what every block offers. A broken one is left out and named in
+// the error; the others still work.
+func Load() ([]action.Action, error) {
 	var all []action.Action
-	for _, name := range names {
-		acts, err := parse(text[name])
-		if err != nil {
-			problems = append(problems, fmt.Errorf("block %s: %w", name, err))
+	var problems []error
+	for _, b := range List() {
+		if b.Problem != nil {
+			problems = append(problems, fmt.Errorf("block %s: %w", b.Name, b.Problem))
 			continue
 		}
-		all = append(all, acts...)
+		all = append(all, b.Actions...)
 	}
 	return all, errors.Join(problems...)
+}
+
+// Switch turns a built-in block off, with an empty file of its name, or on
+// again. A file with anything in it is the user's own and is left alone.
+func Switch(name string, on bool) error {
+	i := slices.IndexFunc(List(), func(b Block) bool { return b.Name == name })
+	if i < 0 {
+		return fmt.Errorf("no block %q", name)
+	}
+	b := List()[i]
+	path := filepath.Join(Dir(), name+".toml")
+	switch {
+	case !b.Builtin:
+		return fmt.Errorf("%s is your own block: move %s away to turn it off", name, path)
+	case b.Off() == !on:
+		return nil
+	case b.Yours && !b.Off():
+		return fmt.Errorf("%s is replaced by your own %s, which is left alone", name, path)
+	case on:
+		if info, err := os.Lstat(path); err != nil || info.Size() > 0 {
+			return fmt.Errorf("%s is not empty, remove it yourself", path)
+		}
+		return os.Remove(path)
+	}
+	if err := os.MkdirAll(Dir(), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(path, nil, 0o644)
+}
+
+// Asks is the phrase matcher over actions.
+func Asks(acts []action.Action) *intent.Asks {
+	var asks []intent.Ask
+	for _, a := range acts {
+		if len(a.Say) > 0 {
+			asks = append(asks, intent.Ask{ID: a.ID, Say: a.Say})
+		}
+	}
+	return intent.NewAsks(asks)
 }
 
 func parse(text []byte) ([]action.Action, error) {

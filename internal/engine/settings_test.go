@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/tuklu/nZlauncher/internal/action"
 	"github.com/tuklu/nZlauncher/internal/config"
 )
 
@@ -67,8 +68,8 @@ emoji = false
 		t.Fatalf("calc fallback still on: %v", got)
 	}
 	acts, _ := Query("hello there")
-	if s := acts[len(acts)-1]; !strings.Contains(s.Cmd, "duckduckgo.com/?q=hello+there") {
-		t.Fatalf("search url not applied: %s", s.Cmd)
+	if !slices.ContainsFunc(acts, func(a action.Action) bool { return strings.Contains(a.Cmd, "duckduckgo.com/?q=hello+there") }) {
+		t.Fatalf("search url not applied: %v", acts)
 	}
 	if got := ids(t, "emoji fire"); slices.ContainsFunc(got, func(id string) bool { return strings.HasPrefix(id, "emoji") }) {
 		t.Fatalf("disabled emoji provider answered: %v", got)

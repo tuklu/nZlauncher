@@ -97,14 +97,15 @@ var cache state
 // snapshot is one query's view: actions is a private copy, since ranking
 // sorts and appends in place.
 type snapshot struct {
-	actions  []action.Action
-	stats    map[string]learn.Stat
-	model    *learn.Model
-	ssid     string
-	settings config.Settings
-	asks     *intent.Asks
-	opens    map[string]string        // ask id to the query that answers it
-	slotted  map[string]action.Action // entries whose command waits for a value
+	actions   []action.Action
+	stats     map[string]learn.Stat
+	model     *learn.Model
+	ssid      string
+	settings  config.Settings
+	asks      *intent.Asks
+	opens     map[string]string        // ask id to the query that answers it
+	slotted   map[string]action.Action // entries whose command waits for a value
+	fallbacks []action.Action          // offered below the web search
 }
 
 func (s *state) snapshot(now time.Time) (snapshot, error) {
@@ -126,12 +127,17 @@ func (s *state) snapshot(now time.Time) (snapshot, error) {
 
 	actions := make([]action.Action, 0, len(s.catalog.Actions)+len(s.blocks)+len(s.apps))
 	opens, slotted := map[string]string{}, map[string]action.Action{}
+	var fallbacks []action.Action
 	// checked per query, so a tool installed later shows up within a minute
 	add := func(a action.Action) {
 		switch {
 		case a.Open != "":
 			opens[a.ID] = a.Open
 		case a.Cmd == "" || !installed(a):
+		case a.Fallback:
+			if !slices.ContainsFunc(fallbacks, func(b action.Action) bool { return a.ID == b.ID }) {
+				fallbacks = append(fallbacks, a)
+			}
 		case strings.Contains(a.Cmd, "{minutes}") || strings.Contains(a.Cmd, "{rest}"):
 			if _, ok := slotted[a.ID]; !ok {
 				slotted[a.ID] = a
@@ -157,7 +163,7 @@ func (s *state) snapshot(now time.Time) (snapshot, error) {
 	}
 	actions = append(actions, s.apps...)
 	return snapshot{actions: actions, stats: s.stats, model: s.model, ssid: s.ssid, settings: s.settings,
-		asks: s.asks, opens: opens, slotted: slotted}, nil
+		asks: s.asks, opens: opens, slotted: slotted, fallbacks: fallbacks}, nil
 }
 
 // The catalog stamp is part of it: a legacy [settings] block lives there.
@@ -239,13 +245,7 @@ func (s *state) refreshBlocks() {
 	if err != nil {
 		log.Print(err)
 	}
-	var asks []intent.Ask
-	for _, a := range slices.Concat(loaded, s.catalog.Actions) {
-		if len(a.Say) > 0 {
-			asks = append(asks, intent.Ask{ID: a.ID, Say: a.Say})
-		}
-	}
-	s.blocks, s.asks, s.blocksStamp = loaded, intent.NewAsks(asks), stamp
+	s.blocks, s.asks, s.blocksStamp = loaded, blocks.Asks(slices.Concat(loaded, s.catalog.Actions)), stamp
 }
 
 // Apps depend on the .desktop directories and on the icon library they are

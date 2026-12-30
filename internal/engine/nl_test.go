@@ -95,6 +95,15 @@ func TestProfileWords(t *testing.T) {
 	}
 }
 
+func TestValueGoesToTheGrammar(t *testing.T) {
+	if !portable.CanRemind() {
+		t.Skip("nothing here can set a reminder")
+	}
+	if got := ids(t, "set timer for 10"); got[0] != "remind" {
+		t.Errorf("got %v", got[:1])
+	}
+}
+
 func TestEdgeHuntSentences(t *testing.T) {
 	if !portable.CanRemind() {
 		t.Skip("no way to set reminders here")

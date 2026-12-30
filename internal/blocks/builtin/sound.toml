@@ -2,7 +2,7 @@
 [[action]]
 id = "ask:volume"
 open = "volume"
-say = ["too loud", "too quiet", "cannot hear anything", "no sound", "not hear anything", "sound is not working", "change the volume", "turn the sound down", "turn the sound up", "sound level", "turn up the volume", "turn down the volume", "speaker volume", "music volume", "make it louder", "make it quieter", "be quiet"]
+say = ["too loud", "too quiet", "cannot hear anything", "no sound", "not hear anything", "sound is not working", "change the volume", "turn the sound down", "turn the sound up", "sound level", "turn up the volume", "turn down the volume", "speaker volume", "music volume", "make it louder", "make it quieter", "mute the speakers", "mute the sound", "turn off the sound", "shut off the sound", "be quiet"]
 
 [[action]]
 id = "ask:audio"
@@ -27,7 +27,7 @@ name = "Next Track"
 icon = "󰒭"
 group = "media"
 cmd = "playerctl next"
-say = ["next song", "play the next song", "skip this song", "skip the track"]
+say = ["next song", "play the next song", "skip this song", "next track", "skip this track"]
 
 [[action]]
 id = "media-previous"
@@ -35,4 +35,4 @@ name = "Previous Track"
 icon = "󰒮"
 group = "media"
 cmd = "playerctl previous"
-say = ["previous song", "play the previous song", "last song", "go back a song"]
+say = ["previous song", "play the previous song", "last song", "previous track", "play the previous track"]

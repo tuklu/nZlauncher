@@ -37,7 +37,7 @@ name = "Bigger Text"
 icon = "󰛖"
 group = "toggle"
 cmd = "gsettings set org.gnome.desktop.interface text-scaling-factor \"$(gsettings get org.gnome.desktop.interface text-scaling-factor | LC_ALL=C awk '{ print $1 + 0.1 }')\""
-say = ["make the text bigger", "bigger text", "bigger font", "text is too small", "font size", "change the font size", "scale the text", "i cannot read the text"]
+say = ["make the text bigger", "bigger text", "bigger font", "text is too small", "font size", "change the font size", "scale the text", "text is hard to read"]
 
 [[action]]
 id = "text-smaller"

@@ -8,18 +8,7 @@ import (
 	"testing"
 
 	"github.com/tuklu/nZlauncher/internal/action"
-	"github.com/tuklu/nZlauncher/internal/intent"
 )
-
-func asksOf(acts []action.Action) *intent.Asks {
-	var asks []intent.Ask
-	for _, a := range acts {
-		if len(a.Say) > 0 {
-			asks = append(asks, intent.Ask{ID: a.ID, Say: a.Say})
-		}
-	}
-	return intent.NewAsks(asks)
-}
 
 func TestWhatPeopleType(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
@@ -27,7 +16,7 @@ func TestWhatPeopleType(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	asks := asksOf(acts)
+	asks := Asks(acts)
 	data, err := os.ReadFile("testdata/asks.tsv")
 	if err != nil {
 		t.Fatal(err)
@@ -38,7 +27,7 @@ func TestWhatPeopleType(t *testing.T) {
 			continue
 		}
 		got := asks.Match(q)
-		if len(got) == 0 || got[0].Score < 0.5 || !slices.Contains(strings.Split(want, "|"), got[0].ID) {
+		if len(got) == 0 || got[0].Score < 0.6 || !slices.Contains(strings.Split(want, "|"), got[0].ID) {
 			t.Errorf("%q: want %s, got %v", q, want, got[:min(2, len(got))])
 		}
 	}
@@ -47,7 +36,7 @@ func TestWhatPeopleType(t *testing.T) {
 func TestForbiddenIsNotAsked(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	acts, _ := Load()
-	asks := asksOf(acts)
+	asks := Asks(acts)
 	for _, q := range []string{"don't shut down the computer", "do not restart the computer", "never empty the trash"} {
 		for _, m := range asks.Match(q) {
 			if m.ID == "shutdown" || m.ID == "restart" || m.ID == "trash-empty" {
@@ -74,7 +63,7 @@ func TestUserBlocks(t *testing.T) {
 	write("broken.toml", "[[action]]\nname = \"no id\"\n")
 
 	acts, err := Load()
-	if err == nil || !strings.Contains(err.Error(), "broken.toml") {
+	if err == nil || !strings.Contains(err.Error(), "block broken") {
 		t.Errorf("the broken block is not named: %v", err)
 	}
 	has := func(id string) bool {
@@ -82,5 +71,29 @@ func TestUserBlocks(t *testing.T) {
 	}
 	if !has("coffee") || has("shutdown-in") || !has("dark-mode") {
 		t.Errorf("coffee %v, shutdown-in %v, dark-mode %v", has("coffee"), has("shutdown-in"), has("dark-mode"))
+	}
+}
+
+func TestSwitch(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	offers := func(id string) bool {
+		acts, _ := Load()
+		return slices.ContainsFunc(acts, func(a action.Action) bool { return a.ID == id })
+	}
+	if err := Switch("power", false); err != nil || offers("shutdown-in") {
+		t.Fatalf("off: %v", err)
+	}
+	if err := Switch("power", true); err != nil || !offers("shutdown-in") {
+		t.Fatalf("on: %v", err)
+	}
+	mine := filepath.Join(Dir(), "power.toml")
+	if err := os.WriteFile(mine, []byte("[[action]]\nid = \"lock\"\nsay = [\"bye\"]\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if Switch("power", false) == nil || Switch("power", true) != nil {
+		t.Error("turning off a block the user wrote should be refused, on is nothing to do")
+	}
+	if data, _ := os.ReadFile(mine); len(data) == 0 {
+		t.Error("the user's block was overwritten")
 	}
 }

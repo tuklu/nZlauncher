@@ -61,7 +61,7 @@ func QueryFor(raw, focusedClass string) ([]action.Action, error) {
 	case groupNames[q]:
 		ranked = byGroup(actions, q, stats, now)
 	case len(binds) > 0:
-		ranked = append(binds, fallbacks(raw, ctx.settings)...)
+		ranked = append(binds, snap.fallback(raw)...)
 	default:
 		ranked = answers(raw, start)
 		// one word is a name being typed, not a sentence
@@ -76,11 +76,16 @@ func QueryFor(raw, focusedClass string) ([]action.Action, error) {
 			}
 			pool := append(actions, cache.windowList()...)
 			acts = append(acts, without(rank(pool, stats, ctx, q), acts)...)
-			acts = append(snap.learned(q, acts), withoutRun(fallbacks(raw, ctx.settings))...)
+			acts = append(snap.learned(q, acts), withoutRun(snap.fallback(raw))...)
 			return acts
 		}
-		if acts := sure(askExact); len(acts) > 0 {
-			ranked = append(ranked, acts...)
+		// with a value the grammar goes first, it can use it: "set timer for 10"
+		var exact []action.Action
+		if len(asked) > 0 && !asked[0].Value {
+			exact = sure(askExact)
+		}
+		if len(exact) > 0 {
+			ranked = append(ranked, exact...)
 		} else if fq := intent.Files(strings.TrimSpace(raw), start); fq.Sure && providers.On("files") && !filePrefixed(q) {
 			// an app called like the query still comes first: "docs" may be one
 			pool := append(actions, cache.windowList()...)
@@ -90,14 +95,14 @@ func QueryFor(raw, focusedClass string) ([]action.Action, error) {
 				found = []action.Action{providers.NoFiles(fq.Filter)}
 			}
 			ranked = append(ranked, found...)
-			ranked = append(ranked, fallbacks(raw, ctx.settings)...)
+			ranked = append(ranked, snap.fallback(raw)...)
 		} else if nl := nlIntent(actions, stats, ctx, q); len(nl) > 0 {
 			// a sentence that was understood is not a shell command too
-			ranked = append(append(ranked, nl...), withoutRun(fallbacks(raw, ctx.settings))...)
+			ranked = append(append(ranked, nl...), withoutRun(snap.fallback(raw))...)
 		} else if acts := sure(askSure); len(acts) > 0 {
 			ranked = append(ranked, acts...)
 		} else if provided, ok := providers.ByPrefix(strings.TrimSpace(raw)); ok {
-			ranked = append(append(ranked, provided...), fallbacks(raw, ctx.settings)...)
+			ranked = append(append(ranked, provided...), snap.fallback(raw)...)
 		} else {
 			pool := append(actions, cache.windowList()...)
 			matched := withFiles(openOnce(rank(pool, stats, ctx, q)), q)
@@ -108,7 +113,7 @@ func QueryFor(raw, focusedClass string) ([]action.Action, error) {
 			if len(matched) == 0 {
 				matched = suggestions(q)
 			}
-			ranked = append(append(ranked, matched...), fallbacks(raw, ctx.settings)...)
+			ranked = append(append(ranked, matched...), snap.fallback(raw)...)
 		}
 	}
 
