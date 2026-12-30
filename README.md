@@ -13,9 +13,9 @@ others. Some features need a certain desktop,
 [see which](docs/desktops.md#what-works-where).
 
 ```
- ╭──────────────────────────────────────────────╮
- │ 󰍉  pdfs from last week bigger than 1mb       │
- ╰──────────────────────────────────────────────╯
+ ╭────────────────────────────────────────────────────────╮
+ │ 󰍉  pdfs from last week bigger than 1mb                 │
+ ╰────────────────────────────────────────────────────────╯
   ▌ 󰈦  invoice-march.pdf        ~/Downloads · 6d · 2.1 MiB
     󰈦  tax-2025.pdf             ~/Documents · 3d · 1.4 MiB
 ```
