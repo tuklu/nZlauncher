@@ -131,7 +131,7 @@ The first word can send the query to one provider:
 | `clip` | clipboard history, pick to copy again |
 | `emoji fire` | 1,784 emoji, pick to copy |
 | `file notes`, `f` | file search, reads the rest as a sentence (see below), recent files when empty; nothing found as typed tries the letters in order (`f cfgtoml`) |
-| `keys vol` | every Hyprland keybind, pick to run it |
+| `keys vol`, `keybinds`, `keyboard shortcuts` | every Hyprland keybind, pick to run it |
 | `wallpaper`, `wp` | images in the `wallpaper_dir` setting, pick to set |
 | `transcode` | pick a media file, then a format and resolution |
 | `dnd` | do not disturb on or off (mako, swaync, dunst) |

@@ -49,6 +49,9 @@ func QueryFor(raw, focusedClass string) ([]action.Action, error) {
 	now := ctx.now.Unix()
 	q := strings.ToLower(strings.TrimSpace(raw))
 
+	// before sentences: "keys" also reads as .key files, "keys mute" as mute
+	binds := providers.KeysByWord(q)
+
 	var ranked []action.Action
 	switch {
 	case q == "":
@@ -57,6 +60,8 @@ func QueryFor(raw, focusedClass string) ([]action.Action, error) {
 		ranked = byGroup(actions, "app", stats, now)
 	case groupNames[q]:
 		ranked = byGroup(actions, q, stats, now)
+	case len(binds) > 0:
+		ranked = append(binds, fallbacks(raw, ctx.settings)...)
 	default:
 		ranked = answers(raw, start)
 		if fq := intent.Files(strings.TrimSpace(raw), start); fq.Sure && providers.On("files") && !filePrefixed(q) {

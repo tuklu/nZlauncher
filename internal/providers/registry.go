@@ -19,6 +19,19 @@ func PrefixArg(q, word string) (string, bool) {
 	return "", false
 }
 
+var keyWords = []string{"keys", "binds", "shortcuts", "hotkeys", "keybinds", "keybindings", "keyboard shortcuts"}
+
+// KeysByWord is the key bindings q asks for, none when it does not start
+// with a word for them.
+func KeysByWord(q string) []action.Action {
+	for _, w := range keyWords {
+		if rest, ok := PrefixArg(q, w); ok {
+			return Keys(rest)
+		}
+	}
+	return nil
+}
+
 var prefixed = []struct {
 	words []string
 	fn    func(string) []action.Action
