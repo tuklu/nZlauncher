@@ -35,7 +35,8 @@ func TestKeysBeforeFilesAndSentences(t *testing.T) {
 			}
 			request := make([]byte, 64)
 			conn.Read(request)
-			conn.Write([]byte(`[{"key":"XF86AudioMute","description":"Mute","dispatcher":"exec","arg":"true"}]`))
+			conn.Write([]byte(`[{"key":"XF86AudioMute","description":"Mute","dispatcher":"exec","arg":"true"},
+				{"modmask":64,"key":"","keycode":10,"description":"Workspace 1","dispatcher":"workspace","arg":"1"}]`))
 			conn.Close()
 		}
 	}()
@@ -44,6 +45,9 @@ func TestKeysBeforeFilesAndSentences(t *testing.T) {
 		if got := ids(t, q); len(got) == 0 || got[0] != "key:XF86AudioMute" {
 			t.Errorf("%q: got %v, want the bind first", q, got)
 		}
+	}
+	if got := ids(t, "keys super 1"); len(got) == 0 || got[0] != "key:SUPER + code:10" {
+		t.Errorf("bind by keycode: got %v", got)
 	}
 	for _, q := range []string{"key files", "keynote"} {
 		for _, id := range ids(t, q) {

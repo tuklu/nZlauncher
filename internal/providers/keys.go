@@ -26,6 +26,7 @@ func Keys(q string) []action.Action {
 	var binds []struct {
 		Modmask     int    `json:"modmask"`
 		Key         string `json:"key"`
+		Keycode     int    `json:"keycode"`
 		Description string `json:"description"`
 		Dispatcher  string `json:"dispatcher"`
 		Arg         string `json:"arg"`
@@ -40,6 +41,9 @@ func Keys(q string) []action.Action {
 
 	var acts []action.Action
 	for _, b := range binds {
+		if b.Key == "" && b.Keycode > 0 {
+			b.Key = fmt.Sprintf("code:%d", b.Keycode)
+		}
 		if b.Submap != "" || b.Key == "" {
 			continue
 		}
