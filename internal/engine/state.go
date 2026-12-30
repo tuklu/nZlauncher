@@ -195,6 +195,9 @@ func installed(a action.Action) bool {
 	if len(a.Desktop) > 0 && !slices.ContainsFunc(a.Desktop, platform.IsDesktop) {
 		return false
 	}
+	if _, ok := a.Refill(); ok {
+		return true
+	}
 	for _, word := range strings.Fields(a.Cmd) {
 		// a terminal entry is a bash script, it may start with a keyword
 		if a.Terminal {
