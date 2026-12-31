@@ -31,9 +31,8 @@ func evalExpr(s string) (string, bool) {
 	if !ok || math.IsNaN(v) || math.IsInf(v, 0) {
 		return "", false
 	}
-	// 0.1+0.2 is 0.3, not what is left of it in binary
-	if short, err := strconv.ParseFloat(strconv.FormatFloat(v, 'g', 15, 64), 64); err == nil {
-		v = short
+	if v != math.Trunc(v) { // 0.1+0.2 is 0.3, not what is left of it in binary
+		v, _ = strconv.ParseFloat(strconv.FormatFloat(v, 'g', 15, 64), 64)
 	}
 	return strconv.FormatFloat(v, 'f', -1, 64), true
 }

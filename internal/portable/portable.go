@@ -100,6 +100,9 @@ func resolve(key string, v vars, quote bool, choices ...choice) (cmd, source str
 			return expand(template, v, quote), "config.toml"
 		}
 	}
+	if want := preferred.Load(); key == "terminal" && want != nil && strings.Contains(*want, "{cmd}") {
+		return expand(strings.ReplaceAll(*want, "{class}", identity.AppID+".result"), v, quote), "config.toml"
+	}
 	for _, c := range choices {
 		if c.needs == "" || Have(c.needs) {
 			src := c.needs
@@ -128,9 +131,6 @@ func choicesFor(key string) []choice {
 	case "terminal":
 		var cs []choice
 		if want := preferred.Load(); want != nil {
-			if strings.Contains(*want, "{cmd}") {
-				return []choice{{strings.Fields(*want)[0], strings.ReplaceAll(*want, "{class}", identity.AppID+".result")}}
-			}
 			for _, t := range terminals {
 				if t.name == *want {
 					cs = append(cs, choice{t.name, t.run + " {cmd}"})

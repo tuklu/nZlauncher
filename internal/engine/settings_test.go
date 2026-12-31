@@ -82,7 +82,7 @@ emoji = false
 func TestArithmetic(t *testing.T) {
 	for sum, want := range map[string]string{
 		"2*-3": "-6", "2+3*-4": "-10", "2^-1": "0.5", "10/-2": "-5", "-2^2": "-4", "2*-3^2": "-18", "5-(-2)": "7", "2--3": "5",
-		"-5+2": "-3", "2^3^2": "512", "0.1+0.2": "0.3",
+		"-5+2": "-3", "2^3^2": "512", "0.1+0.2": "0.3", "2^53": "9007199254740992",
 	} {
 		if got, ok := evalExpr(sum); !ok || got != want {
 			t.Errorf("%s = %s, want %s", sum, got, want)

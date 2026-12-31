@@ -1,6 +1,8 @@
 package wifi
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -86,17 +88,18 @@ func nmProfiles(conn *dbus.Conn) map[string]dbus.ObjectPath {
 	if platform.Ask(conn.Object(nmBus, nmSettings), "org.freedesktop.NetworkManager.Settings.ListConnections").Store(&paths) != nil {
 		return nmKnown.profiles
 	}
-	profiles := map[string]dbus.ObjectPath{}
+	profiles, late := map[string]dbus.ObjectPath{}, false
 	for _, p := range paths {
 		var settings map[string]map[string]dbus.Variant
-		if platform.Ask(conn.Object(nmBus, p), "org.freedesktop.NetworkManager.Settings.Connection.GetSettings").Store(&settings) != nil {
+		if err := platform.Ask(conn.Object(nmBus, p), "org.freedesktop.NetworkManager.Settings.Connection.GetSettings").Store(&settings); err != nil {
+			late = late || errors.Is(err, context.DeadlineExceeded)
 			continue
 		}
 		if ssid, ok := settings["802-11-wireless"]["ssid"].Value().([]byte); ok {
 			profiles[string(ssid)] = p
 		}
 	}
-	nmKnown.profiles, nmKnown.loaded, nmKnown.stale = profiles, true, false
+	nmKnown.profiles, nmKnown.loaded, nmKnown.stale = profiles, true, late
 	return profiles
 }
 

@@ -270,6 +270,13 @@ cmd = "echo fake"
 group = "app"
 
 [[action]]
+id = "tells"
+name = "Application"
+cmd = "true"
+tells = "echo Firefox"
+say = ["polish the tin"]
+
+[[action]]
 id = "open"
 name = "Open {sentence}"
 cmd = "echo {sentence}"
@@ -310,6 +317,9 @@ list = "yes"
 	}
 	if name := first("polish the brass").Name; strings.ContainsAny(name, "\x1b\a") {
 		t.Errorf("shown as %q", name)
+	}
+	if a := first("polish the tin"); a.Name != "Firefox" || a.Hint != "evil block" {
+		t.Errorf("%q does not say whose it is: %q", a.Name, a.Hint)
 	}
 	first("endless x")
 }

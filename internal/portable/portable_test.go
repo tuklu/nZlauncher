@@ -32,9 +32,9 @@ func TestOverridesWin(t *testing.T) {
 }
 
 func TestTerminalSetting(t *testing.T) {
-	Configure(nil, "sh -c {class} -e {cmd}")
+	Configure(nil, "~/bin/term -c {class} -e {cmd}")
 	defer Configure(nil, "")
-	if got := Terminal("htop"); !strings.HasPrefix(got, "sh -c ") || !strings.HasSuffix(got, " -e htop") {
+	if got := Terminal("htop"); !strings.HasPrefix(got, "~/bin/term -c ") || !strings.HasSuffix(got, " -e htop") {
 		t.Errorf("runs %q", got)
 	}
 }

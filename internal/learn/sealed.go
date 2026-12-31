@@ -42,7 +42,7 @@ var opened struct {
 	first string
 	log   *vault.Log
 	err   error
-	at    time.Time
+	again time.Time // when to try after err, zero for not at all
 }
 
 // tryAgainAfter is for a keyring that is not up yet at login, or a key file
@@ -62,16 +62,19 @@ func openLog() (*vault.Log, error) {
 	first = strings.TrimSuffix(first, "\n")
 	opened.Lock()
 	defer opened.Unlock()
-	if opened.first == first && (opened.err == nil || time.Since(opened.at) < tryAgainAfter) {
+	if opened.first == first && (opened.err == nil || opened.again.IsZero() || time.Now().Before(opened.again)) {
 		return opened.log, opened.err
 	}
 	src, err := config.CatalogSource()
 	if err != nil {
 		return nil, err
 	}
-	opened.first, opened.at = first, time.Now()
+	opened.first, opened.again = first, time.Time{}
 	opened.log, opened.err = vault.OpenLog(first, src)
 	if opened.err != nil {
+		if !vault.WouldAsk(src, opened.err) {
+			opened.again = time.Now().Add(tryAgainAfter)
+		}
 		fmt.Fprintln(os.Stderr, "nzlauncher: the learning log stays shut:", opened.err)
 	}
 	return opened.log, opened.err

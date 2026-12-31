@@ -195,7 +195,10 @@ func told(ranked []action.Action) []action.Action {
 	cmd.WaitDelay = tellsWithin
 	out, err := cmd.Output()
 	if line, _, _ := strings.Cut(strings.TrimSpace(string(out)), "\n"); err == nil && line != "" {
-		a.Hint, a.Name = a.Name, line
+		if a.Dir == "" { // an added block's keeps saying whose it is
+			a.Hint = a.Name
+		}
+		a.Name = line
 	}
 	return ranked
 }

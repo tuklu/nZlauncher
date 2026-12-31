@@ -44,6 +44,13 @@ jobs:
           strict=$(git diff --quiet FETCH_HEAD -- web/community.toml || echo --strict)
           python3 web/index.py web/out $strict
 
+      # without it the tests of the sandbox are skipped
+      - name: bubblewrap
+        run: |
+          sudo apt-get install -y bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          bwrap --unshare-all --ro-bind / / true
+
       - name: test
         run: go test ./...
 

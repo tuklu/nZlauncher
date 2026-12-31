@@ -215,6 +215,14 @@ func createKey(conn *dbus.Conn, service dbus.BusObject, session dbus.ObjectPath)
 	return key, nil
 }
 
+var errStayedLocked = errors.New("the keyring stayed locked")
+
+// WouldAsk reports whether trying src again after err asks the user again,
+// who has said no.
+func WouldAsk(src Source, err error) bool {
+	return src.derivation() == derivedKey || errors.Is(err, errStayedLocked)
+}
+
 // waitForPrompt shows the keyring's own unlock prompt, if it has one, and
 // waits for the answer.
 func waitForPrompt(conn *dbus.Conn, pending dbus.ObjectPath) error {
@@ -239,11 +247,11 @@ func waitForPrompt(conn *dbus.Conn, pending dbus.ObjectPath) error {
 				continue
 			}
 			if dismissed, _ := s.Body[0].(bool); dismissed {
-				return errors.New("the keyring stayed locked")
+				return errStayedLocked
 			}
 			return nil
 		case <-timeout:
-			return errors.New("the keyring prompt was not answered")
+			return errStayedLocked
 		}
 	}
 }

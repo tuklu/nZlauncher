@@ -5,8 +5,8 @@
 package platform
 
 import (
-	"context"
 	"bufio"
+	"context"
 	"os"
 	"os/exec"
 	"strconv"
