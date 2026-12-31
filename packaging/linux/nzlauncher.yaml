@@ -1,0 +1,30 @@
+# deb, rpm and apk through nfpm, see package.sh. No dependencies: the binary
+# is static, so this installs on any release of any distro.
+name: nzlauncher
+arch: ${ARCH}
+version: ${VERSION}
+release: 1
+section: utils
+maintainer: tuklu <ssh@tuklu.dev>
+description: Launcher for Wayland that takes plain English and learns how you use it
+homepage: https://github.com/tuklu/nZlauncher
+license: MIT
+suggests: [fzf, wl-clipboard, cliphist, grim, slurp]
+overrides:
+  deb:
+    # skipped where the GTK libraries are too old to have it
+    recommends: [nzlauncher-gtk]
+  rpm:
+    recommends: [nzlauncher-gtk]
+contents:
+  - { src: stage/nzlauncher, dst: /usr/bin/nzlauncher, file_info: { mode: 0755 } }
+  - { src: stage/nzlauncher.1.gz, dst: /usr/share/man/man1/nzlauncher.1.gz }
+  - { src: stage/_nzlauncher, dst: /usr/share/zsh/site-functions/_nzlauncher }
+  - { src: stage/nzlauncher.bash, dst: /usr/share/bash-completion/completions/nzlauncher }
+  - { src: stage/nzlauncher.fish, dst: /usr/share/fish/vendor_completions.d/nzlauncher.fish }
+  - { src: LICENSE, dst: /usr/share/licenses/nzlauncher/LICENSE, packager: rpm }
+  - { src: LICENSE, dst: /usr/share/licenses/nzlauncher/LICENSE, packager: apk }
+  - { src: LICENSE, dst: /usr/share/doc/nzlauncher/copyright, packager: deb }
+  - { src: packaging/systemd/nzlauncher.service, dst: /usr/lib/systemd/user/nzlauncher.service, packager: deb }
+  - { src: packaging/systemd/nzlauncher.service, dst: /usr/lib/systemd/user/nzlauncher.service, packager: rpm }
+  - { src: packaging/linux/autostart.desktop, dst: /etc/xdg/autostart/nzlauncher.desktop, packager: apk }

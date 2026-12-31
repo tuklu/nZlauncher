@@ -1,0 +1,20 @@
+name: nzlauncher-gtk
+arch: ${ARCH}
+version: ${VERSION}
+release: 1
+section: utils
+maintainer: tuklu <ssh@tuklu.dev>
+description: GTK window for nZlauncher
+homepage: https://github.com/tuklu/nZlauncher
+license: MIT
+overrides:
+  deb:
+    depends: [nzlauncher, libc6 (>= 2.34), libgtk-4-1 (>= 4.14), libgtk4-layer-shell0]
+  rpm:
+    # library names, since Fedora and openSUSE name the packages differently
+    depends: [nzlauncher, "libc.so.6(GLIBC_2.34)(64bit)", "libgtk-4.so.1()(64bit)", "libgtk4-layer-shell.so.0()(64bit)"]
+  apk:
+    depends: [nzlauncher, gtk4.0, gtk4-layer-shell]
+contents:
+  - { src: stage/nzlauncher-gtk, dst: /usr/bin/nzlauncher-gtk, file_info: { mode: 0755 } }
+  - { src: packaging/linux/config.toml, dst: /etc/xdg/nzlauncher/config.toml, type: config|noreplace }

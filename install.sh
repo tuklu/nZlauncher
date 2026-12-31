@@ -4,19 +4,103 @@ set -euo pipefail
 # nZlauncher installer
 #   curl -fsSL https://raw.githubusercontent.com/tuklu/nZlauncher/dev/install.sh | bash
 #
-# Tries the prebuilt release first (fast, no Go needed); falls back to
-# building from source. On Arch, prefer packaging/arch/PKGBUILD.
+# Adds the package repository of your distro (apt, dnf, zypper, apk, xbps) and
+# installs from it, so updates come with the system's. Anywhere else it takes
+# the prebuilt binaries, or builds from source.
 #
 # Overrides:
+#   NZ_CHANNEL testing for release candidates (default: stable)
+#   NZ_BINARY  set to 1 to skip the package manager
+#   NZ_SITE    where the package repositories are
 #   NZ_REPO    git url or local path to build from (default: github.com/tuklu/nZlauncher)
-#   NZ_PREFIX  install dir (default: /usr/local/bin)
-#   NZ_BUILD   set to 1 to skip the prebuilt and always build from source
+#   NZ_PREFIX  install dir without a package (default: /usr/local/bin)
+#   NZ_BUILD   set to 1 to always build from source
 
 REPO="${NZ_REPO:-https://github.com/tuklu/nZlauncher}"
 RELEASE_URL="https://github.com/tuklu/nZlauncher/releases/latest/download"
+SITE="${NZ_SITE:-https://tuklu.github.io/nZlauncher}"
+CHANNEL="${NZ_CHANNEL:-stable}"
 
 say()  { printf '\033[1m[nzlauncher]\033[0m %s\n' "$*"; }
 fail() { printf '\033[1;31m[nzlauncher]\033[0m %s\n' "$*" >&2; exit 1; }
+
+root() { if [[ $EUID == 0 ]]; then "$@"; else sudo "$@"; fi; }
+# has the site this file yet, so that a missing repository falls through
+served() { curl -fsSIo /dev/null "$SITE/$1" 2>/dev/null; }
+put() { root mkdir -p "$(dirname "$2")" && curl -fsSL "$SITE/$1" | root tee "$2" >/dev/null; }
+
+next_steps() {
+    cat <<'EOF'
+
+next steps:
+  1. set a key that runs:   nzlauncher bar
+     how, on your desktop:  https://github.com/tuklu/nZlauncher/blob/dev/docs/desktops.md
+  2. pick what it does:     nzlauncher setup
+  3. shorter to type:       alias nz=nzlauncher
+
+EOF
+}
+
+start_daemon() {
+    if [[ $EUID != 0 ]] && systemctl --user daemon-reload 2>/dev/null; then
+        systemctl --user enable --now nzlauncher && say "the daemon runs, and starts when you log in"
+    else
+        say "have your desktop start this when you log in: nzlauncher serve"
+    fi
+}
+
+# ── package manager ───────────────────────────────────────────────────────────
+# older releases don't have the libraries the GTK window needs
+both() {
+    root "$@" nzlauncher
+    root "$@" nzlauncher-gtk || say "no GTK window here, only the terminal one, which needs ghostty"
+}
+
+install_package() {
+    if [[ -e /run/ostree-booted ]]; then
+        return 1 # the system is read-only, /usr/local is not
+    elif command -v apt-get >/dev/null && served "deb/dists/$CHANNEL/InRelease"; then
+        put nzlauncher.gpg /etc/apt/keyrings/nzlauncher.gpg
+        echo "deb [signed-by=/etc/apt/keyrings/nzlauncher.gpg] $SITE/deb $CHANNEL main" |
+            root tee /etc/apt/sources.list.d/nzlauncher.list >/dev/null
+        root apt-get update
+        both apt-get install -y
+    elif command -v dnf >/dev/null && served "rpm/$CHANNEL/nzlauncher.repo"; then
+        put "rpm/$CHANNEL/nzlauncher.repo" /etc/yum.repos.d/nzlauncher.repo
+        both dnf install -y
+    elif command -v zypper >/dev/null && served "rpm/$CHANNEL/nzlauncher.repo"; then
+        put "rpm/$CHANNEL/nzlauncher.repo" /etc/zypp/repos.d/nzlauncher.repo
+        root zypper --non-interactive --gpg-auto-import-keys refresh nzlauncher
+        both zypper --non-interactive install
+    elif command -v apk >/dev/null && served "apk/$CHANNEL/$(uname -m)/APKINDEX.tar.gz"; then
+        put nzlauncher.rsa.pub /etc/apk/keys/nzlauncher.rsa.pub
+        grep -qxF "$SITE/apk/$CHANNEL" /etc/apk/repositories ||
+            echo "$SITE/apk/$CHANNEL" | root tee -a /etc/apk/repositories >/dev/null
+        both apk add --no-cache
+    elif command -v xbps-install >/dev/null && served "void/$CHANNEL/$(uname -m)-repodata"; then
+        echo "repository=$SITE/void/$CHANNEL" | root tee /etc/xbps.d/nzlauncher.conf >/dev/null
+        # it asks once whether to trust the key
+        yes | root xbps-install -S >/dev/null || true
+        both xbps-install -y
+    else
+        return 1
+    fi
+}
+
+# set -e is off inside an if, so the result is looked at after
+if [[ ${NZ_BUILD:-0} != 1 && ${NZ_BINARY:-0} != 1 ]]; then
+    set +e
+    (set -e; install_package)
+    result=$?
+    set -e
+    if [[ $result == 0 ]]; then
+        [[ -e /usr/local/bin/nzlauncher ]] && say "an older copy in /usr/local/bin hides this one, remove it"
+        start_daemon
+        next_steps
+        exit 0
+    fi
+    say "no package for this system, installing the binaries"
+fi
 
 workdir=$(mktemp -d)
 trap 'rm -rf "$workdir"' EXIT
@@ -81,13 +165,22 @@ case ":$PATH:" in
 *) say "note: $prefix is not in your PATH" ;;
 esac
 
-cat <<'EOF'
+if command -v systemctl >/dev/null && [[ $EUID != 0 ]]; then
+    unit="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/nzlauncher.service"
+    mkdir -p "$(dirname "$unit")"
+    cat > "$unit" <<EOF
+[Unit]
+Description=nZlauncher engine
+PartOf=graphical-session.target
+After=graphical-session.target
 
-next steps:
-  1. set a key that runs:   nzlauncher bar
-     how, on your desktop:  https://github.com/tuklu/nZlauncher/blob/dev/docs/desktops.md
-  2. run it once, default config is written to ~/.config/nzlauncher/
-  3. make it yours:         ~/.config/nzlauncher/catalog.toml
-  4. shorter to type:       alias nz=nzlauncher
+[Service]
+ExecStart=$prefix/nzlauncher serve
+Restart=on-failure
 
+[Install]
+WantedBy=graphical-session.target
 EOF
+fi
+start_daemon
+next_steps

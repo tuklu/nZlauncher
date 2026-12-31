@@ -1,0 +1,157 @@
+name: packages
+
+# Builds every package and installs it in a clean container of each distro.
+# release.yml runs this first and publishes what comes out.
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+  push:
+    branches: [dev, "feature/**"]
+    paths:
+      - "packaging/**"
+      - "install.sh"
+      - "flake.*"
+      - "go.*"
+      - ".github/workflows/packages.yml"
+
+permissions:
+  contents: read
+
+env:
+  VERSION: ${{ inputs.version || '0.0.1-rc1' }}
+
+jobs:
+  # an old Ubuntu has an old glibc, so the binaries run on more systems
+  glibc:
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, os: ubuntu-24.04 }
+          - { arch: arm64, os: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: gtk dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-4-dev libgirepository1.0-dev meson ninja-build libwayland-dev
+      # not packaged on ubuntu 24.04 - tiny C lib, build from source
+      - name: gtk4-layer-shell
+        run: |
+          git clone --depth 1 --branch v1.3.0 https://github.com/wmww/gtk4-layer-shell "$RUNNER_TEMP/layer-shell"
+          cd "$RUNNER_TEMP/layer-shell"
+          meson setup build --libdir=lib -Dintrospection=false -Dvapi=false -Dexamples=false -Ddocs=false -Dtests=false
+          ninja -C build
+          sudo ninja -C build install
+          sudo ldconfig
+          echo "PKG_CONFIG_PATH=/usr/local/lib/pkgconfig" >> "$GITHUB_ENV"
+      - run: packaging/linux/binaries.sh "$VERSION" bin
+      - run: packaging/linux/package.sh "$VERSION" ${{ matrix.arch }} bin out deb rpm xbps
+      - run: |
+          for name in nzlauncher nzlauncher-gtk; do cp bin/$name out/$name-linux-${{ matrix.arch }}; done
+      - uses: actions/upload-artifact@v4
+        with: { name: "packages-glibc-${{ matrix.arch }}", path: out }
+
+  musl:
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, os: ubuntu-24.04 }
+          - { arch: arm64, os: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: build in alpine
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src golang:alpine sh -euc '
+            apk add -q bash gcc musl-dev pkgconf gtk4.0-dev gtk4-layer-shell-dev gobject-introspection-dev
+            git config --global --add safe.directory /src 2>/dev/null || true
+            packaging/linux/binaries.sh "$0" bin' "$VERSION"
+      - run: packaging/linux/package.sh "$VERSION" ${{ matrix.arch }} bin out apk
+      - uses: actions/upload-artifact@v4
+        with: { name: "packages-musl-${{ matrix.arch }}", path: out }
+
+  # a package site with keys that only live for this run
+  site:
+    needs: [glibc, musl]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "packages-*", path: packages, merge-multiple: true }
+      - run: |
+          packaging/linux/keys.sh keys
+          GPG_KEY_FILE=keys/gpg RSA_KEY_FILE=keys/rsa \
+            packaging/linux/repo.sh packages site testing http://localhost:8765
+          find site -type f | sort
+      - uses: actions/upload-artifact@v4
+        with: { name: test-site, path: site }
+
+  install:
+    needs: site
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04]
+        image:
+          - "debian:13"
+          - "debian:12 cli"
+          - "ubuntu:26.04"
+          - "ubuntu:24.04 cli"
+          - "fedora:latest"
+          - "almalinux:10 cli"
+          - "almalinux:9 cli"
+          - "opensuse/tumbleweed"
+          - "alpine:latest"
+          - "ghcr.io/void-linux/void-glibc"
+        include:
+          - { os: ubuntu-24.04-arm, image: "debian:13" }
+          - { os: ubuntu-24.04-arm, image: "fedora:latest" }
+          - { os: ubuntu-24.04-arm, image: "alpine:latest" }
+    name: install (${{ matrix.image }}${{ endsWith(matrix.os, 'arm') && ', arm' || '' }})
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: test-site, path: site }
+      - run: |
+          read -r image kind <<< "${{ matrix.image }}"
+          packaging/linux/test.sh "$image" site testing $kind
+
+  gentoo:
+    needs: glibc
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: packages-glibc-amd64, path: packages }
+      - run: |
+          p=nzlauncher-bin-${VERSION/-/_}
+          mkdir distfiles
+          git archive --prefix "nZlauncher-$VERSION/" -o "distfiles/$p.tar.gz" HEAD
+          cp packages/nzlauncher-linux-amd64 "distfiles/$p-amd64"
+          cp packages/nzlauncher-gtk-linux-amd64 "distfiles/$p-gtk-amd64"
+          packaging/gentoo/overlay.sh "$VERSION" distfiles overlay
+          packaging/gentoo/test.sh overlay distfiles
+
+  nix:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - run: nix build -L .
+      - run: |
+          ./result/bin/nzlauncher --version
+          ./result/bin/nzlauncher query "5 km to miles" | grep 3.10686
+          ! ldd result/bin/.nzlauncher-gtk-wrapped | grep "not found"
+      - if: always()
+        run: cat flake.lock
