@@ -75,15 +75,18 @@ screenshots.
 
 ## How it compares
 
-| | nZlauncher | Vicinae | Walker | rofi, fuzzel |
+| | nZlauncher | Vicinae | Walker + Elephant | rofi, fuzzel |
 |---|---|---|---|---|
 | Learns your habits | time of day, wifi, the app you came from | launch history | launch history | launch history (drun) |
-| Plain sentences | yes, any order, typos | no | no | no |
+| Plain sentences | yes, any order, typos | through an AI chat | no | no |
 | File search | own index, sentences | indexed, full text | browser | no |
-| System controls | wifi, bt, audio, power, dnd, nightlight | through extensions | a few providers | no |
-| Extensions | scripts in any language | React, Raycast store | Elephant providers, menus | scripts, dmenu |
-| Written in | Go | C++, Qt | Rust, GTK4 | C |
+| System controls | wifi, bt, audio, power, dnd, nightlight | volume, the rest through extensions | bluetooth, audio | no |
+| Snippets, dictation | no snippets, dictation is experimental | both | snippets | no |
+| Extensions | blocks: a TOML file and any language | React, Raycast store | Elephant providers, menus | scripts, dmenu |
+| Other front ends | a JSON socket, GNOME search, KRunner | none documented | a protobuf socket | no |
+| Written in | Go | C++, Qt | Rust, GTK4, Go | C |
 
+Elephant's development is [on hold](https://github.com/abenz1267/elephant).
 If you want Raycast's extensions, use Vicinae.
 
 ## Docs
