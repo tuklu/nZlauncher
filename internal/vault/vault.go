@@ -52,6 +52,13 @@ var (
 	ErrWrongKey = errors.New("the key does not open this file, or the file was changed")
 )
 
+func wrongKey(src Source) error {
+	if m, ok := src.(*memo); ok {
+		m.forget()
+	}
+	return ErrWrongKey
+}
+
 // Source hands out the secret a key is made from.
 type Source interface {
 	// Secret returns the secret, creating one first when create is set and
@@ -109,7 +116,7 @@ func Open(sealed []byte, src Source) ([]byte, error) {
 	}
 	plain, err := aead.Open(nil, rest[:aead.NonceSize()], rest[aead.NonceSize():], header)
 	if err != nil {
-		return nil, ErrWrongKey
+		return nil, wrongKey(src)
 	}
 	return plain, nil
 }

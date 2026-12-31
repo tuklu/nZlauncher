@@ -9,6 +9,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -122,10 +123,35 @@ func LoadSettings() (Settings, error) {
 		os.MkdirAll(filepath.Dir(path), 0o755)
 		os.WriteFile(path, configTemplate, 0o644)
 	}
-	if _, err := toml.DecodeFile(path, &s); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	if err := readUsers(path, &s); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return s, fmt.Errorf("config: %w", err)
 	}
 	return s, nil
+}
+
+// readUsers reads each key on its own: a bad one is left out and named, the
+// others count.
+func readUsers(path string, s *Settings) error {
+	var keys map[string]toml.Primitive
+	file, err := toml.DecodeFile(path, &keys)
+	if err != nil {
+		return err
+	}
+	var problems []error
+	fields := reflect.ValueOf(s).Elem()
+	for i := range fields.NumField() {
+		field, key := fields.Field(i), fields.Type().Field(i).Tag.Get("toml")
+		value, set := keys[key]
+		if !set {
+			continue
+		}
+		if err := file.PrimitiveDecode(value, reflect.New(field.Type()).Interface()); err != nil {
+			problems = append(problems, fmt.Errorf("%s: %w", key, err))
+			continue
+		}
+		file.PrimitiveDecode(value, field.Addr().Interface())
+	}
+	return errors.Join(problems...)
 }
 
 // Set writes one setting of config.toml that is not in a [section], in the

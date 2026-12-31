@@ -6,10 +6,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/tuklu/nZlauncher/internal/config"
 	"github.com/tuklu/nZlauncher/internal/vault"
@@ -40,7 +42,12 @@ var opened struct {
 	first string
 	log   *vault.Log
 	err   error
+	at    time.Time
 }
+
+// tryAgainAfter is for a keyring that is not up yet at login, or a key file
+// that came back.
+const tryAgainAfter = 30 * time.Second
 
 func openLog() (*vault.Log, error) {
 	f, err := os.Open(sealedPath())
@@ -55,14 +62,14 @@ func openLog() (*vault.Log, error) {
 	first = strings.TrimSuffix(first, "\n")
 	opened.Lock()
 	defer opened.Unlock()
-	if opened.first == first {
+	if opened.first == first && (opened.err == nil || time.Since(opened.at) < tryAgainAfter) {
 		return opened.log, opened.err
 	}
 	src, err := config.CatalogSource()
 	if err != nil {
 		return nil, err
 	}
-	opened.first = first
+	opened.first, opened.at = first, time.Now()
 	opened.log, opened.err = vault.OpenLog(first, src)
 	if opened.err != nil {
 		fmt.Fprintln(os.Stderr, "nzlauncher: the learning log stays shut:", opened.err)
@@ -250,7 +257,7 @@ func Append(e Event) error {
 }
 
 func appendTo(path string, data []byte) error {
-	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
 		return err
 	}
@@ -258,6 +265,13 @@ func appendTo(path string, data []byte) error {
 	// logs from before 0.4.8 could be read by other users
 	if info, err := f.Stat(); err == nil && info.Mode().Perm()&0o077 != 0 {
 		f.Chmod(0o600)
+	}
+	// a line cut short by a crash must not take the next one with it
+	if end, err := f.Seek(-1, io.SeekEnd); err == nil {
+		last := []byte{0}
+		if f.ReadAt(last, end); last[0] != '\n' {
+			data = append([]byte{'\n'}, data...)
+		}
 	}
 	_, err = f.Write(data)
 	return err

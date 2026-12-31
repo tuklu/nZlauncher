@@ -68,7 +68,7 @@ func OpenLog(first string, src Source) (*Log, error) {
 		return nil, err
 	}
 	if _, err := log.Open([]byte(check)); err != nil {
-		return nil, err
+		return nil, wrongKey(src)
 	}
 	log.Header = first
 	return log, nil

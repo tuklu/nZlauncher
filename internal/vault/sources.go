@@ -48,6 +48,13 @@ type memo struct {
 	secret []byte
 }
 
+// forget has the source asked again: what it gave did not open the file.
+func (m *memo) forget() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.secret = nil
+}
+
 func (m *memo) Secret(create bool) ([]byte, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()

@@ -78,3 +78,21 @@ func TestBrokenSystemConfigLeavesNothing(t *testing.T) {
 		t.Errorf("%v %v", s.Providers, err)
 	}
 }
+
+func TestOneBadSettingCostsOnlyItself(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("XDG_CONFIG_DIRS", t.TempDir())
+	t.Setenv("XDG_CONFIG_HOME", home)
+	os.MkdirAll(filepath.Join(home, "nzlauncher"), 0o755)
+	os.WriteFile(filepath.Join(home, "nzlauncher/config.toml"),
+		[]byte("icon_library = 5\nterminal = \"foot\"\n[files]\nroots = [\"/srv\"]\n[providers]\nwifi = false\n"), 0o644)
+	for range 20 {
+		s, err := LoadSettings()
+		if err == nil || !strings.Contains(err.Error(), "icon_library") {
+			t.Fatalf("the bad setting is not named: %v", err)
+		}
+		if s.Terminal != "foot" || s.Provider("wifi") || len(s.Files.Roots) != 1 {
+			t.Fatalf("lost some of the rest: %+v", s)
+		}
+	}
+}

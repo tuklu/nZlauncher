@@ -66,6 +66,12 @@ func TestEncryptedLearning(t *testing.T) {
 		t.Fatalf("%d damaged, %v", damaged, err)
 	}
 	learned("decrypted", "a private wish", "another wish")
+
+	// nor does it take the next pick with it
+	plain, _ := os.ReadFile(plainPath())
+	os.WriteFile(plainPath(), append(plain, `{"id":"to`...), 0o600)
+	pick("three", "a third wish")
+	learned("after a torn line", "a private wish", "another wish", "a third wish")
 }
 
 func TestWrongKeyWritesNothing(t *testing.T) {
