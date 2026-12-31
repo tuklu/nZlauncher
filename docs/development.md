@@ -203,14 +203,37 @@ versions cannot hold a dash); test the attached binary, or build locally
 with `go build -o ~/.local/bin/nzlauncher ./cmd/nzlauncher` and a user
 drop-in that points `nzlauncher.service` at it.
 
-Pushing a `v*` tag runs `.github/workflows/release.yml`. It builds on
-Ubuntu LTS (older glibc, so the binary runs on more distros) and attaches
-`nzlauncher-linux-amd64`, `nzlauncher-gtk-linux-amd64`, a PKGBUILD with
-real checksums and `SHA256SUMS` to the GitHub release; `install.sh`
-downloads the binaries. Then an Arch container writes `.SRCINFO` and
-pushes that PKGBUILD to the AUR as `nzlauncher-bin`, with the key in the
-`AUR_SSH_PRIVATE_KEY` secret and AUR's host keys pinned in the
-`AUR_KNOWN_HOSTS` variable.
+Pushing a `v*` tag runs `.github/workflows/release.yml`:
+
+1. `packages.yml` builds the binaries and packages for x86_64 and arm64 and
+   installs them in a clean container of each distro. If one fails, nothing is
+   published. It also runs on every push that touches `packaging/`.
+2. The files go on the GitHub release.
+3. The package site, <https://tuklu.github.io/nZlauncher>, is made again:
+   `stable` from the newest full release, `testing` from the newest of any kind.
+4. For a full release, `nzlauncher-bin` goes to the AUR and the overlay in the
+   `gentoo` branch gets the new ebuild.
+
+| Secret or variable | For |
+|---|---|
+| `PACKAGES_GPG_KEY` | signs the apt and rpm repositories |
+| `PACKAGES_RSA_KEY` | signs the Alpine and Void ones |
+| `AUR_SSH_PRIVATE_KEY`, `AUR_KNOWN_HOSTS` | pushing to the AUR |
+
+`packaging/linux/keys.sh <folder>` makes the two signing keys. Everyone who
+installed trusts them, so keep a copy: with new keys, every user has to add the
+repository again.
+
+To test one distro on your machine (needs docker):
+
+```sh
+packaging/linux/binaries.sh 0.0.1-rc1 /tmp/nz/bin
+packaging/linux/package.sh 0.0.1-rc1 amd64 /tmp/nz/bin /tmp/nz/out deb rpm apk xbps
+packaging/linux/keys.sh /tmp/nz/keys
+GPG_KEY_FILE=/tmp/nz/keys/gpg RSA_KEY_FILE=/tmp/nz/keys/rsa \
+    packaging/linux/repo.sh /tmp/nz/out /tmp/nz/site testing http://localhost:8765
+packaging/linux/test.sh debian:13 /tmp/nz/site testing
+```
 
 ## Style
 

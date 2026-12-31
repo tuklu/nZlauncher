@@ -8,45 +8,31 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 jobs:
+  # builds every package and installs it on each distro, nothing is published
+  # when one of them fails
+  packages:
+    uses: ./.github/workflows/packages.yml
+    with:
+      version: ${{ github.ref_name }}
+
   release:
-    # ubuntu LTS = older glibc than rolling distros, so the prebuilt
-    # binary runs on a much wider range of systems
+    needs: packages
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-go@v5
-        with:
-          go-version: stable
-
-      - name: gtk dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libgtk-4-dev libgirepository1.0-dev meson ninja-build libwayland-dev
-
-      # not packaged on ubuntu 24.04 - tiny C lib, build from source
-      - name: gtk4-layer-shell
-        run: |
-          git clone --depth 1 --branch v1.3.0 https://github.com/wmww/gtk4-layer-shell
-          cd gtk4-layer-shell
-          meson setup build -Dintrospection=false -Dvapi=false -Dexamples=false -Ddocs=false -Dtests=false
-          ninja -C build
-          sudo ninja -C build install
-          sudo ldconfig
-          echo "PKG_CONFIG_PATH=/usr/local/lib/x86_64-linux-gnu/pkgconfig:/usr/local/lib/pkgconfig" >> "$GITHUB_ENV"
-
-      - name: build
-        run: |
-          v="-X main.version=${GITHUB_REF_NAME#v}"
-          CGO_ENABLED=0 go build -ldflags "-s -w $v" -o nzlauncher-linux-amd64 ./cmd/nzlauncher
-          go build -ldflags "-s -w" -o nzlauncher-gtk-linux-amd64 ./cmd/nzlauncher-gtk
+      - uses: actions/download-artifact@v4
+        with: { pattern: "packages-*", path: packages, merge-multiple: true }
 
       # nzlauncher-bin PKGBUILD with this version and real checksums, ready
       # to copy to the AUR. The files are listed in the order of its source=().
       - name: package files
         run: |
+          mv packages/* .
           sums=$(sha256sum nzlauncher-linux-amd64 nzlauncher-gtk-linux-amd64 LICENSE \
                  packaging/systemd/nzlauncher.service | cut -d' ' -f1 | tr '\n' ' ')
           awk -v v="${GITHUB_REF_NAME#v}" -v sums="$sums" '
@@ -63,13 +49,13 @@ jobs:
             skip && /\)/ { skip = 0; next }
             skip { next }
             { print }' packaging/arch-bin/PKGBUILD > PKGBUILD
-          sha256sum nzlauncher-linux-amd64 nzlauncher-gtk-linux-amd64 > SHA256SUMS
+          sha256sum nzlauncher-*linux-* *.deb *.rpm *.apk *.xbps > SHA256SUMS
 
       - name: publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          files="nzlauncher-linux-amd64 nzlauncher-gtk-linux-amd64 PKGBUILD SHA256SUMS"
+          files="$(cut -d' ' -f3 SHA256SUMS | tr '\n' ' ') PKGBUILD SHA256SUMS"
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" $files --clobber
           else
@@ -134,3 +120,77 @@ jobs:
       - name: clean up the key
         if: always()
         run: rm -rf /tmp/aur-ssh
+
+  # https://tuklu.github.io/nZlauncher, what apt, dnf, zypper, apk and xbps
+  # install from. It is made again from the releases each time: stable has the
+  # newest full release, testing the newest of any kind.
+  site:
+    needs: release
+    runs-on: ubuntu-latest
+    environment: github-pages
+    concurrency: pages
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: signed repositories
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GPG_KEY: ${{ secrets.PACKAGES_GPG_KEY }}
+          RSA_KEY: ${{ secrets.PACKAGES_RSA_KEY }}
+        run: |
+          umask 077
+          export GPG_KEY_FILE=$RUNNER_TEMP/gpg RSA_KEY_FILE=$RUNNER_TEMP/rsa
+          printf '%s\n' "$GPG_KEY" > "$GPG_KEY_FILE"
+          printf '%s\n' "$RSA_KEY" > "$RSA_KEY_FILE"
+          umask 022
+          stable=$(gh release list --exclude-drafts --exclude-pre-releases -L 1 --json tagName -q '.[0].tagName')
+          testing=$(gh release list --exclude-drafts -L 1 --json tagName -q '.[0].tagName')
+          mkdir site
+          for channel in stable testing; do
+            mkdir "$channel"
+            # releases before 0.4.8 have no packages
+            gh release download "${!channel}" -D "$channel" -p '*.deb' -p '*.rpm' -p '*.apk' -p '*.xbps' || continue
+            packaging/linux/repo.sh "$channel" site "$channel" "https://tuklu.github.io/nZlauncher"
+          done
+          rm -f "$GPG_KEY_FILE" "$RSA_KEY_FILE"
+          cp install.sh site/
+
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+
+      - uses: actions/deploy-pages@v4
+
+  # the gentoo branch is an overlay with the newest full release
+  gentoo:
+    needs: release
+    if: "!contains(github.ref_name, '-')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ebuild
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          p=nzlauncher-bin-${version/-/_}
+          mkdir distfiles
+          curl -fsSL -o "distfiles/$p.tar.gz" "https://github.com/$GITHUB_REPOSITORY/archive/refs/tags/$GITHUB_REF_NAME.tar.gz"
+          for arch in amd64 arm64; do
+            gh release download "$GITHUB_REF_NAME" -p "nzlauncher-linux-$arch" -O "distfiles/$p-$arch"
+            gh release download "$GITHUB_REF_NAME" -p "nzlauncher-gtk-linux-$arch" -O "distfiles/$p-gtk-$arch"
+          done
+          packaging/gentoo/overlay.sh "$version" distfiles overlay
+
+      - name: push
+        run: |
+          url="https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY"
+          git clone -q -b gentoo --single-branch "$url" branch || git init -q -b gentoo branch
+          cd branch
+          git rm -rqf --ignore-unmatch .
+          cp -r ../overlay/. .
+          git add -A
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -qm "$GITHUB_REF_NAME"
+          git push "$url" gentoo:gentoo

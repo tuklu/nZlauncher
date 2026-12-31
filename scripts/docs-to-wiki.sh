@@ -11,6 +11,7 @@ blob="https://github.com/tuklu/nZlauncher/blob/main"
 
 # docs file -> wiki page name, in sidebar order
 pages=(
+    "install.md:Install"
     "usage.md:Usage"
     "configuration.md:Configuration"
     "desktops.md:Desktops"

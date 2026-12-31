@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # nZlauncher installer
-#   curl -fsSL https://raw.githubusercontent.com/tuklu/nZlauncher/dev/install.sh | bash
+#   curl -fsSL https://tuklu.github.io/nZlauncher/install.sh | bash
 #
 # Adds the package repository of your distro (apt, dnf, zypper, apk, xbps) and
 # installs from it, so updates come with the system's. Anywhere else it takes

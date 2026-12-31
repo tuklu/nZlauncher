@@ -52,35 +52,21 @@ rest.
 
 ## Install
 
-Arch:
-
 ```sh
-paru -S nzlauncher-bin
-systemctl --user enable --now nzlauncher
+curl -fsSL https://tuklu.github.io/nZlauncher/install.sh | bash
 ```
 
-Other distros, with the prebuilt binaries:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/tuklu/nZlauncher/dev/install.sh | bash
-```
-
-Or build it. You need go, and the gtk4 and gtk4-layer-shell development files
-for the GTK window:
-
-```sh
-git clone https://github.com/tuklu/nZlauncher && cd nZlauncher
-CGO_ENABLED=0 go build -o ~/.local/bin/nzlauncher ./cmd/nzlauncher
-go build -o ~/.local/bin/nzlauncher-gtk ./cmd/nzlauncher-gtk
-```
+This adds a package repository on Debian, Ubuntu, Fedora, openSUSE, Alpine and
+Void, so updates come with your system's. On Arch it's `paru -S nzlauncher-bin`.
+[Install](docs/install.md) has the commands to do it yourself, plus Gentoo and
+Nix. To build from source, see [Development](docs/development.md#build).
 
 Then:
 
 1. Set a key that runs `nzlauncher bar`.
    [Desktops](docs/desktops.md#set-a-key) shows where on GNOME, KDE, COSMIC,
    Hyprland, sway and niri.
-2. Without the Arch package, have `nzlauncher serve` start when you log in.
-3. Run `nzlauncher setup` to pick the features, the window and the theme. The
+2. Run `nzlauncher setup` to pick the features, the window and the theme. The
    terminal UI needs ghostty, so choose GTK if you don't have it.
 
 Some features need another program: cliphist and wl-clipboard for clipboard
@@ -104,6 +90,7 @@ If you want Raycast's extensions, use Vicinae.
 
 | | |
 |---|---|
+| [Install](docs/install.md) | every distro, updates, release candidates |
 | [Usage](docs/usage.md) | searching, prefix words, sentences, files, answers, fallbacks |
 | [Configuration](docs/configuration.md) | config.toml, backends, commands, catalog, themes |
 | [Desktops](docs/desktops.md) | setting a key, what works where, window rules |

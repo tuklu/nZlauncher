@@ -65,14 +65,15 @@ older copy is in the way.
 
 ## Start the daemon
 
-The Arch package has a systemd user service:
+The packages for systemd distros have a user service, which the installer turns
+on:
 
 ```sh
 systemctl --user enable --now nzlauncher
 ```
 
 It starts with `graphical-session.target`. GNOME, KDE and COSMIC reach that
-by themselves. If yours doesn't, or you installed without the package, add
+by themselves. If yours doesn't, or your distro has no systemd, add
 `nzlauncher serve` to your desktop's autostart (`exec nzlauncher serve` in
 sway, `spawn-at-startup "nzlauncher" "serve"` in niri).
 

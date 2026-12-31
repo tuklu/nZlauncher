@@ -5,7 +5,7 @@ buildGoModule {
   pname = "nzlauncher";
   inherit version;
   src = lib.cleanSource ../..;
-  vendorHash = lib.fakeHash;
+  vendorHash = "sha256-Yr0kanBQJ9Q/z+pKsZR9KVWi2c70eYIw6IUqzmhv6zg=";
 
   subPackages = [ "cmd/nzlauncher" "cmd/nzlauncher-gtk" ];
   ldflags = [ "-s" "-w" "-X main.version=${version}" ];

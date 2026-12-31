@@ -135,6 +135,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: packages-glibc-amd64, path: packages }
       - run: |
+          VERSION=${VERSION#v}
           p=nzlauncher-bin-${VERSION/-/_}
           mkdir distfiles
           git archive --prefix "nZlauncher-$VERSION/" -o "distfiles/$p.tar.gz" HEAD
@@ -153,5 +154,3 @@ jobs:
           ./result/bin/nzlauncher --version
           ./result/bin/nzlauncher query "5 km to miles" | grep 3.10686
           ! ldd result/bin/.nzlauncher-gtk-wrapped | grep "not found"
-      - if: always()
-        run: cat flake.lock
