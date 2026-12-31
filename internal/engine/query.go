@@ -96,6 +96,16 @@ func (s snapshot) mended(q string, ranked []action.Action) (string, bool) {
 	if ranked[0].Group != "fallback" {
 		least = askExact // there is something else to show
 	}
+	if ranked[0].Group == "fallback" {
+		for _, spelled := range s.asks.Respell(q) {
+			if joined, ok := s.asks.Mend(spelled, files.Named); ok && s.understands(joined) >= askExact {
+				return joined, true
+			}
+			if s.understands(spelled) >= askExact {
+				return spelled, true
+			}
+		}
+	}
 	best, most := "", 0.0
 	for _, finished := range s.asks.Finish(q, files.Named) {
 		if score := s.understands(finished); score > most {

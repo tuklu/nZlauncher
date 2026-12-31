@@ -27,10 +27,13 @@ Sentences go through `internal/intent` first. It splits the query into
 words, maps synonyms to one word (`disable` to `off`, `louder` to `volume
 up`), fixes typos in known words (a weighted edit distance where a
 neighbouring key counts half, one edit allowed from 5 letters, two from
-8), and pulls
-out values: numbers, percentages, durations, sizes, dates and periods,
-file types and folders. It is all string matching and takes a few
+8), and pulls out values: numbers, percentages, durations, sizes, dates and
+periods, file types and folders. It is all string matching and takes a few
 microseconds.
+
+When a sentence finds nothing, up to two misspelt words are tried as the
+nearest words the blocks know, short ones too (`trun of wifi`). A guess only
+counts when the whole sentence then says something a block does.
 
 A file sentence is one with a plural type (`pdfs`), or two signals out of
 type, the word "file", a date, a size and a folder, or a folder after "in"

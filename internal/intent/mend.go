@@ -48,6 +48,86 @@ func (a *Asks) Finish(q string, named func(word string) bool) []string {
 	return finished
 }
 
+const (
+	respelled   = 2 // more wrong words than this and it is another sentence
+	respellings = 4 // tried for each of them
+)
+
+// Respell is the sentences q may be with its unknown words spelled as known
+// ones, likeliest first. It guesses far more freely than Match does while
+// reading, so what it returns is only worth something when it makes sense as
+// a whole: "trun of wifi" is "turn off wifi".
+func (a *Asks) Respell(q string) []string {
+	words := strings.Fields(strings.ToLower(q))
+	type guess struct {
+		words []string
+		cost  float64
+	}
+	guesses := []guess{{slices.Clone(words), 0}}
+	wrong := 0
+	for i, w := range words {
+		if a.known[w] || a.taught[w] || vocabulary[w] || len(w) < 3 || strings.ContainsFunc(w, func(r rune) bool { return r < 'a' || r > 'z' }) {
+			continue
+		}
+		if wrong++; wrong > respelled {
+			return nil
+		}
+		var next []guess
+		for _, g := range guesses {
+			for _, c := range a.nearest(w) {
+				spelled := slices.Clone(g.words)
+				spelled[i] = c.word
+				next = append(next, guess{spelled, g.cost + c.cost})
+			}
+		}
+		guesses = next
+	}
+	slices.SortStableFunc(guesses, func(x, y guess) int { return cmp.Compare(x.cost, y.cost) })
+	var out []string
+	for _, g := range guesses {
+		for i := 1; i < len(g.words); i++ {
+			if g.words[i] == "of" && (g.words[i-1] == "turn" || g.words[i-1] == "switch") {
+				g.words[i] = "off"
+			}
+		}
+		if s := strings.Join(g.words, " "); s != strings.Join(words, " ") {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+type spelling struct {
+	word string
+	cost float64
+}
+
+func (a *Asks) nearest(typed string) []spelling {
+	if right, ok := soundsLike[typed]; ok {
+		return []spelling{{right, 0}}
+	}
+	budget := 1.0
+	if len(typed) >= 8 {
+		budget = 2
+	}
+	var near []spelling
+	for _, known := range []map[string]bool{a.known, a.taught, vocabulary} {
+		for w := range known {
+			if len(w) < 3 || slices.ContainsFunc(near, func(s spelling) bool { return s.word == w }) {
+				continue
+			}
+			if d, ok := closenessWith(typed, w, budget, 1); ok {
+				near = append(near, spelling{w, d})
+			}
+		}
+	}
+	slices.SortFunc(near, func(x, y spelling) int { return cmp.Or(cmp.Compare(x.cost, y.cost), strings.Compare(x.word, y.word)) })
+	return near[:min(len(near), respellings)]
+}
+
+// soundsLike is spellings too far off to be slips of the finger.
+var soundsLike = map[string]string{"nite": "night", "lite": "light", "tonite": "tonight", "thru": "through"}
+
 const shortestCut = 5
 
 func cut(w string, knows func(string) bool) (first, second string, ok bool) {

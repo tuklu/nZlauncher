@@ -116,6 +116,8 @@ say = ["fan {level}"]
 		"lamp warm white":           "echo lamp 'warm white'",
 		"mute the lamp":             "echo lamp 'mute'",
 		"fan up 20":                 "echo fan '+20'",
+		"trun of the reading lite":  "echo lamp 'off'",
+		"turn of the reading light": "echo lamp 'off'",
 	} {
 		acts, err := Query(q)
 		if err != nil || len(acts) == 0 {
@@ -124,6 +126,10 @@ say = ["fan {level}"]
 		if acts[0].Cmd != want {
 			t.Errorf("%q runs %q, want %q", q, acts[0].Cmd, want)
 		}
+	}
+	// one letter from a lamp, but not a sentence about it
+	if acts, _ := Query("roast a lamb on sunday"); len(acts) > 0 && acts[0].Group != "fallback" {
+		t.Errorf("roasting a lamb runs %q", acts[0].Cmd)
 	}
 }
 

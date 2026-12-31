@@ -24,6 +24,8 @@ Release candidates are out for testing.
 - **Keybinds:** the list shows binds made by keycode again.
 - **Any terminal:** the terminal version and `nzlauncher pick` no longer need
   ghostty.
+- **Typos in short words:** "trun of wifi", "trun on nite light" and "make it lowder"
+  do what they meant. A misspelt sentence lands 90% of the time, up from 64%.
 - **Half the memory:** with 680,000 files indexed, the daemon went from 245 MB to
   113 MB, just as fast.
 - **GNOME search and KRunner:** type what you want in the search your desktop

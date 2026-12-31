@@ -49,10 +49,11 @@ type Asks struct {
 	unknown float64
 	spell   *Vocab
 	known   map[string]bool
+	taught  map[string]bool // see Teach
 }
 
 func NewAsks(asks []Ask) *Asks {
-	a := &Asks{weights: map[string]float64{}, known: map[string]bool{}}
+	a := &Asks{weights: map[string]float64{}, known: map[string]bool{}, taught: map[string]bool{}}
 	users := map[string]map[string]bool{}
 	for _, ask := range asks {
 		for _, say := range ask.Say {
@@ -95,6 +96,13 @@ func NewAsks(asks []Ask) *Asks {
 	}
 	a.spell = NewStrictVocab(a.known)
 	return a
+}
+
+// Teach has Respell know the words of phrases that are not matched here.
+func (a *Asks) Teach(say string) {
+	for _, w := range askTokens(say) {
+		a.taught[w] = true
+	}
 }
 
 func weightOf(asks, users int) float64 {

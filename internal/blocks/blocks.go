@@ -207,13 +207,25 @@ func GrammarSlot(say string) string {
 // Asks is the phrase matcher over actions.
 func Asks(acts []action.Action) *intent.Asks {
 	var asks []intent.Ask
+	var filled []string
 	for _, a := range acts {
-		say := slices.DeleteFunc(slices.Clone(a.Say), func(s string) bool { return GrammarSlot(s) != "" })
+		var say []string
+		for _, s := range a.Say {
+			if slot := GrammarSlot(s); slot == "" {
+				say = append(say, s)
+			} else {
+				filled = append(filled, strings.Replace(s, slot, strings.NewReplacer("{", " ", "}", " ", "|", " ").Replace(slot), 1))
+			}
+		}
 		if len(say) > 0 {
 			asks = append(asks, intent.Ask{ID: a.ID, Say: say})
 		}
 	}
-	return intent.NewAsks(asks)
+	matcher := intent.NewAsks(asks)
+	for _, s := range filled {
+		matcher.Teach(s)
+	}
+	return matcher
 }
 
 func parse(text []byte) ([]action.Action, error) {
