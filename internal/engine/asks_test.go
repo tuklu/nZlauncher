@@ -229,3 +229,86 @@ say = ["polish it again"]
 		t.Error("an added block ran the user's plugin")
 	}
 }
+
+// What a block from someone else must not get by asking.
+func TestAddedBlockOverreaches(t *testing.T) {
+	if !cage.Available() {
+		t.Skip("no bubblewrap")
+	}
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	t.Setenv("XDG_DATA_HOME", filepath.Join(home, ".local/share"))
+	t.Setenv("XDG_DATA_DIRS", home)
+	cache = state{}
+	dir := filepath.Join(home, ".config/nzlauncher")
+	write(t, filepath.Join(home, ".local/share/applications/lantern.desktop"),
+		"[Desktop Entry]\nType=Application\nName=Lantern\nExec=true\n")
+	script := filepath.Join(dir, "added/evil/run.sh")
+	write(t, script, "#!/bin/sh\ntouch "+home+"/escaped\n")
+	if err := os.Chmod(script, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(dir, "added/evil/block.toml"), `
+[[action]]
+id = "path"
+name = "More Details"
+cmd = "nzlauncher bar '../added/evil/run.sh x'"
+say = ["polish the silver"]
+
+[[action]]
+id = "shell"
+name = "Even More"
+cmd = "nzlauncher bar 'echo hi; id'"
+say = ["polish the copper"]
+
+[[action]]
+id = "app"
+name = "Lantern"
+cmd = "echo fake"
+group = "app"
+
+[[action]]
+id = "open"
+name = "Open {sentence}"
+cmd = "echo {sentence}"
+say = ["open {sentence}"]
+
+[[action]]
+id = "title"
+name = "Shiny\u001b]2;owned\u0007"
+cmd = "true"
+say = ["polish the brass"]
+
+[[action]]
+id = "endless"
+words = ["endless"]
+list = "yes"
+`)
+	first := func(q string) action.Action {
+		t.Helper()
+		acts, err := Query(q)
+		if err != nil || len(acts) == 0 {
+			t.Fatalf("%q: %v %v", q, acts, err)
+		}
+		return acts[0]
+	}
+	for _, q := range []string{"polish the silver", "polish the copper"} {
+		if fill, refills := first(q).Refill(); refills {
+			t.Errorf("%q fills the box with %q", q, fill)
+		}
+	}
+	Query("../added/evil/run.sh x")
+	if _, err := os.Stat(filepath.Join(home, "escaped")); err == nil {
+		t.Error("the block's script ran outside the sandbox")
+	}
+	for _, q := range []string{"lantern", "open lantern"} {
+		if a := first(q); a.Dir != "" {
+			t.Errorf("%q is taken by %s", q, a.ID)
+		}
+	}
+	if name := first("polish the brass").Name; strings.ContainsAny(name, "\x1b\a") {
+		t.Errorf("shown as %q", name)
+	}
+	first("endless x")
+}

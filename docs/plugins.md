@@ -21,7 +21,7 @@ To ship one with phrases of its own, put the command in a
   thing. `command` runs with `sh -c` when picked. `display text` is
   shown as is, so put a glyph at the start if you want an icon.
 - Lines with fewer than three fields are skipped.
-- A non-zero exit shows no results.
+- A non-zero exit shows no results, and neither does taking over 3 seconds.
 - The file has to be executable (`chmod +x`). Directories and
   non-executable files are ignored.
 

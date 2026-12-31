@@ -89,7 +89,7 @@ say = ["log in to {rest}", "connect to the server {rest}"]
 ```
 
 The format is the one [plugins](plugins.md) use. It runs on every keystroke,
-so keep it fast.
+so keep it fast: after 3 seconds it is stopped.
 
 A name with an `@` is a list nZlauncher has: `@audio`, `@awake`, `@bluetooth`,
 `@brightness`, `@clipboard`, `@dnd`, `@emoji`, `@files`, `@keys`, `@kill`,
@@ -249,7 +249,9 @@ run.
 `desktop` can start programs outside the sandbox through your session, so
 give it only to a block you trust. `sudo` works only with `all`.
 
-An added block can't take a word or an entry from yours or the built-in ones.
+An added block can't take a word, a sentence or an entry from yours or the
+built-in ones, and its results say which block they are from. It can fill the
+search box only with one of its own words.
 Adding it again installs the new version and asks again.
 
 To make one to share, put a `block.toml` in a folder with the scripts it runs,

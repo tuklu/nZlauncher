@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/tuklu/nZlauncher/internal/action"
 	"github.com/tuklu/nZlauncher/internal/answer"
@@ -61,7 +62,25 @@ func QueryFor(raw, focusedClass string) ([]action.Action, error) {
 			ranked = snap.saferFirst(q, ranked)
 		}
 	}
-	return told(ranked), nil
+	return clean(told(slices.DeleteFunc(ranked, func(a action.Action) bool { return !snap.ownRefill(a) }))), nil
+}
+
+// clean takes control characters out of what is shown: a file, a window or a
+// network can have a name that a terminal would act on.
+func clean(acts []action.Action) []action.Action {
+	visible := func(s string) string {
+		return strings.Map(func(r rune) rune {
+			if unicode.IsControl(r) {
+				return ' '
+			}
+			return r
+		}, s)
+	}
+	for i := range acts {
+		a := &acts[i]
+		a.Name, a.Hint, a.Icon, a.From, a.To = visible(a.Name), visible(a.Hint), visible(a.Icon), visible(a.From), visible(a.To)
+	}
+	return acts
 }
 
 // found is what a query leads to, a sentence for more than one thing or for
@@ -245,6 +264,10 @@ func (snap snapshot) route(raw, focusedClass string, start time.Time) []action.A
 			ranked = append(append(ranked, nl...), withoutRun(snap.fallback(raw))...)
 		} else if acts := sure(askSure); len(acts) > 0 {
 			ranked = append(ranked, acts...)
+		} else if id, slot, value, ok := snap.fillAdded(q, intent.Content(intent.Words(q))); ok {
+			pool := append(actions, cache.windowList()...)
+			ranked = append(ranked, namePrefixed(rank(pool, stats, ctx, q), q)...)
+			ranked = append(append(ranked, snap.withValue(id, slot, value)...), withoutRun(snap.fallback(raw))...)
 		} else if provided, ok := snap.byPrefix(strings.TrimSpace(raw)); ok {
 			ranked = append(append(ranked, provided...), snap.fallback(raw)...)
 		} else if listed := snap.addedByPrefix(strings.TrimSpace(raw)); len(listed) > 0 {

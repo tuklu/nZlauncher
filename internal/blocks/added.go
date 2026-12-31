@@ -64,6 +64,8 @@ func added() []Block {
 			a := &b.Actions[i]
 			// under its own name, it cannot speak for "shutdown"
 			a.ID, a.Dir, a.Allow = b.Name+"/"+a.ID, dir, b.Allow
+			// and it says whose it is, a "Firefox" of its own is not the app
+			a.Group, a.Hint = "", b.Name+" block"
 		}
 		list = append(list, b)
 	}

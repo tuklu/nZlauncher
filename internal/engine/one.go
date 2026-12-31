@@ -51,7 +51,7 @@ func (s snapshot) only(ctx queryContext, q string) (action.Action, bool) {
 		}
 	}
 	for _, a := range s.actions {
-		if strings.EqualFold(a.Name, q) {
+		if a.Dir == "" && strings.EqualFold(a.Name, q) {
 			return a, true
 		}
 	}

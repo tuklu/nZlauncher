@@ -2,10 +2,13 @@ package providers
 
 import (
 	"cmp"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
+	"time"
 
 	"github.com/tuklu/nZlauncher/internal/action"
 	"github.com/tuklu/nZlauncher/internal/cage"
@@ -21,18 +24,54 @@ func Plugin(word, q string) ([]action.Action, bool) {
 	if !On("plugins") {
 		return nil, false
 	}
-	path := filepath.Join(config.Dir(), "providers.d", word)
-	info, err := os.Stat(path)
-	if err != nil || info.IsDir() || info.Mode()&0o111 == 0 {
+	path, ok := plugin(word)
+	if !ok {
 		return nil, false
 	}
+	return rows(output(exec.Command(path, q))), true
+}
 
-	out, err := exec.Command(path, q).Output()
-	if err != nil {
-		return nil, true
+// IsPlugin reports whether word opens one of the user's plugins.
+func IsPlugin(word string) bool {
+	_, ok := plugin(word)
+	return ok
+}
+
+func plugin(word string) (path string, ok bool) {
+	// a path in the word would run a program from outside the folder
+	if word == "" || word != filepath.Base(word) || word == ".." {
+		return "", false
 	}
+	path = filepath.Join(config.Dir(), "providers.d", word)
+	info, err := os.Stat(path)
+	return path, err == nil && !info.IsDir() && info.Mode()&0o111 != 0
+}
 
-	return rows(out), true
+const (
+	listsWithin = 3 * time.Second
+	mostOutput  = 1 << 20
+)
+
+// output is what a list or plugin prints, nothing when it fails, takes too
+// long or never stops printing. The whole process group goes with it.
+func output(cmd *exec.Cmd) []byte {
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	out, err := cmd.StdoutPipe()
+	if err != nil || cmd.Start() != nil {
+		return nil
+	}
+	stop := func() { syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
+	late := time.AfterFunc(listsWithin, stop)
+	text, _ := io.ReadAll(io.LimitReader(out, mostOutput+1))
+	if len(text) > mostOutput {
+		stop()
+	}
+	err = cmd.Wait()
+	late.Stop()
+	if err != nil {
+		return nil
+	}
+	return text
 }
 
 // script runs a block's own list from the folder its file is in, where the
@@ -44,15 +83,11 @@ func script(a action.Action, q string) []action.Action {
 	}
 	cmd := exec.Command("sh", "-c", command, "sh", q)
 	cmd.Dir = dir
-	out, err := cmd.Output()
-	if err != nil {
-		return nil
-	}
-	acts := rows(out)
+	acts := rows(output(cmd))
 	for i := range acts {
 		if a.Dir != "" {
 			acts[i].ID = filepath.Base(a.Dir) + "/" + acts[i].ID
-			acts[i].Dir, acts[i].Allow = a.Dir, a.Allow
+			acts[i].Dir, acts[i].Allow, acts[i].Hint = a.Dir, a.Allow, a.Hint
 			acts[i].Cmd = cage.Command(acts[i])
 		}
 	}

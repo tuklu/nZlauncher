@@ -8,6 +8,7 @@ import (
 	"github.com/tuklu/nZlauncher/internal/action"
 	"github.com/tuklu/nZlauncher/internal/blocks"
 	"github.com/tuklu/nZlauncher/internal/intent"
+	"github.com/tuklu/nZlauncher/internal/portable"
 	"github.com/tuklu/nZlauncher/internal/providers"
 	"github.com/tuklu/nZlauncher/internal/shell"
 )
@@ -73,16 +74,24 @@ func canons(text string) []string {
 }
 
 // fillSlot finds the phrase the sentence fills. {sentence} goes first,
-// "remind me to turn wifi off" is no toggle, and a level last.
+// "remind me to turn wifi off" is no toggle, and a level last. Phrases of
+// added blocks are for fillAdded.
 func (s snapshot) fillSlot(q string, words []intent.Word) (id, slot, value string, ok bool) {
+	return s.fill(q, words, false)
+}
+
+// fillAdded is fillSlot for the added blocks, once nothing else took the
+// sentence: theirs may be "open {sentence}".
+func (s snapshot) fillAdded(q string, words []intent.Word) (id, slot, value string, ok bool) {
+	return s.fill(q, words, true)
+}
+
+func (s snapshot) fill(q string, words []intent.Word, added bool) (id, slot, value string, ok bool) {
 	typed := strings.Fields(strings.ToLower(q))
 	for i, w := range typed {
 		typed[i] = strings.TrimRight(w, ",?!;:.")
 	}
-	order := []string{sentenceSlot, choiceSlot, levelSlot}
-	for i := range 2 * len(order) {
-		// everything of the user's and the built-in blocks before added ones
-		slot, added := order[i%len(order)], i >= len(order)
+	for _, slot := range []string{sentenceSlot, choiceSlot, levelSlot} {
 		for _, p := range s.phrases {
 			if p.slot != slot || s.added[p.id] != added || !s.has(p.id) {
 				continue
@@ -105,6 +114,19 @@ func (s snapshot) fillSlot(q string, words []intent.Word) (id, slot, value strin
 		}
 	}
 	return "", "", "", false
+}
+
+// ownRefill is false for a row of an added block that would fill the box with
+// anything but a word of that same block: what is typed there runs outside
+// the cage, as a plugin or a shell command.
+func (s snapshot) ownRefill(a action.Action) bool {
+	q, refills := a.Refill()
+	if a.Dir == "" || !refills {
+		return true
+	}
+	word, _, _ := strings.Cut(strings.ToLower(strings.TrimSpace(q)), " ")
+	list, _, ok := s.typed(q, func(action.Action) bool { return true })
+	return ok && list.Dir == a.Dir && !providers.IsPlugin(word) && !portable.Have(word)
 }
 
 // has reports whether an entry that takes a value fits this machine.
@@ -297,6 +319,9 @@ func Filled(sentence string) (id, value string, ok bool) {
 		return "", "", false
 	}
 	q := strings.ToLower(strings.TrimSpace(sentence))
-	id, _, value, ok = snap.fillSlot(q, intent.Content(intent.Words(q)))
+	words := intent.Content(intent.Words(q))
+	if id, _, value, ok = snap.fillSlot(q, words); !ok {
+		id, _, value, ok = snap.fillAdded(q, words)
+	}
 	return id, value, ok
 }

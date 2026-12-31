@@ -175,7 +175,12 @@ func (s *state) snapshot(now time.Time) (snapshot, error) {
 			add(a)
 		}
 	}
-	actions = append(actions, s.apps...)
+	// added ones last, one called like an app is not the app
+	of := slices.IndexFunc(actions, func(a action.Action) bool { return a.Dir != "" })
+	if of < 0 {
+		of = len(actions)
+	}
+	actions = slices.Insert(actions, of, s.apps...)
 	return snapshot{actions: actions, stats: s.stats, model: s.model, ssid: s.ssid, settings: s.settings,
 		asks: s.asks, linked: linked, phrases: s.phrases, builtin: builtinActions(), added: s.added, careful: s.careful, slotted: slotted, fallbacks: fallbacks}, nil
 }
