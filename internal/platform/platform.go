@@ -5,6 +5,7 @@
 package platform
 
 import (
+	"context"
 	"bufio"
 	"os"
 	"os/exec"
@@ -79,6 +80,27 @@ func Current() Setup {
 		}
 	}
 	return s
+}
+
+const answersWithin = 500 * time.Millisecond
+
+// Ask calls a method that only reads. A service that hangs costs a moment,
+// not every query from then on.
+func Ask(service dbus.BusObject, method string, args ...any) *dbus.Call {
+	return ask(service, method, 0, args...)
+}
+
+func ask(service dbus.BusObject, method string, flags dbus.Flags, args ...any) *dbus.Call {
+	ctx, cancel := context.WithTimeout(context.Background(), answersWithin)
+	defer cancel()
+	return service.CallWithContext(ctx, method, flags, args...)
+}
+
+// Property is Ask for one property.
+func Property(service dbus.BusObject, iface, name string) (dbus.Variant, error) {
+	var v dbus.Variant
+	err := Ask(service, "org.freedesktop.DBus.Properties.Get", iface, name).Store(&v)
+	return v, err
 }
 
 // Detect looks at the machine now, without overrides.
@@ -159,7 +181,7 @@ func unitFileState(conn *dbus.Conn, unit string) string {
 // ownerProcess is the process name of whoever owns a bus name.
 func ownerProcess(conn *dbus.Conn, name string) string {
 	var pid uint32
-	if conn.BusObject().Call("org.freedesktop.DBus.GetConnectionUnixProcessID", 0, name).Store(&pid) != nil {
+	if Ask(conn.BusObject(), "org.freedesktop.DBus.GetConnectionUnixProcessID", name).Store(&pid) != nil {
 		return ""
 	}
 	comm, err := os.ReadFile("/proc/" + strconv.Itoa(int(pid)) + "/comm")
@@ -222,7 +244,7 @@ func busNames(connect func() (*dbus.Conn, error), method string) map[string]bool
 		return nil
 	}
 	var list []string
-	if conn.BusObject().Call("org.freedesktop.DBus."+method, 0).Store(&list) != nil {
+	if Ask(conn.BusObject(), "org.freedesktop.DBus."+method).Store(&list) != nil {
 		return nil
 	}
 	names := make(map[string]bool, len(list))
@@ -240,8 +262,8 @@ func notificationServer() string {
 		return ""
 	}
 	var name, vendor, version, spec string
-	call := conn.Object("org.freedesktop.Notifications", "/org/freedesktop/Notifications").
-		Call("org.freedesktop.Notifications.GetServerInformation", dbus.FlagNoAutoStart)
+	call := ask(conn.Object("org.freedesktop.Notifications", "/org/freedesktop/Notifications"),
+		"org.freedesktop.Notifications.GetServerInformation", dbus.FlagNoAutoStart)
 	if call.Store(&name, &vendor, &version, &spec) != nil {
 		return ""
 	}

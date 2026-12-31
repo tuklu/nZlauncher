@@ -44,7 +44,7 @@ var dndBackends = map[string]dndBackend{
 	"swaync": {
 		get: func(conn *dbus.Conn) (bool, error) {
 			var on bool
-			err := swaync(conn).Call("org.erikreider.swaync.cc.GetDnd", 0).Store(&on)
+			err := platform.Ask(swaync(conn), "org.erikreider.swaync.cc.GetDnd").Store(&on)
 			return on, err
 		},
 		set: func(conn *dbus.Conn, on bool) error {
@@ -53,7 +53,7 @@ var dndBackends = map[string]dndBackend{
 	},
 	"dunst": {
 		get: func(conn *dbus.Conn) (bool, error) {
-			v, err := dunst(conn).GetProperty("org.dunstproject.cmd0.paused")
+			v, err := platform.Property(dunst(conn), "org.dunstproject.cmd0", "paused")
 			on, _ := v.Value().(bool)
 			return on, err
 		},
@@ -64,7 +64,7 @@ var dndBackends = map[string]dndBackend{
 }
 
 func makoModes(conn *dbus.Conn) ([]string, error) {
-	v, err := conn.Object("org.freedesktop.Notifications", "/fr/emersion/Mako").GetProperty("fr.emersion.Mako.Modes")
+	v, err := platform.Property(conn.Object("org.freedesktop.Notifications", "/fr/emersion/Mako"), "fr.emersion.Mako", "Modes")
 	modes, _ := v.Value().([]string)
 	return modes, err
 }

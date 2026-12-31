@@ -4,6 +4,8 @@ import (
 	"fmt"
 
 	"github.com/godbus/dbus/v5"
+
+	"github.com/tuklu/nZlauncher/internal/platform"
 )
 
 // iwd exports everything through one ObjectManager: devices, stations, the
@@ -27,7 +29,7 @@ type managedObjects map[dbus.ObjectPath]map[string]map[string]dbus.Variant
 
 func iwdObjects(conn *dbus.Conn) (managedObjects, error) {
 	var objects managedObjects
-	err := conn.Object(iwdBus, "/").Call("org.freedesktop.DBus.ObjectManager.GetManagedObjects", 0).Store(&objects)
+	err := platform.Ask(conn.Object(iwdBus, "/"), "org.freedesktop.DBus.ObjectManager.GetManagedObjects").Store(&objects)
 	return objects, err
 }
 
@@ -62,7 +64,7 @@ func iwdFetch(conn *dbus.Conn) (State, error) {
 				Path   dbus.ObjectPath
 				Signal int16
 			}
-			conn.Object(iwdBus, path).Call("net.connman.iwd.Station.GetOrderedNetworks", 0).Store(&ordered)
+			platform.Ask(conn.Object(iwdBus, path), "net.connman.iwd.Station.GetOrderedNetworks").Store(&ordered)
 			for _, o := range ordered {
 				signal[o.Path] = dbmPercent(int(o.Signal) / 100)
 			}

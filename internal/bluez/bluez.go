@@ -9,6 +9,8 @@ import (
 	"sync"
 
 	"github.com/godbus/dbus/v5"
+
+	"github.com/tuklu/nZlauncher/internal/platform"
 )
 
 type Device struct {
@@ -75,7 +77,7 @@ func watch(conn *dbus.Conn) {
 
 func fetch(conn *dbus.Conn) (State, error) {
 	var objects map[dbus.ObjectPath]map[string]map[string]dbus.Variant
-	err := conn.Object("org.bluez", "/").Call("org.freedesktop.DBus.ObjectManager.GetManagedObjects", 0).Store(&objects)
+	err := platform.Ask(conn.Object("org.bluez", "/"), "org.freedesktop.DBus.ObjectManager.GetManagedObjects").Store(&objects)
 	if err != nil {
 		return State{}, err
 	}

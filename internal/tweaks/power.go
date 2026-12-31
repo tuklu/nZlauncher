@@ -38,7 +38,7 @@ func Power() (PowerState, bool) {
 		return PowerState{}, false
 	}
 	var props map[string]dbus.Variant
-	if conn.Object(powerBus, powerPath).Call("org.freedesktop.DBus.Properties.GetAll", 0, powerIface).Store(&props) != nil {
+	if platform.Ask(conn.Object(powerBus, powerPath), "org.freedesktop.DBus.Properties.GetAll", powerIface).Store(&props) != nil {
 		return PowerState{}, false
 	}
 	s := PowerState{Daemon: daemon}

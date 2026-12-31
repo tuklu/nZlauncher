@@ -6,6 +6,8 @@ import (
 	"sync"
 
 	"github.com/godbus/dbus/v5"
+
+	"github.com/tuklu/nZlauncher/internal/platform"
 )
 
 const (
@@ -52,14 +54,14 @@ func settingsChanged(sig *dbus.Signal) {
 
 func getAll(conn *dbus.Conn, path dbus.ObjectPath, iface string) (map[string]dbus.Variant, error) {
 	var props map[string]dbus.Variant
-	err := conn.Object(nmBus, path).Call("org.freedesktop.DBus.Properties.GetAll", 0, iface).Store(&props)
+	err := platform.Ask(conn.Object(nmBus, path), "org.freedesktop.DBus.Properties.GetAll", iface).Store(&props)
 	return props, err
 }
 
 // nmWifiDevice is the first Wi-Fi device and its interface name.
 func nmWifiDevice(conn *dbus.Conn) (dbus.ObjectPath, string, error) {
 	var devices []dbus.ObjectPath
-	if err := conn.Object(nmBus, nmPath).Call("org.freedesktop.NetworkManager.GetDevices", 0).Store(&devices); err != nil {
+	if err := platform.Ask(conn.Object(nmBus, nmPath), "org.freedesktop.NetworkManager.GetDevices").Store(&devices); err != nil {
 		return "", "", err
 	}
 	for _, d := range devices {
@@ -81,13 +83,13 @@ func nmProfiles(conn *dbus.Conn) map[string]dbus.ObjectPath {
 		return nmKnown.profiles
 	}
 	var paths []dbus.ObjectPath
-	if conn.Object(nmBus, nmSettings).Call("org.freedesktop.NetworkManager.Settings.ListConnections", 0).Store(&paths) != nil {
+	if platform.Ask(conn.Object(nmBus, nmSettings), "org.freedesktop.NetworkManager.Settings.ListConnections").Store(&paths) != nil {
 		return nmKnown.profiles
 	}
 	profiles := map[string]dbus.ObjectPath{}
 	for _, p := range paths {
 		var settings map[string]map[string]dbus.Variant
-		if conn.Object(nmBus, p).Call("org.freedesktop.NetworkManager.Settings.Connection.GetSettings", 0).Store(&settings) != nil {
+		if platform.Ask(conn.Object(nmBus, p), "org.freedesktop.NetworkManager.Settings.Connection.GetSettings").Store(&settings) != nil {
 			continue
 		}
 		if ssid, ok := settings["802-11-wireless"]["ssid"].Value().([]byte); ok {
