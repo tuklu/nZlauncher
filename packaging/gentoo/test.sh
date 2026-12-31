@@ -15,7 +15,8 @@ nzlauncher --version
 nzlauncher query "5 km to miles" | grep "3.10686"
 test -e /usr/lib/systemd/user/nzlauncher.service
 # GTK takes an hour to build, finding everything it needs is enough
-USE=wayland emerge -p --quiet nzlauncher-bin | grep -E "gtk|nzlauncher"
+eselect profile set default/linux/amd64/23.0/desktop
+emerge -p --quiet nzlauncher-bin | grep -E "gtk|nzlauncher"
 IN
 )
 docker run --rm --volumes-from portage -v "$overlay:/var/db/repos/nzlauncher" \
