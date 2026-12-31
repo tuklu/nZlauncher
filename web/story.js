@@ -10,6 +10,7 @@ const phone = matchMedia("(max-width: 44rem)");
 
 const FILMS = { throw: 32, ride: 36 };
 const SCALE = 10.3 / 8.6; // the ride is filmed from further back
+const CAUGHT = .64 + .32 * 9.5 / 35; // from frame 10 of the ride the ring is in the picture
 
 // how far p is from a to b, eased, 0 to 1
 function during(p, a, b) {
@@ -84,23 +85,27 @@ function draw(p) {
   const grown = between(1 + aside * (small ? -.18 : .10), small ? 1 : .94, ride) * (riding ? SCALE : 1);
   const bob = riding ? Math.sin(p * 90) * high * .012 * ride : 0;
   const y = (riding ? size * between(.09, small ? -.10 : -.01, ride) : 0) - jump * high * .12 + bob + (small ? 0 : (1 - aside) * (1 - ride) * high * .09);
-  actor.style.transform = `translate(${x}px, ${y}px) rotate(${riding ? jump * -7 + (1 - ride) * ride * 24 : 0}deg) scale(${grown})`;
+  const lean = riding ? jump * -7 + (1 - ride) * ride * 24 : 0;
+  actor.style.transform = `translate(${x}px, ${y}px) rotate(${lean}deg) scale(${grown})`;
   if (riding) show(actor.firstElementChild, "ride", steady(p, .64, .96) * (FILMS.ride - 1));
   else show(actor.firstElementChild, "throw", steady(p, .015, .30) * (FILMS.throw - 1));
   // a point of the picture, on the stage
-  const spot = (left, top) => [wide / 2 + x + (left - .5) * size * grown, high - floor + y - (1 - top) * size * grown];
+  const spot = (left, top) => {
+    const a = (left - .5) * size * grown, b = (top - 1) * size * grown, turn = lean * Math.PI / 180;
+    return [wide / 2 + x + a * Math.cos(turn) - b * Math.sin(turn), high - floor + y + a * Math.sin(turn) + b * Math.cos(turn)];
+  };
 
   // the ring leaves his hand, opens into the launcher, shuts again and flies back
   const box = { x: panel.offsetLeft, y: panel.offsetTop, w: panel.offsetWidth, h: panel.offsetHeight };
   const open = during(p, .285, .38) * (1 - during(p, .63, .70));
   const closed = box.h * .55, across = between(closed, Math.hypot(box.w, box.h) * 1.12, open);
   const back = p > .5;
-  const fly = back ? 1 - during(p, .695, .735) : during(p, .205, .29);
+  const fly = back ? 1 - during(p, .69, CAUGHT) : during(p, .205, .29);
   const [handX, handY] = back ? spot(.661, .34) : spot(.75, .415);
   const inHand = (back ? 1.27 / 10.3 : 1.27 / 8.6) * size * grown;
-  hoop.style.opacity = (p > .205 && p < .735) ? 1 - during(open, .75, 1) : 0;
+  hoop.style.opacity = (p > .205 && p < CAUGHT) ? 1 - during(open, .75, 1) : 0;
   const lift = Math.sin(Math.PI * fly) * high * .16;
-  hoop.style.transform = `translate(${between(handX, box.x, fly)}px, ${between(handY, box.y, fly) - lift}px) rotate(${p * 2600}deg) scale(${between(inHand, across, fly) / 200 * 1.09})`;
+  hoop.style.transform = `translate(${between(handX, box.x, fly)}px, ${between(handY, box.y, fly) - lift}px) rotate(${p * 2600}deg) scale(${between(inHand, across, fly) / 1000 * 1.09})`;
   panel.style.clipPath = `circle(${open > 0 ? across * .46 : 0}px)`;
   panel.style.visibility = open > 0 ? "visible" : "hidden";
   type(WORDS.slice(0, Math.round(steady(p, .39, .48) * WORDS.length)));

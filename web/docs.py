@@ -6,6 +6,7 @@ Reads the Markdown the docs use: headings, paragraphs, lists, tables, code, link
 import html
 import json
 import re
+import shutil
 from pathlib import Path
 
 root = Path(__file__).parent.parent
@@ -40,6 +41,7 @@ def inline(text: str, home: str) -> str:
             made.append(html.escape(part, quote=False))
     text = "".join(made)
     text = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", text, flags=re.S)
+    text = re.sub(r"!\[([^\]]*)\]\((images/[^)\s]+)\)", r'<img src="\2" alt="\1" loading="lazy">', text)
     text = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", lambda m: f'<a href="{link(m[2], home)}">{m[1]}</a>', text)
     return re.sub(r"&lt;(https?://[^\s&]+)&gt;", r'<a href="\1">\1</a>', text)
 
@@ -160,4 +162,5 @@ def build(out: Path, page: str) -> None:
 <h1>Ask him how</h1>
 <div class="search"><input type="search" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off"><ul class="hits" hidden></ul></div>
 <ul class="shelf">{cards}</ul></div></main>'''))
+    shutil.copytree(root / "docs" / "images", out / "images", dirs_exist_ok=True)
     (out / "search.json").write_text(json.dumps(index, ensure_ascii=False))

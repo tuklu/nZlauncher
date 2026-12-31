@@ -326,6 +326,93 @@ Leave a key out and its default is used.
 | `.nz-list row`, `.nz-list row:selected` | each row |
 | `.nz-name` | result name |
 | `.nz-badge` | group badge |
+| `.nz-convert` | a conversion, shown as two halves |
+| `.nz-from`, `.nz-arrow`, `.nz-to` | what you asked, the arrow, the answer |
+| `.nz-preview`, `.nz-preview-text` | the pane beside the list for images and text |
+
+Only colors, sizes, fonts and borders, and it can look like another program.
+These four are the same launcher with a different `nz-gtk.css`. They're examples
+and don't come with it.
+
+Dark, with a conversion in two tiles:
+
+![A dark launcher with 100 USD in one tile and 94.37 EUR in the other](images/theme-halves.webp)
+
+Square and monospace, to match a tiling setup:
+
+![A dark blue launcher with square corners and a monospace font](images/theme-tiling.webp)
+
+Light, with a big search box:
+
+![A white launcher with a thin 100 USD and a bold 94.37 EUR](images/theme-paper.webp)
+
+neZha's colors:
+
+![A jade launcher with thick dark outlines and a yellow selected row](images/theme-firewheel.webp)
+
+This is all of the square one:
+
+```css
+window.nz {
+  background: #1a1b26;
+  color: #a9b1d6;
+  border: 2px solid #7aa2f7;
+  border-radius: 0;
+  font-family: "JetBrainsMono Nerd Font", monospace;
+}
+.nz-entry {
+  font-size: 16px;
+  margin: 16px 16px 8px;
+  padding: 8px 12px;
+  border: 1px solid #3b4261;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  outline: none;
+  color: #c0caf5;
+}
+.nz-entry image {
+  color: #7aa2f7;
+}
+.nz-list {
+  background: none;
+  color: inherit;
+  margin: 0 16px 16px;
+}
+.nz-list row {
+  padding: 7px 12px;
+  border-radius: 0;
+  border-left: 3px solid transparent;
+}
+.nz-list row:selected {
+  background: #24283b;
+  color: #7aa2f7;
+  border-left-color: #7aa2f7;
+}
+.nz-name {
+  font-size: 14px;
+}
+.nz-badge {
+  font-size: 12px;
+  color: #565f89;
+}
+.nz-convert {
+  padding: 14px 0;
+}
+.nz-from, .nz-to {
+  font-size: 22px;
+}
+.nz-from {
+  color: #a9b1d6;
+}
+.nz-arrow {
+  color: #bb9af7;
+  font-size: 22px;
+}
+.nz-to {
+  color: #9ece6a;
+}
+```
 
 ## Data
 

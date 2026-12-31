@@ -683,13 +683,16 @@ def leg(hip, knee, ankle, toe):
     side = way.cross(Vector((0, 0, 1))).normalized() * (1 if hip.x < ankle.x else -1)  # towards the little toe
     side = side if side.x * (ankle.x - hip.x) > 0 else -side
     up = side.cross(way); up = up if up.z > 0 else -up
-    ball_ = toe - way * .02
+    ball_ = toe - way * .06
     merge([tube([(*knee.lerp(ankle, .8), .09), (*ankle, .098), (*(ankle - up * .07 - way * .03), .10)], SKIN, around=16, line=0),
-           tube([(*(ankle - way * .11 - up * .09), .085), (*(ankle + way * .05 - up * .05), .115), (*(ball_ - side * .035), .085)], SKIN, around=20, line=0),
-           tube([(*(ankle - up * .10), .085), (*(ball_ + side * .065), .072)], SKIN, around=16, line=0)], .015, 5)
-    for k, (across, long, fat) in enumerate(((-.085, .125, .058), (-.012, .115, .040), (.046, .100, .037), (.098, .080, .034), (.142, .055, .031))):
-        root = ball_ + side * across - up * .012 + way * (.035 - .10 * max(0, across))
-        tube([(*root, fat * .85), (*(root + way * long * .55 + up * .014), fat * .95), (*(root + way * long), fat), (*(root + way * (long + fat * .55) - up * .012), fat * .55)], SKIN, around=14, name="toe", steps=5, line=.013)
+           tube([(*(ankle - way * .11 - up * .09), .085), (*(ankle + way * .05 - up * .05), .115), (*(ball_ - side * .070), .078)], SKIN, around=20, line=0),
+           tube([(*(ankle - up * .08), .095), (*(ball_ + side * .020), .074)], SKIN, around=16, line=0),
+           tube([(*(ankle - up * .10), .080), (*(ball_ + side * .115 - way * .03), .060)], SKIN, around=16, line=0)], .015, 5)
+    for across, long, fat in ((-.098, .150, .050), (-.012, .150, .031), (.056, .130, .029), (.118, .105, .027), (.174, .078, .025)):
+        root = ball_ + side * across - up * .012 + way * (.02 - .16 * max(0, across))
+        ahead = (way + side * (across - .03) * .9).normalized()
+        tip = root + ahead * long
+        tube([(*root, fat * .80), (*(root + ahead * long * .5 + up * .018), fat * .84), (*(tip - ahead * fat * .3), fat), (*(tip + ahead * fat * .45 - up * .008), fat * .72)], SKIN, around=16, name="toe", steps=6, line=.010)
 
 
 def torso(sway=0.0):

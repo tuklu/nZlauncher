@@ -22,7 +22,7 @@
 .hint span { background: #fff; border: 4px solid var(--ink); border-radius: 99px; padding: .4rem 1.2rem; }
 .caption { left: 26%; right: 0; top: 13vh; text-align: center; opacity: 0; padding-inline: 1.25rem; font-size: clamp(2.6rem, 7vw, 5.6rem); }
 .done { left: 0; right: 0; top: 11vh; text-align: center; opacity: 0; color: var(--gold); padding-inline: 1rem; font-size: clamp(3.4rem, 11vw, 8.5rem); }
-.hoop { left: 0; top: 0; width: 200px; margin: -100px; opacity: 0; will-change: transform; }
+.hoop { left: 0; top: 0; width: 1000px; max-width: none; margin: -500px; opacity: 0; }
 .window { left: 63%; top: 56%; width: min(44rem, 58vw); transform: translate(-50%, -50%); clip-path: circle(0); padding: .9rem .6rem .7rem; border-radius: 16px; background: #181820; color: #f4f1f6; font-size: 1.05rem; }
 .window p { display: flex; align-items: center; gap: .7rem; margin: 0 .4rem .5rem; padding: .7rem .9rem; border-radius: 10px; background: #2c2c38; font-size: 1.25rem; outline: 2px solid #6b6780; }
 .window p b { font-weight: 400; white-space: pre; border-right: 2px solid; }
@@ -45,6 +45,10 @@
 .typos div div { display: grid; grid-template-columns: 1fr 1fr; gap: .2rem 2rem; padding-block: 1.1rem; border-top: 3px solid var(--ink); align-items: baseline; }
 .typos dt { font-size: clamp(1.4rem, 3.6vw, 2.4rem); font-weight: 700; line-height: 1.15; }
 .typos dd { font-size: 1.2rem; }
+.looks { padding-block: 6rem; }
+.looks p { max-width: 36rem; margin-top: 1.25rem; font-size: 1.2rem; }
+.looks div { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 2.5rem; }
+.looks img { width: 100%; height: auto; }
 .ask { background: var(--jade); overflow: hidden; }
 .ask .wrap { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 2rem; }
 .ask p { max-width: 32rem; margin-top: 1.25rem; font-size: 1.2rem; }
@@ -56,7 +60,7 @@
 .get .command button { background: var(--red); color: #fff; }
 @media (max-width: 44rem) {
   .ask .wrap { grid-template-columns: 1fr; padding-top: 4rem; }
-  .typos div div { grid-template-columns: 1fr; }
+  .typos div div, .looks div { grid-template-columns: 1fr; }
   .title { top: 14vh; font-size: 17vw; }
   .actor { bottom: 1rem; }
   .caption { left: 0; }
@@ -102,8 +106,8 @@
         <p aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#search"/></svg><b>my eyes hurt</b></p>
         <ul aria-hidden="true"></ul>
       </div>
-      <div class="actor" aria-hidden="true"><canvas width="640" height="640"></canvas><img src="art/stand.webp" alt="" width="1100" height="1100"></div>
-      <img class="hoop" src="art/hoop.webp" alt="" width="500" height="500">
+      <div class="actor" aria-hidden="true"><canvas width="1200" height="1200"></canvas><img src="art/stand.webp" alt="" width="1100" height="1100"></div>
+      <img class="hoop" src="art/hoop.webp" alt="" width="1000" height="1000">
       <p class="hint"><span>Scroll and watch him work</span></p>
       <p class="done big">Better?</p>
     </div>
@@ -129,6 +133,18 @@
         <a class="button" href="blocks.html">Find a block</a>
       </div>
       <img class="ride" src="art/ride.webp" alt="neZha riding his two fire wheels" width="1100" height="1100" loading="lazy">
+    </div>
+  </section>
+
+  <section class="looks wrap">
+    <h2>Dress it your way</h2>
+    <p>Same launcher, four stylesheets. It's plain CSS, so it can match your desktop or
+    look like nothing else. <a href="docs/configuration.html#gtk-theme">How to make yours</a></p>
+    <div>
+      <img src="docs/images/theme-halves.webp" alt="A dark theme with 100 USD in one tile and 94.37 EUR in the other" width="1100" height="724" loading="lazy">
+      <img src="docs/images/theme-tiling.webp" alt="A dark blue theme with square corners and a monospace font" width="1100" height="724" loading="lazy">
+      <img src="docs/images/theme-paper.webp" alt="A white theme with large, light type" width="1100" height="724" loading="lazy">
+      <img src="docs/images/theme-firewheel.webp" alt="A theme in neZha's colors with thick outlines" width="1100" height="724" loading="lazy">
     </div>
   </section>
 

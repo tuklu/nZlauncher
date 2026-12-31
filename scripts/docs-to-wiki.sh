@@ -8,6 +8,7 @@ set -euo pipefail
 repo=${1:?repo root}
 wiki=${2:?wiki dir}
 blob="https://github.com/tuklu/nZlauncher/blob/main"
+raw="https://raw.githubusercontent.com/tuklu/nZlauncher/dev"
 
 # docs file -> wiki page name, in sidebar order
 pages=(
@@ -32,10 +33,11 @@ done
 # Any other relative link points back into the repo on GitHub.
 # $2 is where the source file lives relative to the repo root ("" or "docs/").
 rewrite_links() {
-    PAGE_MAP="$page_map" BLOB="$blob" SRC_DIR="$2" perl -pe '
+    PAGE_MAP="$page_map" BLOB="$blob" RAW="$raw" SRC_DIR="$2" perl -pe '
         BEGIN {
             %page = map { split /=/ } split /;/, $ENV{PAGE_MAP};
         }
+        s{!\[([^\]]*)\]\((images/[^)\s]+)\)}{![$1]($ENV{RAW}/docs/$2)}g;
         s{\]\(([^)\s]+)\)}{
             my $target = $1;
             my ($path, $anchor) = split /#/, $target, 2;

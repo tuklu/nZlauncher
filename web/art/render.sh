@@ -10,7 +10,7 @@ render() { blender -b --factory-startup -P nezha.py -- "$@" >/dev/null; }
 render stand smirk 1100 32 "$work/stand.png"
 render throw grin 1100 32 "$work/throw.png"
 render ride grin 1100 32 "$work/ride.png"
-render hoop smirk 500 32 "$work/hoop.png"
+render hoop smirk 1000 32 "$work/hoop.png"
 render head grin 420 32 "$work/grin.png"
 render head lost 420 32 "$work/lost.png"
 render wheel smirk 500 32 "$work/wheel.png"
@@ -30,11 +30,11 @@ magick montage "$work"/look-{0..14}.png -tile 5x3 -geometry 420x420+0+0 -backgro
 for film in throw:15:31 ride:17:35; do
     IFS=: read -r name half last <<< "$film"
     mkdir -p "$work/$name" "$name"
-    render "film:$name" "0:$half" 640 20 "$work/$name" &
+    render "film:$name" "0:$half" 1200 20 "$work/$name" &
     first=$!
-    render "film:$name" "$((half + 1)):$last" 640 20 "$work/$name"
+    render "film:$name" "$((half + 1)):$last" 1200 20 "$work/$name"
     wait "$first"
     for frame in "$work/$name"/*.png; do
-        magick "$frame" -define webp:method=6 -define webp:alpha-quality=80 -quality 80 "$name/$(basename "$frame" .png).webp"
+        magick "$frame" -define webp:method=6 -define webp:alpha-quality=80 -quality 74 "$name/$(basename "$frame" .png).webp"
     done
 done
