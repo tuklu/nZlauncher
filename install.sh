@@ -45,7 +45,8 @@ EOF
 
 start_daemon() {
     if [[ $EUID != 0 ]] && systemctl --user daemon-reload 2>/dev/null; then
-        if systemctl --user enable --now nzlauncher; then
+        # restart: after an update the old one would keep answering
+        if systemctl --user enable nzlauncher && systemctl --user restart nzlauncher; then
             say "the daemon runs, and starts when you log in"
         else
             say "the daemon did not start, see: systemctl --user status nzlauncher"
@@ -62,9 +63,10 @@ both() {
     root "$@" nzlauncher-gtk || say "no GTK window here, only the terminal one"
 }
 
+no_package=3
 install_package() {
     if [[ -e /run/ostree-booted ]]; then
-        return 1 # the system is read-only, /usr/local is not
+        return "$no_package" # the system is read-only, /usr/local is not
     elif command -v apt-get >/dev/null && served "deb/dists/$CHANNEL/InRelease"; then
         put nzlauncher.gpg /etc/apt/keyrings/nzlauncher.gpg
         echo "deb [signed-by=/etc/apt/keyrings/nzlauncher.gpg] $SITE/deb $CHANNEL main" |
@@ -89,7 +91,7 @@ install_package() {
         yes | root xbps-install -S >/dev/null || true
         both xbps-install -y
     else
-        return 1
+        return "$no_package"
     fi
 }
 
@@ -107,6 +109,9 @@ if [[ ${NZ_BUILD:-0} != 1 && ${NZ_BINARY:-0} != 1 ]]; then
         next_steps
         exit 0
     fi
+    if [[ $result != "$no_package" ]]; then
+        fail "the package manager failed, see above. NZ_BINARY=1 installs without it"
+    fi
     say "no package for this system, installing the binaries"
     if [[ $CHANNEL == testing ]]; then say "release candidates only come as packages, this is the stable version"; fi
 fi
@@ -121,7 +126,13 @@ case $(uname -m) in x86_64) arch=amd64 ;; aarch64) arch=arm64 ;; *) arch="" ;; e
 if [[ ${NZ_BUILD:-0} != 1 && -n $arch ]] && command -v curl >/dev/null; then
     say "trying prebuilt release"
     if curl -fsSL -o "$workdir/nzlauncher" "$RELEASE_URL/nzlauncher-linux-$arch" 2>/dev/null &&
-       curl -fsSL -o "$workdir/nzlauncher-gtk" "$RELEASE_URL/nzlauncher-gtk-linux-$arch" 2>/dev/null; then
+       curl -fsSL -o "$workdir/nzlauncher-gtk" "$RELEASE_URL/nzlauncher-gtk-linux-$arch" 2>/dev/null &&
+       curl -fsSL -o "$workdir/SHA256SUMS" "$RELEASE_URL/SHA256SUMS" 2>/dev/null; then
+        for binary_name in nzlauncher nzlauncher-gtk; do
+            want=$(awk -v f="$binary_name-linux-$arch" '$2 == f { print $1 }' "$workdir/SHA256SUMS")
+            got=$(sha256sum "$workdir/$binary_name" | cut -d' ' -f1)
+            [[ -n $want && $want == "$got" ]] || fail "$binary_name is not what the release has, try again"
+        done
         chmod +x "$workdir/nzlauncher" "$workdir/nzlauncher-gtk"
         # the GTK face would open a window if run, so check its libraries instead
         if ldd "$workdir/nzlauncher-gtk" 2>/dev/null | grep -q 'not found'; then
