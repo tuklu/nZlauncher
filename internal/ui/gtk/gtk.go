@@ -59,15 +59,28 @@ func gtkCSSPath() string {
 const defaultGTKCSS = `/* nZlauncher GTK theme - edit freely */
 window.nz {
   background: rgba(24, 24, 32, 0.94);
+  color: #f4f1f6;
   border-radius: 16px;
 }
+window.nz headerbar, window.nz headerbar button {
+  color: inherit;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
 .nz-entry {
+  color: inherit;
+  background: alpha(currentColor, 0.1);
   font-size: 17px;
   margin: 14px 14px 6px 14px;
   border-radius: 10px;
   padding: 6px 10px;
 }
+.nz-entry image {
+  color: inherit;
+}
 .nz-list {
+  color: inherit;
   background: transparent;
   margin: 0 8px 10px 8px;
 }
