@@ -157,6 +157,13 @@ times. Use a model of 4B or more, like [Qwen3 4B](https://ollama.com/library/qwe
 too often. Another server or
 model goes in `config.toml` under `[ai]`.
 
+## Blocks to add
+
+The [website](https://tuklu.github.io/nZlauncher) has a search over what is
+built in and a few more blocks to add. They are in [web/blocks](../web/blocks).
+To share yours, send a pull request with it there: the first two lines are its
+title and what it does.
+
 ## The same thing on another machine
 
 Give several entries one `id`. The first one that fits the machine is used:

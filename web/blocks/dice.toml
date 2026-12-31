@@ -1,0 +1,17 @@
+# Coin and dice
+# For when you can't decide.
+[[action]]
+id = "coin"
+name = "Flip a Coin"
+icon = "󰆬"
+cmd = "true"
+tells = "shuf -n 1 -e Heads Tails"
+say = ["flip a coin", "heads or tails", "toss a coin"]
+
+[[action]]
+id = "die"
+name = "Roll a Die"
+icon = "󰇎"
+cmd = "true"
+tells = "shuf -n 1 -i 1-6"
+say = ["roll a die", "roll the dice", "throw a dice"]

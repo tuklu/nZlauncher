@@ -1,0 +1,12 @@
+# Dad joke
+# A bad joke in the results, from icanhazdadjoke.com.
+needs = ["network"]
+
+[[action]]
+id = "joke"
+name = "Tell Me a Joke"
+icon = "󰱰"
+cmd = "true"
+tells = "curl -fsS -m 1 -H 'Accept: text/plain' https://icanhazdadjoke.com | tr '\\r\\n' '  '"
+requires = ["curl"]
+say = ["tell me a joke", "make me laugh", "i am bored"]

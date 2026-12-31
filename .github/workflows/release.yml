@@ -153,7 +153,8 @@ jobs:
             packaging/linux/repo.sh "$channel" site "$channel" "https://tuklu.github.io/nZlauncher"
           done
           rm -f "$GPG_KEY_FILE" "$RSA_KEY_FILE"
-          cp -r install.sh web/. site/
+          python3 web/index.py site/blocks.json
+          cp -r install.sh web/index.html web/font web/blocks site/
 
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }

@@ -1,0 +1,12 @@
+# Weather
+# What it is like outside, from wttr.in. It works out where you are from your internet address.
+needs = ["network"]
+
+[[action]]
+id = "weather"
+name = "Weather"
+icon = "󰖐"
+cmd = "xdg-open https://wttr.in"
+tells = "curl -fsS -m 1 'https://wttr.in/?format=%t,+feels+like+%f,+%C'"
+requires = ["curl"]
+say = ["weather", "how is the weather", "is it cold outside", "do i need an umbrella", "will it rain"]

@@ -1,0 +1,10 @@
+# Is it up?
+# Checks whether a website answers from your machine.
+needs = ["network", "desktop"]
+
+[[action]]
+id = "site-up"
+words = ["ping"]
+list = "host=$(printf %s \"$1\" | tr -dc 'A-Za-z0-9.-'); [ -n \"$host\" ] || exit 0; case $host in *.*) ;; *) host=$host.com ;; esac; printf 'up\\tif curl -sL -m 5 -o /dev/null https://%s; then notify-send \"%s is up\"; else notify-send \"%s does not answer\"; fi\\t󰖟  Is %s up?\\n' \"$host\" \"$host\" \"$host\" \"$host\""
+requires = ["curl", "notify-send"]
+say = ["website working {rest}", "check website {rest}"]

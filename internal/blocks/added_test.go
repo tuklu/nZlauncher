@@ -94,3 +94,17 @@ func TestAddedCannotLeaveTheCage(t *testing.T) {
 		}
 	}
 }
+
+// The website offers these for "nzlauncher blocks add".
+func TestWebsiteBlocks(t *testing.T) {
+	files, _ := filepath.Glob("../../web/blocks/*.toml")
+	if len(files) == 0 {
+		t.Fatal("no blocks in web/blocks")
+	}
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	for _, file := range files {
+		if _, err := Inspect(file); err != nil {
+			t.Error(err)
+		}
+	}
+}

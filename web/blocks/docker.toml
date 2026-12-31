@@ -1,0 +1,10 @@
+# Docker containers
+# Lists yours, Enter starts or stops one.
+needs = ["all"]
+
+[[action]]
+id = "containers"
+words = ["docker", "containers"]
+list = "docker ps -a --format '{{.Names}} {{.State}}' | grep -i -- \"${1:-}\" | while read -r name state; do if [ \"$state\" = running ]; then printf 'docker:%s\\tdocker stop %s\\t󰡨  Stop %s\\n' \"$name\" \"$name\" \"$name\"; else printf 'docker:%s\\tdocker start %s\\t󰡨  Start %s\\n' \"$name\" \"$name\" \"$name\"; fi; done"
+requires = ["docker"]
+say = ["show my containers", "docker containers", "stop the container {rest}", "start the container {rest}"]

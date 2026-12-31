@@ -235,6 +235,15 @@ GPG_KEY_FILE=/tmp/nz/keys/gpg RSA_KEY_FILE=/tmp/nz/keys/rsa \
 packaging/linux/test.sh debian:13 /tmp/nz/site testing
 ```
 
+## Website
+
+`web/` is the page at <https://tuklu.github.io/nZlauncher>, published with each
+release. To see it:
+
+```sh
+cd web && python3 index.py blocks.json && python3 -m http.server
+```
+
 ## Style
 
 - functional over OOP, stdlib first, tables where they fit

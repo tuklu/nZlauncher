@@ -1,0 +1,7 @@
+# Oracle
+# Start with "should i" and it answers. Do not blame it.
+[[action]]
+id = "oracle"
+words = ["should", "oracle"]
+list = "printf 'oracle\ttrue\t󰈸  %s\n' \"$(shuf -n 1 -e 'Yes' 'No' 'Yes, but back up first' 'Not on a Friday' 'Sleep on it' 'Obviously' 'Ask your cat' 'Only if it scares you a bit')\""
+say = ["ask the oracle", "magic eight ball"]

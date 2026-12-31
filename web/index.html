@@ -3,300 +3,358 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>nZlauncher, a Linux launcher that takes plain English</title>
-<meta name="description" content="Open apps, find files and control your Linux desktop by typing what you want, typos included. Free, open source, runs on your machine.">
-<meta name="theme-color" content="#0c1d4d">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e5392f'/%3E%3Ccircle cx='9' cy='9' r='4' fill='%230b1738'/%3E%3Ccircle cx='23' cy='9' r='4' fill='%230b1738'/%3E%3Ccircle cx='16' cy='18' r='9' fill='%230b1738'/%3E%3C/svg%3E">
+<title>nZlauncher: tell your Linux desktop what you want</title>
+<meta name="description" content="A Linux launcher you talk to in plain English. Search what it can do and add more with blocks. Free and open source.">
+<meta name="theme-color" content="#d9301f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='%231d1024'%3E%3Ccircle cx='13' cy='15' r='11'/%3E%3Ccircle cx='51' cy='15' r='11'/%3E%3Ccircle cx='32' cy='37' r='25'/%3E%3C/g%3E%3Cpath d='M13 38h38q0 20-19 20T13 38z' fill='%23ffcba4'/%3E%3Ccircle cx='24' cy='44' r='4'/%3E%3Ccircle cx='40' cy='44' r='4'/%3E%3C/svg%3E">
+<link rel="preload" href="font/dela-gothic-one.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face {
-  font-family: "Radio Canada Big";
-  src: url("font/radio-canada-big.woff2") format("woff2");
-  font-weight: 400 700;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Antonio";
-  src: url("font/antonio.woff2") format("woff2");
-  font-weight: 100 700;
-  font-display: swap;
-}
+@font-face { font-family: "Dela Gothic One"; src: url("font/dela-gothic-one.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Radio Canada Big"; src: url("font/radio-canada-big.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
 :root {
-  --night: #0b1738;
-  --lamp: #ffb454;
-  --sun: #ffdf8a;
-  --cloud: #dfe8fb;
-  --haze: #a9bbe3;
+  --red: #d9301f;
+  --ink: #1d1024;
+  --gold: #ffc533;
+  --skin: #ffcba4;
+  --grey: #6b6070;
   --mono: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", Menlo, monospace;
-  color-scheme: dark;
+  color-scheme: light;
 }
 * { box-sizing: border-box; margin: 0; }
-body {
-  font: 400 1.125rem/1.55 "Radio Canada Big", system-ui, sans-serif;
-  color: var(--cloud);
-  background: var(--night);
-}
+body { font: 400 1.0625rem/1.5 "Radio Canada Big", system-ui, sans-serif; color: var(--ink); background: #fff; }
 a { color: inherit; text-underline-offset: .2em; }
-a:hover { color: var(--lamp); }
-:focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; border-radius: 4px; }
-.wrap { width: min(100% - 2.5rem, 68rem); margin-inline: auto; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.wrap { width: min(100% - 2rem, 46rem); margin-inline: auto; }
 
-.hero {
-  position: relative; overflow: hidden; isolation: isolate;
-  padding-bottom: 25rem;
-  background: linear-gradient(#0c1d4d, #17397a 45%, #2d5296 62%, #8a4c7e 76%, #e8584c 87%, #ff9350 95%);
+.top { background: var(--red); color: #fff; overflow: hidden; }
+nav { display: flex; gap: 1.5rem; padding: 1.25rem clamp(1rem, 4vw, 2.5rem); font-weight: 600; }
+nav a { text-decoration: none; }
+nav a:hover { text-decoration: underline; }
+nav a:first-child { margin-right: auto; }
+h1, h2 { font-family: "Dela Gothic One", Impact, sans-serif; font-weight: 400; text-wrap: balance; }
+h1 { font-size: clamp(2.5rem, 8.4vw, 6rem); line-height: 1.02; letter-spacing: -.02em; text-align: center; padding: 1.5rem 1rem 0; }
+
+.kid { display: block; width: min(25rem, 82vw); margin: 1rem auto -1px; overflow: visible; }
+.finder { position: relative; z-index: 1; padding-bottom: 4rem; }
+.hands { position: absolute; z-index: 2; left: 50%; top: -1.4rem; width: min(31rem, 88vw); transform: translateX(-50%); pointer-events: none; }
+.panel { position: relative; background: #fff; color: var(--ink); border: 5px solid var(--ink); border-radius: 26px; overflow: hidden; }
+.panel input {
+  display: block; width: 100%; border: 0; outline: 0; background: none; color: inherit;
+  font: 600 clamp(1.2rem, 4.5vw, 1.6rem)/1.2 "Radio Canada Big", system-ui, sans-serif;
+  padding: 1.9rem 1.5rem 1.25rem; caret-color: var(--red);
 }
-.scene { position: absolute; z-index: -1; left: 0; bottom: 0; width: 100%; height: 30rem; }
-nav { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; padding-block: 1.5rem; }
-nav .name { margin-right: auto; font-weight: 700; text-decoration: none; }
-h1, h2 { font-family: "Antonio", "Oswald", Impact, sans-serif; font-weight: 600; text-wrap: balance; }
-h1 { font-size: clamp(3.6rem, 13vw, 9.5rem); line-height: 1.02; letter-spacing: -.02em; padding-top: clamp(1rem, 3vw, 2rem); }
-.lead { max-width: 35rem; margin-top: 2.25rem; font-size: 1.25rem; line-height: 1.45; }
+.panel input::placeholder { color: var(--grey); font-weight: 400; opacity: 1; }
+.panel:focus-within { box-shadow: 0 0 0 4px var(--gold); }
+.count { padding: 0 1.5rem .75rem; color: var(--grey); font-size: 1rem; }
+.found { list-style: none; padding: 0 .6rem .6rem; min-height: 24rem; }
+.row { display: flex; align-items: center; gap: 1rem; width: 100%; text-align: left; background: none; border: 0; border-radius: 14px; padding: .6rem .9rem; }
+.row:hover { background: #f4f1f5; }
+.row[aria-expanded="true"] { background: var(--gold); }
+.row:focus-visible { outline-color: var(--ink); outline-offset: -3px; }
+.row b { font-weight: 600; flex: 1; }
+.row span { color: var(--grey); }
+.row[aria-expanded="true"] span { color: var(--ink); }
+.row .add { background: var(--red); color: #fff; font-weight: 600; padding: .1rem .8rem; border-radius: 99px; }
+.row[aria-expanded="true"] .add { background: var(--ink); color: #fff; }
+.more { padding: .8rem .9rem 1.4rem; }
+.more p + p { margin-top: .5rem; }
+.more a { white-space: nowrap; }
+.none { padding: 1rem .9rem; }
+.command { display: flex; margin-top: .9rem; background: var(--ink); color: #fff; border-radius: 14px; overflow: hidden; }
+.command code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; padding: .85rem 1.1rem; font: .9rem/1.5 var(--mono); }
+.command code:focus-visible { outline-offset: -3px; border-radius: 14px; }
+.command button { border: 0; background: var(--gold); color: var(--ink); font-weight: 700; min-width: 6rem; padding-inline: 1rem; }
+.command button:hover { background: #ffd666; }
 
-.demo { display: grid; grid-template-columns: 18rem minmax(0, 1fr); gap: 1rem 3rem; margin-top: 3rem; align-items: start; }
-.demo p { grid-column: 1 / -1; font-weight: 600; }
-.asks { list-style: none; padding: 0; }
-.asks button {
-  font: inherit; font-size: 1rem; color: inherit; text-align: left;
-  width: 100%; padding: .4rem .75rem; margin-left: -.75rem;
-  background: none; border: 0; border-radius: 6px; cursor: pointer;
-}
-.asks button:hover { background: rgb(255 255 255 / .12); }
-.asks [aria-pressed="true"], .asks [aria-pressed="true"]:hover { background: #cf2e25; color: #fff; }
-.launcher { background: rgb(9 16 40 / .93); border: 1px solid #44639f; border-radius: 14px; padding: 1rem; min-height: 17.5rem; }
-.box {
-  border: 1px solid #44639f; border-radius: 8px;
-  padding: .8rem 1rem; font-size: clamp(1.15rem, 2.6vw, 1.6rem); min-height: 3.9rem;
-  overflow-wrap: anywhere;
-}
-.box::after { content: ""; display: inline-block; width: 2px; height: 1.1em; margin-left: 2px; vertical-align: -.18em; background: var(--lamp); }
-.rows { list-style: none; padding: 0; margin-top: .75rem; }
-.rows li { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 1rem; border-radius: 8px; }
-.rows li:first-child { background: var(--lamp); color: var(--night); font-weight: 600; }
-.rows span:last-child { opacity: .8; font-weight: 400; text-align: right; }
+.install { padding-block: 5rem 4rem; }
+h2 { font-size: clamp(1.9rem, 5vw, 2.75rem); line-height: 1.1; }
+.install .command { margin-block: 1.5rem 1.25rem; }
+.install p { max-width: 40rem; }
+.install p + p { margin-top: .75rem; }
+p code { font: .92em var(--mono); }
+footer { padding-block: 0 3rem; color: var(--grey); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; }
 
-section { padding-block: 4rem; }
-section + section { padding-top: 1rem; }
-section .wrap { display: grid; grid-template-columns: 18rem minmax(0, 1fr); gap: 1.5rem 3rem; }
-h2 { font-size: clamp(2.4rem, 5vw, 3.4rem); line-height: 1.05; }
-.command { display: flex; border: 1px solid #44639f; border-radius: 8px; overflow: hidden; }
-.command code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; padding: 1rem 1.25rem; }
-.command code:focus-visible { outline-offset: -3px; }
-code { font: .9em/1.5 var(--mono); }
-.command button {
-  font: inherit; font-weight: 600; font-size: 1rem; min-width: 6.5rem; padding-inline: 1.25rem;
-  color: #fff; background: #cf2e25; border: 0; cursor: pointer;
-}
-.command button:hover { background: #b3241c; }
-.install p { max-width: 42rem; margin-top: 1.25rem; }
-dl { display: grid; gap: 1.6rem; max-width: 40rem; }
-dt { font-weight: 700; color: var(--sun); }
-dd { margin: .15rem 0 0; }
-
-footer { padding-block: 2.5rem; color: var(--haze); }
-footer .wrap { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; }
-
-/* the kid rides in once, then stays */
+.eyes, .bun, .face > g { transition: transform .18s ease-out; }
+.lids { transform: scaleY(0); }
+.mouth, .brow { display: none; }
+.kid[data-mood="calm"] .calm, .kid[data-mood="happy"] .happy, .kid[data-mood="lost"] .lost { display: block; }
 @media (prefers-reduced-motion: no-preference) {
-  .rider { animation: arrive 1.6s cubic-bezier(.2, .7, .2, 1) both; }
-  @keyframes arrive { from { transform: translate(420px, -90px); } }
-}
-@media (max-width: 46rem) {
-  .demo, section .wrap { grid-template-columns: minmax(0, 1fr); }
-  .launcher { order: -1; min-height: 15rem; }
-  .demo p { order: -2; }
-  .asks button { margin-left: 0; }
-  .hero { padding-bottom: 19rem; }
-  .scene { height: 21rem; }
+  .body { animation: pop .7s .15s cubic-bezier(.2, 1.5, .4, 1) both; }
+  .hands g { animation: grip .3s .1s ease-out both; }
+  .lids { animation: blink 4.6s 2s infinite; }
+  .bun { transform-box: fill-box; transform-origin: 50% 100%; }
+  .kid.tick .bun.l { transform: rotate(-9deg); }
+  .kid.tick .bun.r { transform: rotate(9deg); }
+  .sash { animation: wave 5s ease-in-out infinite alternate; }
+  @keyframes pop { from { transform: translateY(105%); } }
+  @keyframes grip { from { transform: translateY(40px); opacity: 0; } }
+  @keyframes blink { 0%, 95%, 100% { transform: scaleY(0); } 97%, 98% { transform: scaleY(1); } }
+  @keyframes wave { from { transform: translateY(-7px) rotate(-1deg); } to { transform: translateY(8px) rotate(1deg); } }
 }
 </style>
 </head>
 <body>
-<header class="hero">
-  <svg class="scene" viewBox="0 0 1440 480" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <circle cx="800" cy="318" r="58" fill="#ffdf8a"/>
-      <g fill="#e8705f" opacity=".75"><path d="M560 262q70-22 150-6q46-16 96-2q-60 18-116 14q-70 10-130-6z"/><path d="M880 296q60-16 120-4q40-10 74 0q-90 18-194 4z"/></g>
-      <path d="M430 400v-65h25v65zM455 400v-92h21v92zM476 400v-76h30v76zM506 400v-51h22v51zM528 400v-47h20v47zM548 400v-81h30v81zM578 400v-49h27v49zM605 400v-79h25v79zM630 400v-69h35v69zM665 400v-57h26v57zM691 400v-52h44v52zM735 400v-59h26v59zM761 400v-87h18v87zM779 400v-62h43v62zM822 400v-63h43v63zM865 400v-56h24v56zM889 400v-64h27v64zM916 400v-92h38v92zM954 400v-69h45v69zM999 400v-84h20v84zM1019 400v-88h28v88zM1047 400v-78h30v78zM1077 400v-57h25v57z" fill="#5a3565"/>
-      <path d="M330 445V334H520V445z" fill="#152a5c"/><path d="M308 338Q360.4 318.6 387.0 290H463.0Q489.6 318.6 542 338z" fill="#152a5c"/><path d="M960 445V346H1130V445z" fill="#152a5c"/><path d="M938 350Q987.2 332.0 1011.0 306H1079.0Q1102.8 332.0 1152 350z" fill="#152a5c"/><path d="M1090 440V312H1240V440z" fill="#152a5c"/><path d="M1068 316Q1114.0 295.9 1135.0 266H1195.0Q1216.0 295.9 1262 316z" fill="#152a5c"/>
-      <path d="M372 356h42v34h-42z" fill="#ffb454"/><path d="M393.0 356v34M372 373.0h42" stroke="#0b1738" stroke-width="3"/><path d="M436 356h42v34h-42z" fill="#ffb454"/><path d="M457.0 356v34M436 373.0h42" stroke="#0b1738" stroke-width="3"/><path d="M1000 368h40v30h-40z" fill="#ffb454"/><path d="M1020.0 368v30M1000 383.0h40" stroke="#0b1738" stroke-width="3"/><path d="M1130 338h38v36h-38z" fill="#ffb454"/><path d="M1149.0 338v36M1130 356.0h38" stroke="#0b1738" stroke-width="3"/>
-      <path d="M-60 480V290H240V480z" fill="#0b1738"/><path d="M-100 294Q-12.0 268.3 30.0 228H150.0Q192.0 268.3 280 294z" fill="#0b1738"/><path d="M190 480V360H380V480z" fill="#0b1738"/><path d="M162 364Q220.4 343.2 247.0 312H323.0Q349.6 343.2 408 364z" fill="#0b1738"/><path d="M1190 480V275H1510V480z" fill="#0b1738"/><path d="M1146 279Q1241.2 251.9 1286.0 209H1414.0Q1458.8 251.9 1554 279z" fill="#0b1738"/><path d="M1060 480V394H1210V480z" fill="#0b1738"/><path d="M1036 398Q1084.0 380.7 1105.0 356H1165.0Q1186.0 380.7 1234 398z" fill="#0b1738"/>
-      <path d="M36 322h58v46h-58z" fill="#ffb454"/><path d="M65.0 322v46M36 345.0h58" stroke="#0b1738" stroke-width="3"/><path d="M130 322h58v46h-58z" fill="#ffb454"/><path d="M159.0 322v46M130 345.0h58" stroke="#0b1738" stroke-width="3"/><path d="M238 392h48v36h-48z" fill="#ffb454"/><path d="M262.0 392v36M238 410.0h48" stroke="#0b1738" stroke-width="3"/><path d="M302 392h48v36h-48z" fill="#ffb454"/><path d="M326.0 392v36M302 410.0h48" stroke="#0b1738" stroke-width="3"/><path d="M1244 310h58v48h-58z" fill="#ffb454"/><path d="M1273.0 310v48M1244 334.0h58" stroke="#0b1738" stroke-width="3"/><path d="M1338 310h58v48h-58z" fill="#ffb454"/><path d="M1367.0 310v48M1338 334.0h58" stroke="#0b1738" stroke-width="3"/><path d="M1112 418h44v32h-44z" fill="#ffb454"/><path d="M1134.0 418v32M1112 434.0h44" stroke="#0b1738" stroke-width="3"/>
-      <path d="M0 440H1440V480H0z" fill="#0b1738"/>
-      <g stroke="#0b1738" fill="none"><path d="M640 445V150" stroke-width="9"/><path d="M598 176H682M608 200H672" stroke-width="6"/><path d="M0 236Q330 262 602 176T1440 96M0 262Q330 286 612 200T1440 128" stroke-width="2"/></g>
-      <g transform="translate(-55 0)"><g class="rider">
-        <path d="M1002 172C1050 140 1080 196 1128 168S1204 120 1262 156C1214 146 1184 186 1136 196S1048 176 1002 172z" fill="#e5392f"/>
-        <g transform="translate(985 205)" fill="#0b1738">
-          <path d="M-12-38H12L17-6 27 28 13 31 1 4-9 33-23 28-15-6z"/>
-          <g stroke-width="9" stroke-linecap="round" stroke="#f3b78e" fill="none"><path d="M-11-31L-40-15M11-31L36-42"/></g>
-          <path d="M-13-38H13L16-10H-15z" fill="#a81f1c"/><path d="M-9-38L8-10" stroke="#ffb454" stroke-width="3"/>
-          <path d="M-16-9H17" stroke="#ffb454" stroke-width="6"/>
-          <circle cx="-48" cy="-11" r="13" fill="none" stroke="#ffdf8a" stroke-width="4"/>
-          <circle cx="-17" cy="-90" r="8.5"/><circle cx="17" cy="-90" r="8.5"/>
-          <path d="M-20-82l7-3M20-82l-7-3" stroke="#e5392f" stroke-width="4.5"/>
-          <circle cy="-62" r="24"/>
-          <path d="M-18-62Q-18-41 0-40T18-62Q10-70 0-70T-18-62z" fill="#f3b78e"/>
-          <path d="M-13-61l9 3M13-61l-9 3" stroke="#0b1738" stroke-width="3" stroke-linecap="round"/>
-          <circle cx="-8" cy="-54" r="2.6"/><circle cx="8" cy="-54" r="2.6"/>
-          <path d="M-6-46Q2-42 8-48" stroke="#0b1738" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-          <path d="M0-68l2.6 4.5L0-59l-2.6-4.5z" fill="#e5392f"/>
-        </g>
-        <g transform="translate(964 249) scale(-1 1)"><path d="M-17 4C-30 2-34-9-46-8C-38-2-40 8-50 10C-36 14-26 14-15 9z" fill="#ff7a3d"/><circle r="13" fill="none" stroke="#ff9d45" stroke-width="7"/><circle r="13" fill="none" stroke="#ffdf8a" stroke-width="2.5"/></g><g transform="translate(1012 247) scale(-1 1)"><path d="M-17 4C-30 2-34-9-46-8C-38-2-40 8-50 10C-36 14-26 14-15 9z" fill="#ff7a3d"/><circle r="13" fill="none" stroke="#ff9d45" stroke-width="7"/><circle r="13" fill="none" stroke="#ffdf8a" stroke-width="2.5"/></g>
-      </g></g>
-    </svg>
-  <div class="wrap">
-    <nav>
-      <a class="name" href="#top" id="top">nZlauncher</a>
-      <a href="#install">Install</a>
-      <a href="https://github.com/tuklu/nZlauncher/wiki">Docs</a>
-      <a href="https://github.com/tuklu/nZlauncher">GitHub</a>
-    </nav>
-    <main>
-      <h1>Type it the way you'd say it</h1>
-      <p class="lead">nZlauncher is a launcher for Linux. It opens apps, finds files and
-      controls your system from plain English. It can cope with typos.</p>
+<header class="top">
+  <nav>
+    <a href="./">nZlauncher</a>
+    <a href="#install">Install</a>
+    <a href="https://github.com/tuklu/nZlauncher/wiki">Docs</a>
+    <a href="https://github.com/tuklu/nZlauncher">GitHub</a>
+  </nav>
+  <h1>Tell Linux what you want</h1>
 
-      <div class="demo">
-        <p id="pick">Pick something to ask:</p>
-        <ul class="asks" aria-labelledby="pick"></ul>
-        <div class="launcher" aria-live="polite">
-          <div class="box">my scren is too bright</div>
-          <ul class="rows">
-            <li><span>Brightness 10%</span><span>brightness</span></li>
-            <li><span>Brightness 30%</span><span>brightness</span></li>
-            <li><span>Brightness 60%</span><span>brightness</span></li>
-          </ul>
-        </div>
-      </div>
-    </main>
+  <svg class="kid" data-mood="calm" viewBox="0 0 400 300" aria-hidden="true">
+    <defs>
+      <clipPath id="edge"><path d="M-600-200H1000V300H-600z"/></clipPath>
+      <clipPath id="left"><ellipse cx="146" cy="211" rx="34" ry="37"/></clipPath>
+      <clipPath id="right"><ellipse cx="254" cy="211" rx="34" ry="37"/></clipPath>
+    </defs>
+    <g clip-path="url(#edge)"><g class="body" stroke="#1d1024" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+      <g class="sash" fill="#ffc533" style="transform-origin:200px 250px">
+        <path d="M60 268C10 300-30 218-84 236S-150 300-212 262C-186 318-134 312-88 290S-10 330 66 312z"/>
+        <path d="M340 268C390 300 430 218 484 236S550 300 612 262C586 318 534 312 488 290S410 330 334 312z"/>
+      </g>
+      <g class="bun l">
+        <path d="M112 74C84 78 60 96 40 88C50 104 48 118 34 132C62 134 92 116 118 96z" fill="#ffc533"/>
+        <circle cx="84" cy="50" r="42" fill="#1d1024"/><path d="M60 40Q68 22 88 21" stroke="#6d5377" fill="none"/>
+        <path d="M98 84L122 66" stroke="#ffc533" stroke-width="15"/>
+      </g>
+      <g class="bun r">
+        <path d="M288 74C316 78 340 96 360 88C350 104 352 118 366 132C338 134 308 116 282 96z" fill="#ffc533"/>
+        <circle cx="316" cy="50" r="42" fill="#1d1024"/><path d="M292 40Q300 22 320 21" stroke="#6d5377" fill="none"/>
+        <path d="M302 84L278 66" stroke="#ffc533" stroke-width="15"/>
+      </g>
+      <path d="M200 48C108 48 52 112 52 196C52 246 62 290 74 330H326C338 290 348 246 348 196C348 112 292 48 200 48z" fill="#1d1024"/>
+      <ellipse cx="62" cy="222" rx="22" ry="27" fill="#ffcba4"/><ellipse cx="338" cy="222" rx="22" ry="27" fill="#ffcba4"/>
+      <path d="M55 216q9 3 8 15M345 216q-9 3-8 15" fill="none" stroke-width="5"/>
+      <path d="M76 184C68 276 118 330 200 330S332 276 324 184C318 128 260 118 200 118S82 128 76 184z" fill="#ffcba4"/>
+      <g class="face">
+        <ellipse cx="104" cy="256" rx="21" ry="13" fill="#ff8f77" stroke="none"/><ellipse cx="296" cy="256" rx="21" ry="13" fill="#ff8f77" stroke="none"/>
+        <ellipse cx="146" cy="211" rx="34" ry="37" fill="#fff"/><ellipse cx="254" cy="211" rx="34" ry="37" fill="#fff"/>
+        <g clip-path="url(#left)" stroke="none"><g class="eyes"><circle cx="146" cy="213" r="19" fill="#1d1024"/><circle cx="153" cy="205" r="6" fill="#fff"/></g></g>
+        <g clip-path="url(#right)" stroke="none"><g class="eyes"><circle cx="254" cy="213" r="19" fill="#1d1024"/><circle cx="261" cy="205" r="6" fill="#fff"/></g></g>
+        <g class="lids" stroke="none" fill="#ffcba4" style="transform-origin:200px 170px"><ellipse cx="146" cy="211" rx="37.500" ry="40.500"/><ellipse cx="254" cy="211" rx="37.500" ry="40.500"/><path d="M114 226q32 16 64 0M222 226q32 16 64 0" fill="none" stroke="#1d1024" stroke-width="7"/></g>
+        <path d="M194 243q6 5 12 0" fill="none" stroke-width="5"/>
+        <g class="mouth calm"><path d="M164 264Q206 288 242 256" fill="none"/><path d="M216 273l5 14 9-20z" fill="#fff" stroke-width="5"/></g>
+        <g class="mouth happy"><path d="M154 259H246Q240 300 200 300T154 259z" fill="#8c1622"/><path d="M172 262l7 13 8-13z" fill="#fff" stroke="none"/><path d="M178 291q22-15 44 0-22 14-44 0z" fill="#ff8f77" stroke="none"/></g>
+        <g class="mouth lost"><path d="M176 277q12-13 24 0t26-2" fill="none"/></g>
+      </g>
+      <path d="M72 200C64 130 118 84 200 84S336 130 328 200C318 178 312 168 300 158L290 172C278 158 262 152 246 150L236 164L214 148H186L164 164L154 150C138 152 122 158 110 172L100 158C88 168 82 178 72 200z" fill="#1d1024"/>
+      <path d="M128 116Q154 97 186 95" stroke="#6d5377" fill="none"/>
+      <g stroke-width="11" fill="none">
+        <g class="brow calm"><path d="M108 162L172 178M292 158L228 178"/></g>
+        <g class="brow happy"><path d="M112 164Q140 146 170 160M288 164Q260 146 230 160"/></g>
+        <g class="brow lost"><path d="M110 178L168 160M290 156Q262 148 232 162"/></g>
+      </g>
+      <path d="M200 108C212 122 218 130 212 143C210 150 190 150 188 143C184 133 194 130 200 108z" fill="#d9301f" stroke="#ffc533" stroke-width="5"/>
+    </g></g>
+  </svg>
+
+  <div class="finder wrap">
+    <svg class="hands" viewBox="0 0 500 60" aria-hidden="true">
+      <g fill="#ffcba4" stroke="#1d1024" stroke-width="6">
+        <rect x="6" y="6" width="25" height="44" rx="12.500"/><rect x="28" y="4" width="25" height="50" rx="12.500"/><rect x="50" y="4" width="25" height="49" rx="12.500"/><rect x="72" y="7" width="24" height="42" rx="12"/>
+        <rect x="404" y="7" width="24" height="42" rx="12"/><rect x="425" y="4" width="25" height="49" rx="12.500"/><rect x="447" y="4" width="25" height="50" rx="12.500"/><rect x="469" y="6" width="25" height="44" rx="12.500"/>
+      </g>
+    </svg>
+    <div class="panel">
+      <input id="ask" type="search" placeholder="Try wifi, dark mode or joke" aria-label="Search what it can do and blocks to add" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <p class="count" role="status"></p>
+      <ul class="found"></ul>
+      <noscript><p class="none">The search needs JavaScript. The <a href="https://github.com/tuklu/nZlauncher/wiki/Usage">docs</a> list what it can do.</p></noscript>
+    </div>
   </div>
 </header>
 
-<section class="install" id="install">
-  <div class="wrap">
-    <h2>Install</h2>
-    <div>
+<main>
+  <section class="install wrap" id="install">
+    <h2>Get it</h2>
     <div class="command">
-      <code id="line" tabindex="0">curl -fsSL https://tuklu.github.io/nZlauncher/install.sh | bash</code>
-      <button type="button" id="copy">Copy</button>
+      <code tabindex="0">curl -fsSL https://tuklu.github.io/nZlauncher/install.sh | bash</code>
+      <button type="button">Copy</button>
     </div>
-    <p>It works out which distro you have: Debian, Ubuntu, Fedora, openSUSE, Alpine, Void
-    and others. On Arch, use <code>paru -S nzlauncher-bin</code>. For Gentoo, Nix and doing
-    it by hand, see the <a href="https://github.com/tuklu/nZlauncher/wiki/Install">install page</a>.</p>
-    <p>You can <a href="install.sh">read the script</a> before you run it.</p>
-    </div>
-    </div>
-  </div>
-</section>
-
-<section class="about">
-  <div class="wrap">
-    <h2>Good to know</h2>
-    <dl>
-      <div>
-        <dt>It runs on your machine</dt>
-        <dd>There is no account and it works offline. The only thing it downloads by itself is
-        currency rates, once a day, and you can turn that off.</dd>
-      </div>
-      <div>
-        <dt>It learns what you use</dt>
-        <dd>What you open often comes first, and it remembers what you meant by a sentence.
-        That stays in a file in your home folder.</dd>
-      </div>
-      <div>
-        <dt>You can teach it more</dt>
-        <dd>Write a command and the ways you'd ask for it in a small text file. The
-        <a href="https://github.com/tuklu/nZlauncher/wiki/Blocks">blocks page</a> shows how.</dd>
-      </div>
-      <div>
-        <dt>It's for any Wayland desktop</dt>
-        <dd>That includes GNOME, KDE, COSMIC, Hyprland, sway and niri. Some features need a certain
-        one, and the <a href="https://github.com/tuklu/nZlauncher/wiki/Desktops">desktops page</a> lists which.</dd>
-      </div>
-      <div>
-        <dt>It's still alpha</dt>
-        <dd>Things will change and some will break. Please
-        <a href="https://github.com/tuklu/nZlauncher/issues">report what does</a>.</dd>
-      </div>
-    </dl>
-  </div>
-</section>
+    <p>It works on Debian, Ubuntu, Fedora, openSUSE, Alpine, Void and most others, with any
+    Wayland desktop. On Arch, use <code>paru -S nzlauncher-bin</code>. The
+    <a href="https://github.com/tuklu/nZlauncher/wiki/Install">install page</a> has Gentoo, Nix and
+    the steps by hand, or <a href="install.sh">read the script</a> first.</p>
+    <p>Everything runs on your machine, and it learns what you use. It's still alpha, so
+    <a href="https://github.com/tuklu/nZlauncher/issues">tell us what breaks</a>.</p>
+  </section>
+</main>
 
 <footer>
   <div class="wrap">
     <span>Free and open source, MIT license</span>
-    <a href="https://github.com/tuklu/nZlauncher">Source</a>
+    <a href="https://github.com/tuklu/nZlauncher/wiki/Blocks">Make a block</a>
     <a href="https://github.com/tuklu/nZlauncher/releases">Releases</a>
   </div>
 </footer>
 
-<script>
-// what the launcher answers to these, the files are made up
-const asks = [
-  ["my scren is too bright", ["Brightness 10%", "brightness"], ["Brightness 30%", "brightness"], ["Brightness 60%", "brightness"]],
-  ["disable bluetoth", ["Bluetooth Off", "bluetooth"]],
-  ["turn off wifi and lock the screen", ["WiFi Off, then Lock Screen", ""], ["Lock Screen", "power"]],
-  ["remind me to call mom in 1h", ["Remind in 1h: call mom", "remind"]],
-  ["pdfs from last week", ["invoice-march.pdf", "~/Downloads"], ["tax-2025.pdf", "~/Documents"]],
-  ["take a screenshto", ["Screenshot", "capture"]],
-  ["how many cm in 6 ft", ["= 182.88 cm", "Enter copies it"]],
-];
-const list = document.querySelector(".asks");
-const box = document.querySelector(".box");
-const rows = document.querySelector(".rows");
-const still = matchMedia("(prefers-reduced-motion: reduce)");
-let typing;
+<script type="module">
+const site = "https://tuklu.github.io/nZlauncher";
+const shown = 8;
+const means = {
+  network: "use the internet", files: "read your home folder", desktop: "use your windows, clipboard and notifications",
+  power: "use system services", all: "run without the sandbox",
+};
+const filler = new Set("a an the my me i is it to of for in on do does can could would you please pls how what and with this that".split(" "));
 
-function answer(results) {
-  rows.replaceChildren(...results.map(([name, hint]) => {
-    const row = document.createElement("li");
-    for (const text of [name, hint]) {
-      const part = document.createElement("span");
-      part.textContent = text;
-      row.append(part);
-    }
-    return row;
-  }));
+const kid = document.querySelector(".kid");
+const input = document.getElementById("ask");
+const list = document.querySelector(".found");
+const count = document.querySelector(".count");
+const reply = await fetch("blocks.json");
+const everything = (await reply.json()).map((entry) => ({ ...entry, texts: [entry.name, ...entry.say].map(words) }));
+
+function words(text) {
+  return text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((word) => word && !filler.has(word));
 }
 
-function ask(button, [sentence, ...results]) {
-  for (const other of list.querySelectorAll("button")) other.setAttribute("aria-pressed", other === button);
-  clearInterval(typing);
-  if (still.matches) {
-    box.textContent = sentence;
-    answer(results);
+// one slip a word, two in a long one: missing, extra, wrong or swapped letters
+function near(a, b) {
+  const allowed = a.length < 4 ? 0 : a.length < 8 ? 1 : 2;
+  if (!allowed || Math.abs(a.length - b.length) > allowed) return false;
+  let before = [], row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) {
+      next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] !== b[j - 1]));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) next[j] = Math.min(next[j], before[j - 2] + 1);
+    }
+    before = row;
+    row = next;
+  }
+  return row[b.length] <= allowed;
+}
+
+function score(asked, entry) {
+  let best = 0;
+  for (const text of entry.texts) {
+    let hits = 0;
+    for (const word of asked) {
+      if (text.includes(word)) hits += 1;
+      else if (text.some((other) => other.startsWith(word))) hits += .8;
+      else if (text.some((other) => near(word, other))) hits += .7;
+    }
+    if (hits) best = Math.max(best, hits / asked.length + hits / (text.length + asked.length));
+  }
+  return best;
+}
+
+function element(name, props, ...children) {
+  const made = Object.assign(document.createElement(name), props);
+  made.append(...children);
+  return made;
+}
+
+function command(line) {
+  const button = element("button", { type: "button" }, "Copy");
+  return element("div", { className: "command" }, element("code", { tabIndex: 0 }, line), button);
+}
+
+function details(entry) {
+  const box = element("div", { className: "more" });
+  if (entry.about) box.append(element("p", {}, entry.about));
+  box.append(element("p", {}, "Say ", ...entry.say.slice(0, 5).flatMap((say, i, all) =>
+    [i ? (i === all.length - 1 ? " or " : ", ") : "", element("strong", {}, say)]), "."));
+  if (!entry.file) {
+    box.append(element("p", {}, "This one comes with nZlauncher."));
+    return box;
+  }
+  const needs = entry.needs.map((need) => means[need]);
+  box.append(element("p", {}, needs.length ? `It will ask to ${needs.join(" and ")}. ` : "It needs no permissions. ",
+    element("a", { href: `blocks/${entry.file}` }, "Read the block")));
+  box.append(command(`curl -fsSLO ${site}/blocks/${entry.file} && nzlauncher blocks add ${entry.file}`));
+  return box;
+}
+
+function line(entry) {
+  const row = element("button", { type: "button", className: "row" }, element("b", {}, entry.name),
+    entry.file ? element("span", { className: "add" }, "Add") : element("span", {}, "built in"));
+  row.setAttribute("aria-expanded", "false");
+  const item = element("li", {}, row);
+  row.onclick = () => {
+    const open = row.getAttribute("aria-expanded") === "true";
+    for (const other of list.querySelectorAll('.row[aria-expanded="true"]')) {
+      other.setAttribute("aria-expanded", "false");
+      other.nextSibling.remove();
+    }
+    if (!open) {
+      row.setAttribute("aria-expanded", "true");
+      item.append(details(entry));
+    }
+    mood(open ? "calm" : "happy");
+  };
+  return item;
+}
+
+function mood(name) { kid.dataset.mood = name; }
+
+function search() {
+  const asked = words(input.value);
+  const extra = everything.filter((entry) => entry.file);
+  if (!asked.length) {
+    list.replaceChildren(...extra.map(line));
+    count.textContent = `${extra.length} blocks to add. Search to see the ${everything.length - extra.length} things it does already.`;
+    mood("calm");
     return;
   }
-  rows.replaceChildren();
-  let length = 0;
-  typing = setInterval(() => {
-    box.textContent = sentence.slice(0, ++length);
-    if (length < sentence.length) return;
-    clearInterval(typing);
-    answer(results);
-  }, 22);
+  const found = everything.map((entry) => [score(asked, entry), entry])
+    .filter(([points]) => points >= .6).sort((a, b) => b[0] - a[0]).slice(0, shown).map(([, entry]) => entry);
+  list.replaceChildren(...found.map(line));
+  if (found.length) {
+    count.textContent = "Pick one to see how to ask for it.";
+  } else {
+    count.textContent = "Nothing here does that yet.";
+    list.append(element("li", { className: "none" }, "You can teach it. ",
+      element("a", { href: "https://github.com/tuklu/nZlauncher/wiki/Blocks" }, "A block"), " is a few lines in a text file."));
+  }
+  mood(found.length ? "happy" : "lost");
 }
 
-asks.forEach((entry, i) => {
-  const item = document.createElement("li");
-  const button = document.createElement("button");
-  button.type = "button";
-  button.textContent = entry[0];
-  button.setAttribute("aria-pressed", i === 0);
-  button.onclick = () => ask(button, entry);
-  item.append(button);
-  list.append(item);
+function look(x, y) {
+  const face = kid.getBoundingClientRect();
+  const dx = x - (face.left + face.width / 2), dy = y - (face.top + face.height * .7);
+  const far = Math.hypot(dx, dy) || 1, reach = Math.min(1, far / 160) * 13;
+  for (const eyes of kid.querySelectorAll(".eyes")) eyes.style.transform = `translate(${dx / far * reach}px, ${dy / far * reach}px)`;
+}
+
+const pen = document.createElement("canvas").getContext("2d");
+function lookAtText() {
+  const box = input.getBoundingClientRect();
+  pen.font = getComputedStyle(input).font;
+  look(box.left + 24 + Math.min(pen.measureText(input.value).width, box.width - 48), box.top + box.height / 2);
+}
+
+let still;
+input.oninput = () => {
+  search();
+  lookAtText();
+  kid.classList.add("tick");
+  clearTimeout(still);
+  still = setTimeout(() => kid.classList.remove("tick"), 120);
+};
+input.onfocus = lookAtText;
+addEventListener("pointermove", (event) => { if (event.pointerType === "mouse") look(event.clientX, event.clientY); });
+
+document.addEventListener("click", async (event) => {
+  const button = event.target.closest(".command button");
+  if (!button) return;
+  const code = button.previousElementSibling;
+  try {
+    await navigator.clipboard.writeText(code.textContent);
+    button.textContent = "Copied";
+  } catch {
+    getSelection().selectAllChildren(code);
+    button.textContent = "Ctrl+C";
+  }
+  mood("happy");
+  setTimeout(() => { button.textContent = "Copy"; }, 1800);
 });
 
-const copy = document.getElementById("copy");
-copy.onclick = async () => {
-  try {
-    await navigator.clipboard.writeText(document.getElementById("line").textContent);
-    copy.textContent = "Copied";
-  } catch {
-    getSelection().selectAllChildren(document.getElementById("line"));
-    copy.textContent = "Press Ctrl+C";
-  }
-  setTimeout(() => { copy.textContent = "Copy"; }, 2000);
-};
+search();
 </script>
 </body>
 </html>
