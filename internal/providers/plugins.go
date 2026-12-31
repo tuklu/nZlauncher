@@ -21,7 +21,7 @@ import (
 //
 //	id <TAB> shell-command <TAB> display text
 //
-// and after those, for what else it can do, a name <TAB> shell-command each.
+// A line without an id is something else the result above it can do.
 func Plugin(word, q string) ([]action.Action, bool) {
 	if !On("plugins") {
 		return nil, false
@@ -99,15 +99,15 @@ func script(a action.Action, q string) []action.Action {
 func rows(out []byte) []action.Action {
 	var acts []action.Action
 	for line := range strings.Lines(string(out)) {
-		parts := strings.Split(strings.TrimRight(line, "\n"), "\t")
-		if len(parts) < 3 {
-			continue
+		parts := strings.SplitN(strings.TrimRight(line, "\n"), "\t", 3)
+		switch {
+		case len(parts) < 3:
+		case parts[0] == "" && len(acts) > 0:
+			last := &acts[len(acts)-1]
+			last.Actions = append(last.Actions, action.Extra{Name: parts[2], Cmd: parts[1]})
+		default:
+			acts = append(acts, action.Action{ID: parts[0], Cmd: parts[1], Name: parts[2], Group: "plugin"})
 		}
-		a := action.Action{ID: parts[0], Cmd: parts[1], Name: parts[2], Group: "plugin"}
-		for more := parts[3:]; len(more) >= 2; more = more[2:] {
-			a.Actions = append(a.Actions, action.Extra{Name: more[0], Cmd: more[1]})
-		}
-		acts = append(acts, a)
 	}
 	return acts
 }

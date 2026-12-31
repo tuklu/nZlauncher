@@ -198,7 +198,7 @@ actions = [{ name = "Slip out", cmd = "nzlauncher bar 'x'" }]
 [[action]]
 id = "word"
 words = ["hosts", "silver"]
-list = "printf 'row\\techo row\\tRow\\tSlip out\\techo out\\n'"
+list = "printf 'row\\techo row\\tRow\\twith a tab\\n\\techo out\\tSlip out\\n'"
 
 [[action]]
 id = "refill"

@@ -20,13 +20,13 @@ To ship one with phrases of its own, put the command in a
   `id` is what learning is stored under, so keep it stable for the same
   thing. `command` runs with `sh -c` when picked. `display text` is
   shown as is, so put a glyph at the start if you want an icon.
-- What else a result can do goes after that, a name and a command each:
+- A line with an empty `id` is something else the result above it can do. Tab
+  shows those in the launcher:
 
   ```
-  id<TAB>command<TAB>display text<TAB>Copy<TAB>wl-copy ...<TAB>Edit<TAB>...
+  pass:mail<TAB>pass -c mail<TAB>mail
+  <TAB>xdg-terminal-exec pass edit mail<TAB>Edit
   ```
-
-  Tab shows them in the launcher.
 - Lines with fewer than three fields are skipped.
 - A non-zero exit shows no results, and neither does taking over 3 seconds.
 - The file has to be executable (`chmod +x`). Directories and

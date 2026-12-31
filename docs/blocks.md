@@ -79,7 +79,8 @@ A phrase takes one slot.
 
 `list` is a shell command that prints one result per line: an id, the command
 to run and the text to show, with tabs between them. What follows the word is
-`$1`. It runs in the blocks folder, so a script can sit beside its block:
+`$1`. It runs in the blocks folder, so a script can sit beside its block. A line
+without an id is [something else](plugins.md#contract) the row above it can do.
 
 ```toml
 [[action]]
