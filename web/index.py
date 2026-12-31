@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
-"""Writes blocks.json, what the website searches: index.py <out>.
+"""Puts the website together: index.py <out>.
 
-The built-in blocks come from the engine's own files, the ones to add from
-blocks/, where the first two comment lines are the title and what it does.
+blocks.json is what the finder searches: what is built in, the blocks in
+blocks/, and those in community.toml, fetched at their commit. In a block to
+add, the first two comment lines are the title and what it does.
 """
+import html
 import json
 import re
+import shutil
 import sys
 import tomllib
+import urllib.request
 from pathlib import Path
 
 web = Path(__file__).parent
+site = "https://tuklu.github.io/nZlauncher"
 
 # Entries that open a list have no name of their own. The first phrases are
 # the ones shown, the rest come from the block.
@@ -60,20 +65,55 @@ def built_in() -> list[dict]:
     return [entry for entry in found.values() if entry["say"]]
 
 
-def to_add() -> list[dict]:
+def to_add(text: str, file: str, url: str, **more: str) -> dict:
+    lines = text.splitlines()[:2]
+    if len(lines) < 2 or not all(line.startswith("# ") for line in lines):
+        raise SystemExit(f"{file}: the first two lines have to be '# title' and '# what it does'")
+    block = tomllib.loads(text)
+    return {
+        "name": lines[0][2:],
+        "about": lines[1][2:],
+        "file": file,
+        "url": url,
+        "needs": block.get("needs", []),
+        "say": [p for action in block["action"] for p in phrases(action)],
+        "code": text,
+        **more,
+    }
+
+
+def included() -> list[dict]:
+    return [to_add(file.read_text(), file.name, f"{site}/blocks/{file.name}") for file in sorted((web / "blocks").glob("*.toml"))]
+
+
+def listed(copies: Path) -> list[dict]:
+    copies.mkdir(exist_ok=True)
     entries = []
-    for file in sorted((web / "blocks").glob("*.toml")):
-        text = file.read_text()
-        title, about = (line.removeprefix("# ") for line in text.splitlines()[:2])
-        block = tomllib.loads(text)
-        entries.append({
-            "name": title,
-            "about": about,
-            "file": file.name,
-            "needs": block.get("needs", []),
-            "say": [p for action in block["action"] for p in phrases(action)],
-        })
+    taken = {file.name for file in (web / "blocks").glob("*.toml")}
+    for block in tomllib.loads((web / "community.toml").read_text()).get("block", []):
+        repo, commit, path = block["repo"], block["commit"], block["path"]
+        if not (re.fullmatch(r"[\w.-]+/[\w.-]+", repo) and re.fullmatch(r"[0-9a-f]{40}", commit) and re.fullmatch(r"([\w-][\w.-]*/)*[a-z0-9_-]+\.toml", path)):
+            raise SystemExit(f"community.toml: {repo}: needs owner/name, a full commit and the path of a .toml file")
+        url = f"https://raw.githubusercontent.com/{repo}/{commit}/{path}"
+        with urllib.request.urlopen(url, timeout=30) as reply:
+            text = reply.read().decode()
+        file = path.rsplit("/", 1)[-1]
+        if file in taken:
+            raise SystemExit(f"community.toml: there is a block called {file} already")
+        taken.add(file)
+        (copies / file).write_text(text)
+        entries.append(to_add(text, file, url, repo=repo))
     return entries
 
 
-Path(sys.argv[1]).write_text(json.dumps(to_add() + built_in(), ensure_ascii=False))
+def projects() -> str:
+    return "\n".join(
+        f'<li><h3><a href="{html.escape(p["url"])}">{html.escape(p["name"])}</a></h3><p>{html.escape(p["about"])}</p></li>'
+        for p in tomllib.loads((web / "projects.toml").read_text())["project"])
+
+
+out = Path(sys.argv[1])
+shutil.copytree(web, out, dirs_exist_ok=True, ignore=shutil.ignore_patterns("*.py", "*.sh", "projects.toml", "community.toml", ".gitignore", "out"))
+(out / "blocks.json").write_text(json.dumps(included() + listed(out / "listed") + built_in(), ensure_ascii=False))
+page = out / "projects.html"
+page.write_text(page.read_text().replace("<!-- projects.toml -->", projects()))

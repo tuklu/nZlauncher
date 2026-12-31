@@ -3,358 +3,233 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>nZlauncher: tell your Linux desktop what you want</title>
-<meta name="description" content="A Linux launcher you talk to in plain English. Search what it can do and add more with blocks. Free and open source.">
-<meta name="theme-color" content="#d9301f">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='%231d1024'%3E%3Ccircle cx='13' cy='15' r='11'/%3E%3Ccircle cx='51' cy='15' r='11'/%3E%3Ccircle cx='32' cy='37' r='25'/%3E%3C/g%3E%3Cpath d='M13 38h38q0 20-19 20T13 38z' fill='%23ffcba4'/%3E%3Ccircle cx='24' cy='44' r='4'/%3E%3Ccircle cx='40' cy='44' r='4'/%3E%3C/svg%3E">
-<link rel="preload" href="font/dela-gothic-one.woff2" as="font" type="font/woff2" crossorigin>
+<title>nZlauncher: tell Linux what you want</title>
+<meta name="description" content="A Linux launcher you talk to in plain English. It works out what you mean, and it grows with blocks.">
+<meta name="theme-color" content="#a5dcd0">
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="site.css">
 <style>
-@font-face { font-family: "Dela Gothic One"; src: url("font/dela-gothic-one.woff2") format("woff2"); font-display: swap; }
-@font-face { font-family: "Radio Canada Big"; src: url("font/radio-canada-big.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
-:root {
-  --red: #d9301f;
-  --ink: #1d1024;
-  --gold: #ffc533;
-  --skin: #ffcba4;
-  --grey: #6b6070;
-  --mono: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", Menlo, monospace;
-  color-scheme: light;
+.story { height: 620vh; }
+.stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--jade); }
+.stage > * { position: absolute; }
+.sun { left: 50%; top: 50%; width: 92vmin; aspect-ratio: 1; margin: -46vmin; border-radius: 50%; background: #c9ece4; }
+.night { inset: 0; background: #2b1520; opacity: 0; }
+.title { left: 0; right: 0; top: 11vh; text-align: center; padding-inline: 1rem; font-size: clamp(2.8rem, min(9.6vw, 17vh), 11rem); line-height: .95; }
+.who { left: 50%; bottom: 0; width: min(64vh, 96vw); height: min(64vh, 96vw); margin-left: max(-32vh, -48vw); }
+.who img { position: absolute; inset: 0; width: 100%; }
+.throw { opacity: 0; }
+.flying { left: 50%; top: 50%; width: min(62vh, 80vw); margin: max(-31vh, -40vw); opacity: 0; }
+.hint { left: 0; right: 0; bottom: 1.4rem; text-align: center; font-weight: 600; }
+.hint span { background: #fff; border: 4px solid var(--ink); border-radius: 99px; padding: .4rem 1.2rem; }
+.say { left: 50%; top: 21vh; opacity: 0; width: max-content; max-width: 92vw; text-align: center; }
+.say p { font-size: clamp(2rem, 7vw, 5.6rem); }
+.hoop { left: 50%; top: 50%; width: 30vmin; margin: -15vmin; opacity: 0; }
+.cards { left: 50%; bottom: 13vh; width: min(92vw, 60rem); margin-left: max(-46vw, -30rem); display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(.5rem, 2vw, 1.5rem); }
+.card { background: #fff; border: 5px solid var(--ink); border-radius: 22px; padding: clamp(.8rem, 2.5vw, 1.6rem); opacity: 0; }
+.card b { display: block; font-size: clamp(1rem, 2.6vw, 1.5rem); line-height: 1.2; }
+.card span { color: var(--grey); font-size: clamp(.85rem, 1.8vw, 1rem); }
+.card.hit { background: var(--gold); }
+.card.hit span { color: var(--ink); }
+.caption { left: 0; right: 0; top: 11vh; text-align: center; opacity: 0; padding-inline: 1.25rem; font-size: clamp(1.15rem, 2.4vw, 1.6rem); font-weight: 600; }
+.done { left: 0; right: 0; top: 15vh; text-align: center; opacity: 0; color: var(--gold); padding-inline: 1rem; font-size: clamp(2.4rem, 8vw, 6.5rem); }
+.nav { transition: color .3s; }
+.dark .nav { color: #fff; }
+
+.typos { padding-block: 7rem; }
+.typos dl { margin-top: 2.5rem; }
+.typos div div { display: grid; grid-template-columns: 1fr 1fr; gap: .2rem 2rem; padding-block: 1.1rem; border-top: 3px solid var(--ink); align-items: baseline; }
+.typos dt { font-size: clamp(1.4rem, 3.6vw, 2.4rem); font-weight: 700; line-height: 1.15; }
+.typos dd { font-size: 1.2rem; }
+.ask { background: var(--jade); overflow: hidden; }
+.ask .wrap { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 2rem; }
+.ask p { max-width: 32rem; margin-top: 1.25rem; font-size: 1.2rem; }
+.ask .button { margin-top: 1.75rem; }
+.get { background: var(--gold); padding-block: 6rem; }
+.get .command { margin-block: 2rem 1.5rem; max-width: 48rem; }
+.get p { max-width: 44rem; }
+.get p + p { margin-top: .9rem; }
+.get .command button { background: var(--red); color: #fff; }
+@media (max-width: 44rem) {
+  .ask .wrap { grid-template-columns: 1fr; padding-top: 4rem; }
+  .typos div div { grid-template-columns: 1fr; }
+  .title { top: 15vh; font-size: 13.5vw; }
+  .who { bottom: 3.5rem; }
 }
-* { box-sizing: border-box; margin: 0; }
-body { font: 400 1.0625rem/1.5 "Radio Canada Big", system-ui, sans-serif; color: var(--ink); background: #fff; }
-a { color: inherit; text-underline-offset: .2em; }
-button { font: inherit; color: inherit; cursor: pointer; }
-:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-.wrap { width: min(100% - 2rem, 46rem); margin-inline: auto; }
-
-.top { background: var(--red); color: #fff; overflow: hidden; }
-nav { display: flex; gap: 1.5rem; padding: 1.25rem clamp(1rem, 4vw, 2.5rem); font-weight: 600; }
-nav a { text-decoration: none; }
-nav a:hover { text-decoration: underline; }
-nav a:first-child { margin-right: auto; }
-h1, h2 { font-family: "Dela Gothic One", Impact, sans-serif; font-weight: 400; text-wrap: balance; }
-h1 { font-size: clamp(2.5rem, 8.4vw, 6rem); line-height: 1.02; letter-spacing: -.02em; text-align: center; padding: 1.5rem 1rem 0; }
-
-.kid { display: block; width: min(25rem, 82vw); margin: 1rem auto -1px; overflow: visible; }
-.finder { position: relative; z-index: 1; padding-bottom: 4rem; }
-.hands { position: absolute; z-index: 2; left: 50%; top: -1.4rem; width: min(31rem, 88vw); transform: translateX(-50%); pointer-events: none; }
-.panel { position: relative; background: #fff; color: var(--ink); border: 5px solid var(--ink); border-radius: 26px; overflow: hidden; }
-.panel input {
-  display: block; width: 100%; border: 0; outline: 0; background: none; color: inherit;
-  font: 600 clamp(1.2rem, 4.5vw, 1.6rem)/1.2 "Radio Canada Big", system-ui, sans-serif;
-  padding: 1.9rem 1.5rem 1.25rem; caret-color: var(--red);
-}
-.panel input::placeholder { color: var(--grey); font-weight: 400; opacity: 1; }
-.panel:focus-within { box-shadow: 0 0 0 4px var(--gold); }
-.count { padding: 0 1.5rem .75rem; color: var(--grey); font-size: 1rem; }
-.found { list-style: none; padding: 0 .6rem .6rem; min-height: 24rem; }
-.row { display: flex; align-items: center; gap: 1rem; width: 100%; text-align: left; background: none; border: 0; border-radius: 14px; padding: .6rem .9rem; }
-.row:hover { background: #f4f1f5; }
-.row[aria-expanded="true"] { background: var(--gold); }
-.row:focus-visible { outline-color: var(--ink); outline-offset: -3px; }
-.row b { font-weight: 600; flex: 1; }
-.row span { color: var(--grey); }
-.row[aria-expanded="true"] span { color: var(--ink); }
-.row .add { background: var(--red); color: #fff; font-weight: 600; padding: .1rem .8rem; border-radius: 99px; }
-.row[aria-expanded="true"] .add { background: var(--ink); color: #fff; }
-.more { padding: .8rem .9rem 1.4rem; }
-.more p + p { margin-top: .5rem; }
-.more a { white-space: nowrap; }
-.none { padding: 1rem .9rem; }
-.command { display: flex; margin-top: .9rem; background: var(--ink); color: #fff; border-radius: 14px; overflow: hidden; }
-.command code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; padding: .85rem 1.1rem; font: .9rem/1.5 var(--mono); }
-.command code:focus-visible { outline-offset: -3px; border-radius: 14px; }
-.command button { border: 0; background: var(--gold); color: var(--ink); font-weight: 700; min-width: 6rem; padding-inline: 1rem; }
-.command button:hover { background: #ffd666; }
-
-.install { padding-block: 5rem 4rem; }
-h2 { font-size: clamp(1.9rem, 5vw, 2.75rem); line-height: 1.1; }
-.install .command { margin-block: 1.5rem 1.25rem; }
-.install p { max-width: 40rem; }
-.install p + p { margin-top: .75rem; }
-p code { font: .92em var(--mono); }
-footer { padding-block: 0 3rem; color: var(--grey); }
-footer .wrap { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; }
-
-.eyes, .bun, .face > g { transition: transform .18s ease-out; }
-.lids { transform: scaleY(0); }
-.mouth, .brow { display: none; }
-.kid[data-mood="calm"] .calm, .kid[data-mood="happy"] .happy, .kid[data-mood="lost"] .lost { display: block; }
-@media (prefers-reduced-motion: no-preference) {
-  .body { animation: pop .7s .15s cubic-bezier(.2, 1.5, .4, 1) both; }
-  .hands g { animation: grip .3s .1s ease-out both; }
-  .lids { animation: blink 4.6s 2s infinite; }
-  .bun { transform-box: fill-box; transform-origin: 50% 100%; }
-  .kid.tick .bun.l { transform: rotate(-9deg); }
-  .kid.tick .bun.r { transform: rotate(9deg); }
-  .sash { animation: wave 5s ease-in-out infinite alternate; }
-  @keyframes pop { from { transform: translateY(105%); } }
-  @keyframes grip { from { transform: translateY(40px); opacity: 0; } }
-  @keyframes blink { 0%, 95%, 100% { transform: scaleY(0); } 97%, 98% { transform: scaleY(1); } }
-  @keyframes wave { from { transform: translateY(-7px) rotate(-1deg); } to { transform: translateY(8px) rotate(1deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .story { height: auto; }
+  .stage { position: relative; height: auto; display: grid; justify-items: center; gap: 2rem; padding: 6rem 1rem 4rem; }
+  .stage > * { position: static; margin: 0; opacity: 1; }
+  .stage .sun, .stage .night, .stage .throw, .stage .hoop, .stage .hint, .stage .done, .stage .flying, .stage .second { display: none; }
+  .stage .who { position: relative; left: 0; }
+  .card { opacity: 1; }
 }
 </style>
 </head>
 <body>
-<header class="top">
-  <nav>
-    <a href="./">nZlauncher</a>
-    <a href="#install">Install</a>
-    <a href="https://github.com/tuklu/nZlauncher/wiki">Docs</a>
-    <a href="https://github.com/tuklu/nZlauncher">GitHub</a>
-  </nav>
-  <h1>Tell Linux what you want</h1>
-
-  <svg class="kid" data-mood="calm" viewBox="0 0 400 300" aria-hidden="true">
-    <defs>
-      <clipPath id="edge"><path d="M-600-200H1000V300H-600z"/></clipPath>
-      <clipPath id="left"><ellipse cx="146" cy="211" rx="34" ry="37"/></clipPath>
-      <clipPath id="right"><ellipse cx="254" cy="211" rx="34" ry="37"/></clipPath>
-    </defs>
-    <g clip-path="url(#edge)"><g class="body" stroke="#1d1024" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
-      <g class="sash" fill="#ffc533" style="transform-origin:200px 250px">
-        <path d="M60 268C10 300-30 218-84 236S-150 300-212 262C-186 318-134 312-88 290S-10 330 66 312z"/>
-        <path d="M340 268C390 300 430 218 484 236S550 300 612 262C586 318 534 312 488 290S410 330 334 312z"/>
-      </g>
-      <g class="bun l">
-        <path d="M112 74C84 78 60 96 40 88C50 104 48 118 34 132C62 134 92 116 118 96z" fill="#ffc533"/>
-        <circle cx="84" cy="50" r="42" fill="#1d1024"/><path d="M60 40Q68 22 88 21" stroke="#6d5377" fill="none"/>
-        <path d="M98 84L122 66" stroke="#ffc533" stroke-width="15"/>
-      </g>
-      <g class="bun r">
-        <path d="M288 74C316 78 340 96 360 88C350 104 352 118 366 132C338 134 308 116 282 96z" fill="#ffc533"/>
-        <circle cx="316" cy="50" r="42" fill="#1d1024"/><path d="M292 40Q300 22 320 21" stroke="#6d5377" fill="none"/>
-        <path d="M302 84L278 66" stroke="#ffc533" stroke-width="15"/>
-      </g>
-      <path d="M200 48C108 48 52 112 52 196C52 246 62 290 74 330H326C338 290 348 246 348 196C348 112 292 48 200 48z" fill="#1d1024"/>
-      <ellipse cx="62" cy="222" rx="22" ry="27" fill="#ffcba4"/><ellipse cx="338" cy="222" rx="22" ry="27" fill="#ffcba4"/>
-      <path d="M55 216q9 3 8 15M345 216q-9 3-8 15" fill="none" stroke-width="5"/>
-      <path d="M76 184C68 276 118 330 200 330S332 276 324 184C318 128 260 118 200 118S82 128 76 184z" fill="#ffcba4"/>
-      <g class="face">
-        <ellipse cx="104" cy="256" rx="21" ry="13" fill="#ff8f77" stroke="none"/><ellipse cx="296" cy="256" rx="21" ry="13" fill="#ff8f77" stroke="none"/>
-        <ellipse cx="146" cy="211" rx="34" ry="37" fill="#fff"/><ellipse cx="254" cy="211" rx="34" ry="37" fill="#fff"/>
-        <g clip-path="url(#left)" stroke="none"><g class="eyes"><circle cx="146" cy="213" r="19" fill="#1d1024"/><circle cx="153" cy="205" r="6" fill="#fff"/></g></g>
-        <g clip-path="url(#right)" stroke="none"><g class="eyes"><circle cx="254" cy="213" r="19" fill="#1d1024"/><circle cx="261" cy="205" r="6" fill="#fff"/></g></g>
-        <g class="lids" stroke="none" fill="#ffcba4" style="transform-origin:200px 170px"><ellipse cx="146" cy="211" rx="37.500" ry="40.500"/><ellipse cx="254" cy="211" rx="37.500" ry="40.500"/><path d="M114 226q32 16 64 0M222 226q32 16 64 0" fill="none" stroke="#1d1024" stroke-width="7"/></g>
-        <path d="M194 243q6 5 12 0" fill="none" stroke-width="5"/>
-        <g class="mouth calm"><path d="M164 264Q206 288 242 256" fill="none"/><path d="M216 273l5 14 9-20z" fill="#fff" stroke-width="5"/></g>
-        <g class="mouth happy"><path d="M154 259H246Q240 300 200 300T154 259z" fill="#8c1622"/><path d="M172 262l7 13 8-13z" fill="#fff" stroke="none"/><path d="M178 291q22-15 44 0-22 14-44 0z" fill="#ff8f77" stroke="none"/></g>
-        <g class="mouth lost"><path d="M176 277q12-13 24 0t26-2" fill="none"/></g>
-      </g>
-      <path d="M72 200C64 130 118 84 200 84S336 130 328 200C318 178 312 168 300 158L290 172C278 158 262 152 246 150L236 164L214 148H186L164 164L154 150C138 152 122 158 110 172L100 158C88 168 82 178 72 200z" fill="#1d1024"/>
-      <path d="M128 116Q154 97 186 95" stroke="#6d5377" fill="none"/>
-      <g stroke-width="11" fill="none">
-        <g class="brow calm"><path d="M108 162L172 178M292 158L228 178"/></g>
-        <g class="brow happy"><path d="M112 164Q140 146 170 160M288 164Q260 146 230 160"/></g>
-        <g class="brow lost"><path d="M110 178L168 160M290 156Q262 148 232 162"/></g>
-      </g>
-      <path d="M200 108C212 122 218 130 212 143C210 150 190 150 188 143C184 133 194 130 200 108z" fill="#d9301f" stroke="#ffc533" stroke-width="5"/>
-    </g></g>
-  </svg>
-
-  <div class="finder wrap">
-    <svg class="hands" viewBox="0 0 500 60" aria-hidden="true">
-      <g fill="#ffcba4" stroke="#1d1024" stroke-width="6">
-        <rect x="6" y="6" width="25" height="44" rx="12.500"/><rect x="28" y="4" width="25" height="50" rx="12.500"/><rect x="50" y="4" width="25" height="49" rx="12.500"/><rect x="72" y="7" width="24" height="42" rx="12"/>
-        <rect x="404" y="7" width="24" height="42" rx="12"/><rect x="425" y="4" width="25" height="49" rx="12.500"/><rect x="447" y="4" width="25" height="50" rx="12.500"/><rect x="469" y="6" width="25" height="44" rx="12.500"/>
-      </g>
-    </svg>
-    <div class="panel">
-      <input id="ask" type="search" placeholder="Try wifi, dark mode or joke" aria-label="Search what it can do and blocks to add" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <p class="count" role="status"></p>
-      <ul class="found"></ul>
-      <noscript><p class="none">The search needs JavaScript. The <a href="https://github.com/tuklu/nZlauncher/wiki/Usage">docs</a> list what it can do.</p></noscript>
-    </div>
-  </div>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="nav">
+  <a href="./"><img src="logo.svg" alt="" width="36" height="36"><span>nZlauncher</span></a>
+  <a href="blocks.html">Blocks</a>
+  <a href="projects.html">Projects</a>
+  <a href="https://github.com/tuklu/nZlauncher/wiki">Docs</a>
+  <a href="https://github.com/tuklu/nZlauncher">GitHub</a>
 </header>
-
-<main>
-  <section class="install wrap" id="install">
-    <h2>Get it</h2>
-    <div class="command">
-      <code tabindex="0">curl -fsSL https://tuklu.github.io/nZlauncher/install.sh | bash</code>
-      <button type="button">Copy</button>
+<main id="main">
+  <section class="story" aria-label="How it works">
+    <div class="stage">
+      <div class="sun"></div>
+      <div class="night"></div>
+      <h1 class="title">Tell Linux<br>what you want</h1>
+      <div class="who" aria-hidden="true"><img class="stand" src="art/stand.webp" alt="" width="1100" height="1100"><img class="throw" src="art/throw.webp" alt="" width="1100" height="1100"></div>
+      <p class="hint"><span>Scroll and watch him work</span></p>
+      <p class="caption">You say it your way. No command to remember.</p>
+      <p class="caption second">His ring finds the block that fits.</p>
+      <div class="say"><p class="big">my eyes hurt</p></div>
+      <img class="hoop" src="art/hoop.webp" alt="" width="500" height="500">
+      <div class="cards">
+        <div class="card"><b>Volume</b><span>make it louder</span></div>
+        <div class="card hit"><b>Nightlight On</b><span>my eyes hurt</span></div>
+        <div class="card"><b>Wifi</b><span>connect to wifi</span></div>
+      </div>
+      <img class="flying" src="art/ride.webp" alt="" width="1100" height="1100">
+      <p class="done big">Better?</p>
     </div>
-    <p>It works on Debian, Ubuntu, Fedora, openSUSE, Alpine, Void and most others, with any
-    Wayland desktop. On Arch, use <code>paru -S nzlauncher-bin</code>. The
-    <a href="https://github.com/tuklu/nZlauncher/wiki/Install">install page</a> has Gentoo, Nix and
-    the steps by hand, or <a href="install.sh">read the script</a> first.</p>
-    <p>Everything runs on your machine, and it learns what you use. It's still alpha, so
-    <a href="https://github.com/tuklu/nZlauncher/issues">tell us what breaks</a>.</p>
+  </section>
+
+  <section class="typos wrap">
+    <h2>It gets what you mean</h2>
+    <div><dl>
+      <div><dt>vollume 40</dt><dd>Sets the volume to 40%, typo and all.</dd></div>
+      <div><dt>5 km to miles</dt><dd>Works it out right there, 3.10686 miles.</dd></div>
+      <div><dt>timer 5m</dt><dd>Reminds you in five minutes.</dd></div>
+      <div><dt>undo that</dt><dd>Puts back the last thing it changed.</dd></div>
+    </dl></div>
+  </section>
+
+  <section class="ask">
+    <div class="wrap">
+      <div>
+        <h2>Teach him new tricks</h2>
+        <p>Everything he can do is a block, a few lines in a text file. Add one that somebody made, or write
+        your own. Added blocks run in a sandbox and ask before they use your internet or your files.</p>
+        <a class="button" href="blocks.html">Find a block</a>
+      </div>
+      <img class="ride" src="art/ride.webp" alt="neZha riding his two fire wheels" width="1100" height="1100" loading="lazy">
+    </div>
+  </section>
+
+  <section class="get" id="install">
+    <div class="wrap">
+      <h2>Get it</h2>
+      <div class="command"><code tabindex="0">curl -fsSL https://tuklu.github.io/nZlauncher/install.sh | bash</code><button type="button">Copy</button></div>
+      <p>It works on Debian, Ubuntu, Fedora, openSUSE, Alpine, Void and most others, with any Wayland desktop.
+      On Arch, use <code>paru -S nzlauncher-bin</code>. The
+      <a href="https://github.com/tuklu/nZlauncher/wiki/Install">install page</a> has Gentoo, Nix and the steps by
+      hand, or <a href="install.sh">read the script</a> first.</p>
+      <p>Working out what you mean happens on your machine. It's still alpha, so
+      <a href="https://github.com/tuklu/nZlauncher/issues">tell us what breaks</a>.</p>
+    </div>
   </section>
 </main>
-
 <footer>
   <div class="wrap">
-    <span>Free and open source, MIT license</span>
-    <a href="https://github.com/tuklu/nZlauncher/wiki/Blocks">Make a block</a>
-    <a href="https://github.com/tuklu/nZlauncher/releases">Releases</a>
+    <nav aria-label="More">
+      <a href="blocks.html">Blocks</a>
+      <a href="projects.html">Projects</a>
+      <a href="https://github.com/tuklu/nZlauncher/releases">Releases</a>
+      <a href="https://github.com/tuklu/nZlauncher/issues">Report a problem</a>
+    </nav>
+    <p>nZlauncher is a hobby project, free and open source under the MIT license.</p>
+    <p>neZha is a boy god of old legend, and the one on this site is our own model of him. It's made by a
+    lifelong fan of the director behind the two neZha films. The films and their characters belong to the people who
+    made them, and this project has no tie to them. If something here is a problem, write to
+    <a href="mailto:ssh@tuklu.dev">ssh@tuklu.dev</a> or
+    <a href="https://github.com/tuklu/nZlauncher/issues">open an issue</a>.</p>
   </div>
 </footer>
-
+<script type="module" src="kid.js"></script>
 <script type="module">
-const site = "https://tuklu.github.io/nZlauncher";
-const shown = 8;
-const means = {
-  network: "use the internet", files: "read your home folder", desktop: "use your windows, clipboard and notifications",
-  power: "use system services", all: "run without the sandbox",
-};
-const filler = new Set("a an the my me i is it to of for in on do does can could would you please pls how what and with this that".split(" "));
+const story = document.querySelector(".story");
+const part = (name) => story.querySelector(name);
+const [sun, night, title, who, stand, thrown, hint, caption, second, say, hoop, done, flying] =
+  [".sun", ".night", ".title", ".who", ".stand", ".throw", ".hint", ".caption", ".second", ".say", ".hoop", ".done", ".flying"].map(part);
+const cards = [...story.querySelectorAll(".card")];
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
-const kid = document.querySelector(".kid");
-const input = document.getElementById("ask");
-const list = document.querySelector(".found");
-const count = document.querySelector(".count");
-const reply = await fetch("blocks.json");
-const everything = (await reply.json()).map((entry) => ({ ...entry, texts: [entry.name, ...entry.say].map(words) }));
+// how far p is from a to b, eased, 0 to 1
+function during(p, a, b) {
+  const t = Math.max(0, Math.min(1, (p - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
+const between = (from, to, t) => from + (to - from) * t;
 
-function words(text) {
-  return text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((word) => word && !filler.has(word));
+function draw() {
+  const p = Math.max(0, Math.min(1, -story.getBoundingClientRect().top / (story.offsetHeight - innerHeight)));
+  const wide = innerWidth, high = innerHeight;
+
+  // he is behind nothing, the title is behind him, the sun behind both
+  const leave = during(p, .03, .17);
+  sun.style.transform = `translateY(${-p * high * .35}px) scale(${1 + p * .5})`;
+  title.style.transform = `translateY(${-leave * high * .75}px)`;
+  hint.style.opacity = 1 - during(p, 0, .04);
+
+  // the ask appears a letter at a time, and he throws the ring at it
+  const asked = during(p, .15, .19);
+  const typed = during(p, .16, .28);
+  caption.style.opacity = asked * (1 - during(p, .36, .40));
+  second.style.opacity = during(p, .43, .48) * (1 - during(p, .64, .68));
+  say.style.opacity = asked * (1 - during(p, .60, .64));
+  const text = say.dataset.text, letters = Math.round(typed * text.length);
+  say.firstElementChild.replaceChildren(text.slice(0, letters), Object.assign(document.createElement("span"), { textContent: text.slice(letters), style: "opacity:0" }));
+  const cocked = p > .30;
+  stand.style.opacity = cocked ? 0 : 1;
+  thrown.style.opacity = cocked ? 1 : 0;
+  const step = during(p, .14, .24), away = during(p, .42, .54);
+  who.style.transform = `translate(${-step * wide * .16 - away * wide * .8}px, ${step * high * .10}px) scale(${1 - step * .12})`;
+
+  // out of his hand, round the words, down to the block that fits
+  const fly = during(p, .30, .40), shut = during(p, .44, .60);
+  const card = cards[1], row = card.parentElement;
+  const wordsAt = say.offsetTop + say.offsetHeight / 2 - high / 2;
+  const cardAt = row.offsetTop + card.offsetHeight / 2 - high / 2;
+  const size = Math.min(wide, high) * .30;
+  const x = between(wide * .06, 0, fly), y = between(high * .12, wordsAt, fly) + (cardAt - wordsAt) * shut;
+  const grown = between(between(.35, say.offsetWidth * 1.42 / size, fly), card.offsetWidth * .5 / size, shut);
+  const flat = between(between(1, .36, fly), 1, shut);
+  hoop.style.opacity = during(p, .295, .305) * (1 - during(p, .61, .66));
+  hoop.style.transform = `translate(${x}px, ${y}px) rotate(${(1 - fly) * -200}deg) scale(${grown}, ${grown * flat})`;
+  say.style.transform = `translate(-50%, ${(cardAt - wordsAt) * shut}px) scale(${1 - shut * .78})`;
+
+  // the blocks rise, one is lit, and the page itself does what was asked
+  cards.forEach((one, i) => {
+    const up = during(p, .43 + i * .02, .53 + i * .02), lost = i === 1 ? 0 : during(p, .60, .66);
+    const gone = during(p, .80, .86);
+    one.style.opacity = up * (1 - lost * .75) * (1 - gone);
+    one.style.transform = `translateY(${(1 - up) * high * .3}px) scale(${i === 1 ? 1 + during(p, .60, .66) * .12 : 1 - lost * .06})`;
+  });
+  const dim = during(p, .68, .78);
+  night.style.opacity = dim;
+  done.style.opacity = during(p, .76, .82);
+  done.style.transform = `translateY(${(1 - during(p, .76, .84)) * 60}px)`;
+  const ride = Math.max(0, Math.min(1, (p - .74) / .26));
+  flying.style.opacity = during(p, .74, .76);
+  flying.style.transform = `translate(${between(-.85, .12, during(ride, 0, .75)) * wide}px, ${high * (.10 + Math.sin(ride * 7) * .035)}px) rotate(${between(10, -3, ride)}deg)`;
+  document.body.classList.toggle("dark", dim > .5 && story.getBoundingClientRect().bottom > 40);
 }
 
-// one slip a word, two in a long one: missing, extra, wrong or swapped letters
-function near(a, b) {
-  const allowed = a.length < 4 ? 0 : a.length < 8 ? 1 : 2;
-  if (!allowed || Math.abs(a.length - b.length) > allowed) return false;
-  let before = [], row = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
-    const next = [i];
-    for (let j = 1; j <= b.length; j++) {
-      next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] !== b[j - 1]));
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) next[j] = Math.min(next[j], before[j - 2] + 1);
-    }
-    before = row;
-    row = next;
-  }
-  return row[b.length] <= allowed;
-}
-
-function score(asked, entry) {
-  let best = 0;
-  for (const text of entry.texts) {
-    let hits = 0;
-    for (const word of asked) {
-      if (text.includes(word)) hits += 1;
-      else if (text.some((other) => other.startsWith(word))) hits += .8;
-      else if (text.some((other) => near(word, other))) hits += .7;
-    }
-    if (hits) best = Math.max(best, hits / asked.length + hits / (text.length + asked.length));
-  }
-  return best;
-}
-
-function element(name, props, ...children) {
-  const made = Object.assign(document.createElement(name), props);
-  made.append(...children);
-  return made;
-}
-
-function command(line) {
-  const button = element("button", { type: "button" }, "Copy");
-  return element("div", { className: "command" }, element("code", { tabIndex: 0 }, line), button);
-}
-
-function details(entry) {
-  const box = element("div", { className: "more" });
-  if (entry.about) box.append(element("p", {}, entry.about));
-  box.append(element("p", {}, "Say ", ...entry.say.slice(0, 5).flatMap((say, i, all) =>
-    [i ? (i === all.length - 1 ? " or " : ", ") : "", element("strong", {}, say)]), "."));
-  if (!entry.file) {
-    box.append(element("p", {}, "This one comes with nZlauncher."));
-    return box;
-  }
-  const needs = entry.needs.map((need) => means[need]);
-  box.append(element("p", {}, needs.length ? `It will ask to ${needs.join(" and ")}. ` : "It needs no permissions. ",
-    element("a", { href: `blocks/${entry.file}` }, "Read the block")));
-  box.append(command(`curl -fsSLO ${site}/blocks/${entry.file} && nzlauncher blocks add ${entry.file}`));
-  return box;
-}
-
-function line(entry) {
-  const row = element("button", { type: "button", className: "row" }, element("b", {}, entry.name),
-    entry.file ? element("span", { className: "add" }, "Add") : element("span", {}, "built in"));
-  row.setAttribute("aria-expanded", "false");
-  const item = element("li", {}, row);
-  row.onclick = () => {
-    const open = row.getAttribute("aria-expanded") === "true";
-    for (const other of list.querySelectorAll('.row[aria-expanded="true"]')) {
-      other.setAttribute("aria-expanded", "false");
-      other.nextSibling.remove();
-    }
-    if (!open) {
-      row.setAttribute("aria-expanded", "true");
-      item.append(details(entry));
-    }
-    mood(open ? "calm" : "happy");
+say.dataset.text = say.textContent.trim();
+if (!calm.matches) {
+  let waiting = false;
+  const soon = () => {
+    if (waiting) return;
+    waiting = true;
+    requestAnimationFrame(() => { waiting = false; draw(); });
   };
-  return item;
+  addEventListener("scroll", soon, { passive: true });
+  addEventListener("resize", soon);
+  document.fonts.ready.then(draw);
+  draw();
 }
-
-function mood(name) { kid.dataset.mood = name; }
-
-function search() {
-  const asked = words(input.value);
-  const extra = everything.filter((entry) => entry.file);
-  if (!asked.length) {
-    list.replaceChildren(...extra.map(line));
-    count.textContent = `${extra.length} blocks to add. Search to see the ${everything.length - extra.length} things it does already.`;
-    mood("calm");
-    return;
-  }
-  const found = everything.map((entry) => [score(asked, entry), entry])
-    .filter(([points]) => points >= .6).sort((a, b) => b[0] - a[0]).slice(0, shown).map(([, entry]) => entry);
-  list.replaceChildren(...found.map(line));
-  if (found.length) {
-    count.textContent = "Pick one to see how to ask for it.";
-  } else {
-    count.textContent = "Nothing here does that yet.";
-    list.append(element("li", { className: "none" }, "You can teach it. ",
-      element("a", { href: "https://github.com/tuklu/nZlauncher/wiki/Blocks" }, "A block"), " is a few lines in a text file."));
-  }
-  mood(found.length ? "happy" : "lost");
-}
-
-function look(x, y) {
-  const face = kid.getBoundingClientRect();
-  const dx = x - (face.left + face.width / 2), dy = y - (face.top + face.height * .7);
-  const far = Math.hypot(dx, dy) || 1, reach = Math.min(1, far / 160) * 13;
-  for (const eyes of kid.querySelectorAll(".eyes")) eyes.style.transform = `translate(${dx / far * reach}px, ${dy / far * reach}px)`;
-}
-
-const pen = document.createElement("canvas").getContext("2d");
-function lookAtText() {
-  const box = input.getBoundingClientRect();
-  pen.font = getComputedStyle(input).font;
-  look(box.left + 24 + Math.min(pen.measureText(input.value).width, box.width - 48), box.top + box.height / 2);
-}
-
-let still;
-input.oninput = () => {
-  search();
-  lookAtText();
-  kid.classList.add("tick");
-  clearTimeout(still);
-  still = setTimeout(() => kid.classList.remove("tick"), 120);
-};
-input.onfocus = lookAtText;
-addEventListener("pointermove", (event) => { if (event.pointerType === "mouse") look(event.clientX, event.clientY); });
-
-document.addEventListener("click", async (event) => {
-  const button = event.target.closest(".command button");
-  if (!button) return;
-  const code = button.previousElementSibling;
-  try {
-    await navigator.clipboard.writeText(code.textContent);
-    button.textContent = "Copied";
-  } catch {
-    getSelection().selectAllChildren(code);
-    button.textContent = "Ctrl+C";
-  }
-  mood("happy");
-  setTimeout(() => { button.textContent = "Copy"; }, 1800);
-});
-
-search();
 </script>
 </body>
 </html>

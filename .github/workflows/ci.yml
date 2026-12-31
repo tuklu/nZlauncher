@@ -37,6 +37,10 @@ jobs:
       - name: build
         run: go build ./...
 
+      # also fetches the community blocks, which the tests then check
+      - name: website
+        run: python3 web/index.py web/out
+
       - name: test
         run: go test ./...
 

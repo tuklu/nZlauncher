@@ -159,10 +159,16 @@ model goes in `config.toml` under `[ai]`.
 
 ## Blocks to add
 
-The [website](https://tuklu.github.io/nZlauncher) has a search over what is
-built in and a few more blocks to add. They are in [web/blocks](../web/blocks).
-To share yours, send a pull request with it there: the first two lines are its
-title and what it does.
+The [website](https://tuklu.github.io/nZlauncher/blocks.html) has a search over
+what is built in and the blocks you can add. To share yours, start the file with
+two comment lines, its title and what it does, and send a pull request that
+does one of these:
+
+- **Adds the file to [web/blocks](../web/blocks).** We look after it from there,
+  and one that most people want can become built in.
+- **Lists it in [web/community.toml](../web/community.toml).** The block stays in
+  your repo, and we keep the link and the commit we looked at. For a new
+  version, send the new commit.
 
 ## The same thing on another machine
 

@@ -237,12 +237,15 @@ packaging/linux/test.sh debian:13 /tmp/nz/site testing
 
 ## Website
 
-`web/` is the page at <https://tuklu.github.io/nZlauncher>, published with each
-release. To see it:
+`web/` is the site at <https://tuklu.github.io/nZlauncher>, published when it
+changes on `dev` and with each release. To see it:
 
 ```sh
-cd web && python3 index.py blocks.json && python3 -m http.server
+python3 web/index.py web/out && python3 -m http.server -d web/out
 ```
+
+neZha is a Blender model built by a script, `web/art/nezha.py`. Change it, then
+`web/art/render.sh` makes the pictures again (Blender and ImageMagick).
 
 ## Style
 

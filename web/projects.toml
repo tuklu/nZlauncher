@@ -1,0 +1,27 @@
+# Open source projects built on nZlauncher, or that it is built on.
+# To add yours, send a pull request with an entry here.
+
+[[project]]
+name = "neZha-desktop"
+url = "https://github.com/tuklu/neZha-desktop"
+about = "The desktop nZlauncher started in, with its own blocks."
+
+[[project]]
+name = "Bubble Tea"
+url = "https://github.com/charmbracelet/bubbletea"
+about = "Draws the launcher when it runs in a terminal."
+
+[[project]]
+name = "GTK"
+url = "https://gitlab.gnome.org/GNOME/gtk"
+about = "Draws the launcher when it runs in its own window."
+
+[[project]]
+name = "gtk4-layer-shell"
+url = "https://github.com/wmww/gtk4-layer-shell"
+about = "Lets that window float over everything else on Wayland."
+
+[[project]]
+name = "bubblewrap"
+url = "https://github.com/containers/bubblewrap"
+about = "The sandbox every block you add runs in."

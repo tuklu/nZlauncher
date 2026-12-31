@@ -121,47 +121,10 @@ jobs:
         if: always()
         run: rm -rf /tmp/aur-ssh
 
-  # https://tuklu.github.io/nZlauncher, what apt, dnf, zypper, apk and xbps
-  # install from. It is made again from the releases each time: stable has the
-  # newest full release, testing the newest of any kind.
   site:
     needs: release
-    runs-on: ubuntu-latest
-    environment: github-pages
-    concurrency: pages
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: signed repositories
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GPG_KEY: ${{ secrets.PACKAGES_GPG_KEY }}
-          RSA_KEY: ${{ secrets.PACKAGES_RSA_KEY }}
-        run: |
-          umask 077
-          export GPG_KEY_FILE=$RUNNER_TEMP/gpg RSA_KEY_FILE=$RUNNER_TEMP/rsa
-          printf '%s\n' "$GPG_KEY" > "$GPG_KEY_FILE"
-          printf '%s\n' "$RSA_KEY" > "$RSA_KEY_FILE"
-          umask 022
-          stable=$(gh release list --exclude-drafts --exclude-pre-releases -L 1 --json tagName -q '.[0].tagName')
-          testing=$(gh release list --exclude-drafts -L 1 --json tagName -q '.[0].tagName')
-          mkdir site
-          for channel in stable testing; do
-            # releases before 0.4.8 have no packages
-            files=$(gh release view "${!channel}" --json assets -q '.assets[].name')
-            grep -q '\.deb$' <<< "$files" || continue
-            mkdir "$channel"
-            gh release download "${!channel}" -D "$channel" -p '*.deb' -p '*.rpm' -p '*.apk' -p '*.xbps'
-            packaging/linux/repo.sh "$channel" site "$channel" "https://tuklu.github.io/nZlauncher"
-          done
-          rm -f "$GPG_KEY_FILE" "$RSA_KEY_FILE"
-          python3 web/index.py site/blocks.json
-          cp -r install.sh web/index.html web/font web/blocks site/
-
-      - uses: actions/upload-pages-artifact@v3
-        with: { path: site }
-
-      - uses: actions/deploy-pages@v4
+    uses: ./.github/workflows/site.yml
+    secrets: inherit
 
   # the gentoo branch is an overlay with the newest full release
   gentoo:

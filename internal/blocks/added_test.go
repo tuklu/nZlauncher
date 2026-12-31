@@ -98,6 +98,8 @@ func TestAddedCannotLeaveTheCage(t *testing.T) {
 // The website offers these for "nzlauncher blocks add".
 func TestWebsiteBlocks(t *testing.T) {
 	files, _ := filepath.Glob("../../web/blocks/*.toml")
+	listed, _ := filepath.Glob("../../web/out/listed/*.toml") // web/index.py fetches these
+	files = append(files, listed...)
 	if len(files) == 0 {
 		t.Fatal("no blocks in web/blocks")
 	}
