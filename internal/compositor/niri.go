@@ -95,6 +95,14 @@ func niriWorkspace(n int) map[string]any {
 	return map[string]any{"Index": n}
 }
 
+func niriWindowAction(action, id string) error {
+	n, err := strconv.ParseUint(id, 10, 64)
+	if err != nil {
+		return fmt.Errorf("niri: %q is no window id", id)
+	}
+	return niriAction(map[string]any{action: map[string]any{"id": n}})
+}
+
 var niri = backend{
 	windows: func() ([]Window, error) {
 		ok, err := niriAsk("Windows")
@@ -113,13 +121,8 @@ var niri = backend{
 		}
 		return ws, nil
 	},
-	focus: func(id string) error {
-		n, err := strconv.ParseUint(id, 10, 64)
-		if err != nil {
-			return fmt.Errorf("niri: %q is no window id", id)
-		}
-		return niriAction(map[string]any{"FocusWindow": map[string]any{"id": n}})
-	},
+	focus: func(id string) error { return niriWindowAction("FocusWindow", id) },
+	close: func(id string) error { return niriWindowAction("CloseWindow", id) },
 	workspace: func(n int) error {
 		return niriAction(map[string]any{"FocusWorkspace": map[string]any{"reference": niriWorkspace(n)}})
 	},

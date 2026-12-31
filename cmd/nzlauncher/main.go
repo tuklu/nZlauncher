@@ -66,12 +66,16 @@ func main() {
 		err = runGTK(args)
 	case "serve":
 		err = noArgs("serve", args, server.Serve)
-	case "focus":
+	case "focus", "close":
 		if len(args) != 1 {
-			err = misuse("focus", "focus takes one window")
+			err = misuse(command, "%s takes one window", command)
 			break
 		}
-		err = compositor.Focus(args[0])
+		if command == "close" {
+			err = compositor.Close(args[0])
+		} else {
+			err = compositor.Focus(args[0])
+		}
 	case "ws":
 		err = runWorkspace(args)
 	case "understand":

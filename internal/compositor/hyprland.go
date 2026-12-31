@@ -42,6 +42,9 @@ var hyprland = backend{
 		return ws, nil
 	},
 	focus: hypr.Focus,
+	close: func(id string) error {
+		return hypr.Dispatch("closewindow address:"+id, fmt.Sprintf(`hl.dsp.window.close({ window = "address:%s" })`, id))
+	},
 	workspace: func(n int) error {
 		return hypr.Dispatch(fmt.Sprintf("workspace %d", n), fmt.Sprintf("hl.dsp.focus({ workspace = %d })", n))
 	},

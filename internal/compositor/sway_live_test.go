@@ -60,4 +60,12 @@ func TestSwayLive(t *testing.T) {
 	if !OnScreen([]string{`"nz-test-a"`}) {
 		t.Error("the window is not on screen")
 	}
+	if err := Close(a.ID); err != nil {
+		t.Fatal(err)
+	}
+	for gone := time.Now().Add(5 * time.Second); OnScreen([]string{`"nz-test-a"`}); time.Sleep(100 * time.Millisecond) {
+		if time.Now().After(gone) {
+			t.Fatal("the window did not close")
+		}
+	}
 }

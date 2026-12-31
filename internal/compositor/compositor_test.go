@@ -71,9 +71,10 @@ func TestSway(t *testing.T) {
 		t.Errorf("focused %+v", f)
 	}
 	sway.focus("11")
+	sway.close("11")
 	sway.workspace(3)
 	sway.moveTo(4)
-	if want := []string{"[con_id=11] focus", "workspace number 3", "move container to workspace number 4"}; !slices.Equal(commands, want) {
+	if want := []string{"[con_id=11] focus", "[con_id=11] kill", "workspace number 3", "move container to workspace number 4"}; !slices.Equal(commands, want) {
 		t.Errorf("commands %q", commands)
 	}
 	if sway.focus("11; exec rm") == nil {
@@ -126,10 +127,12 @@ func TestNiri(t *testing.T) {
 		t.Errorf("focused %+v", f)
 	}
 	niri.focus("7")
+	niri.close("7")
 	niri.workspace(2)
 	niri.moveTo(3)
 	want := []map[string]any{
 		{"Action": map[string]any{"FocusWindow": map[string]any{"id": 7.0}}},
+		{"Action": map[string]any{"CloseWindow": map[string]any{"id": 7.0}}},
 		{"Action": map[string]any{"FocusWorkspace": map[string]any{"reference": map[string]any{"Index": 2.0}}}},
 		{"Action": map[string]any{"MoveWindowToWorkspace": map[string]any{"window_id": nil, "reference": map[string]any{"Index": 3.0}, "focus": true}}},
 	}

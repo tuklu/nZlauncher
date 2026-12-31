@@ -1,7 +1,7 @@
 # nzlauncher completion for fish. Network names come from the running system
 # through `nzlauncher wifi list`; everything else is static.
 
-set -l commands bar tui gtk listen pick dmenu query do understand serve setup voice blocks wifi tweak catalog learning focus ws help man completion
+set -l commands bar tui gtk listen pick dmenu query do understand serve setup voice blocks wifi tweak catalog learning focus close ws help man completion
 
 complete -c nzlauncher -f
 complete -c nzlauncher -s h -l help -d 'Show help'
@@ -29,6 +29,7 @@ complete -c nzlauncher -n "__fish_seen_subcommand_from blocks; and not __fish_se
 complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a catalog -d 'Encrypt or decrypt the catalog'
 complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a learning -d 'Encrypt or decrypt what it has learned'
 complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a focus -d 'Focus a window'
+complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a close -d 'Close a window'
 complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a ws -d 'Go to a workspace'
 complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a help -d 'Show help for a command'
 complete -c nzlauncher -n "not __fish_seen_subcommand_from $commands" -a man -d 'Print the manual page'
