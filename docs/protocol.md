@@ -51,7 +51,9 @@ any number of requests.
 ```
 
 Results are already ranked. `display` is `icon` and `name` joined the way
-the built-in faces show them. `hint` is the short text for a right-hand
+the built-in faces show them. `icon` is a character from a Nerd Font, and
+`icon_name`, when present, is an app's own icon by its name in the icon theme or
+its path. `hint` is the short text for a right-hand
 column (a key combo, a size, a date; show `group` when it is missing), and
 `preview`, when present, is a file worth showing beside the list: an image
 or a text file. `from` and `to`, when present, are the two sides of a
