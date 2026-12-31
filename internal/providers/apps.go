@@ -8,6 +8,7 @@ import (
 
 	"github.com/tuklu/nZlauncher/internal/action"
 	"github.com/tuklu/nZlauncher/internal/icons"
+	"github.com/tuklu/nZlauncher/internal/identity"
 	"github.com/tuklu/nZlauncher/internal/portable"
 )
 
@@ -35,7 +36,7 @@ func Apps(lib *icons.Library) []action.Action {
 		}
 		for _, e := range entries {
 			id := e.Name()
-			if !strings.HasSuffix(id, ".desktop") || seen[id] {
+			if !strings.HasSuffix(id, ".desktop") || seen[id] || id == identity.AppID+".desktop" {
 				continue
 			}
 			seen[id] = true
