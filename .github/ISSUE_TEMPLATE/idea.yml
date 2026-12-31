@@ -1,0 +1,10 @@
+name: An idea
+description: Something it should be able to do.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you ask it, and what should happen?
+      description: Many ideas can be a block. The docs show how to write one.
+    validations: { required: true }

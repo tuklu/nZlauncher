@@ -1,0 +1,38 @@
+# Changelog
+
+What changed for people who use it. Every release, with its files, is on the
+[releases page](https://github.com/tuklu/nZlauncher/releases).
+
+## 0.4.8, not out yet
+
+Release candidates are out for testing.
+
+- **Install from your package manager:** signed repositories for Debian, Ubuntu,
+  Fedora, openSUSE, Alpine and Void, an overlay for Gentoo, a flake for Nix, and
+  one install command that picks the right one.
+- **Blocks:** everything it can do is now a small text file. Turn parts off,
+  write your own, or add one from somebody else, which runs in a sandbox.
+- **More than one thing at once:** several things in one sentence, for later or
+  for a while, and `undo that`.
+- **Fewer wrong guesses:** typos in file names are found, a sentence is learned
+  from one pick, and what can't be undone has to be said clearly.
+- **`nzlauncher setup`** picks the features, the window and the theme.
+- **Voice, experimental:** `nzlauncher listen` types what you say.
+- **Any Wayland desktop:** the Arch packages no longer need Hyprland.
+- **Keybinds:** the list shows binds made by keycode again.
+
+## 0.4.7, November 14, 2026
+
+- Help for every command, clear usage errors, a manual and tab completion.
+- The catalog can be encrypted, if you want that.
+
+## 0.4.6, November 14, 2026
+
+- Typos and other word forms still land, and a near miss suggests what it meant.
+- Wifi passwords are asked for in a dialog and never reach a command line.
+- Setting an exact volume shows it on screen.
+
+## 0.4.5, November 14, 2026
+
+- Keep awake for the screen, the machine or both, for a time or until turned off.
+- "Back to Normal" lets go of everything it holds.

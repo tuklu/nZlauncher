@@ -1,0 +1,27 @@
+name: It got me wrong
+description: You asked for something and got something else, or nothing.
+labels: [bug]
+body:
+  - type: input
+    id: said
+    attributes:
+      label: What did you type?
+      description: Exactly as you typed it, typos too.
+      placeholder: chnage the wallpapr
+    validations: { required: true }
+  - type: input
+    id: wanted
+    attributes:
+      label: What did you want?
+      placeholder: the wallpaper list
+    validations: { required: true }
+  - type: textarea
+    id: got
+    attributes:
+      label: What came up instead?
+      description: "`nzlauncher query \"what you typed\"` prints it. Take out anything private."
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: nzlauncher --version

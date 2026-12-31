@@ -1,0 +1,35 @@
+name: Something is broken
+description: A crash, an error, or a thing that doesn't do what it says.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what should have?
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it too?
+      placeholder: |
+        1. open the launcher
+        2. type ...
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: nzlauncher --version
+    validations: { required: true }
+  - type: input
+    id: system
+    attributes:
+      label: Distro and desktop
+      placeholder: Fedora 43, GNOME
+    validations: { required: true }
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: "`journalctl --user -u nzlauncher -n 50`. Take out anything private."
+      render: text

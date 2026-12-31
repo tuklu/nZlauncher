@@ -12,3 +12,6 @@ The short version:
 - ask before adding a dependency
 - if it can be a `providers.d` script instead of Go code, it probably
   should be. See [docs/plugins.md](docs/plugins.md)
+- sharing a block? See [Share a block](docs/blocks.md#blocks-to-add)
+- be kind, see the [code of conduct](CODE_OF_CONDUCT.md)
+- a security problem goes [here](SECURITY.md), not in an issue

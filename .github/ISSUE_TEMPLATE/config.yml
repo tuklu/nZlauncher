@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A security problem
+    url: https://github.com/tuklu/nZlauncher/security/advisories/new
+    about: Please report these privately.
+  - name: How do I...?
+    url: https://tuklu.github.io/nZlauncher/docs/
+    about: The docs have a search.
