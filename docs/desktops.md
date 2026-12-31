@@ -109,7 +109,8 @@ except an app name with a typo in it.
 
 ![GNOME's overview with volume 40 typed and Volume 40% as the answer](images/gnome-search.webp)
 
-It comes with the packages. Log out and in once after installing. To turn it off:
+It comes with the packages. Log out and in once after installing. To turn it off,
+change these in the config:
 
 ```toml
 # ~/.config/nzlauncher/config.toml

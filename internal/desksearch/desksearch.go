@@ -51,8 +51,10 @@ type search struct {
 	run    func(cmd string) error
 	record func(a action.Action, q string) error
 
-	mu    sync.Mutex
-	shown map[string]offer // by key, since a pick comes back as only that
+	mu sync.Mutex
+	// by key, since a pick comes back as only that; earlier is the map before
+	// this one, still there for a desktop that shows results from it
+	shown, earlier map[string]offer
 }
 
 type offer struct {
@@ -86,7 +88,10 @@ func (s *search) export(conn *dbus.Conn) error {
 // offers is what the engine has for q, without what the desktop's own search
 // shows next to it: apps it finds by name, and the web search.
 func (s *search) offers(desktop, q string) ([]offer, error) {
-	settings, _ := config.LoadSettings()
+	settings, err := config.LoadSettings()
+	if err != nil {
+		return nil, err // it may be turned off in there
+	}
 	if on, set := settings.SearchIn[desktop]; set && !on || strings.TrimSpace(q) == "" {
 		return nil, nil
 	}
@@ -97,7 +102,7 @@ func (s *search) offers(desktop, q string) ([]offer, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.shown == nil || len(s.shown) > 2000 {
-		s.shown = map[string]offer{}
+		s.shown, s.earlier = map[string]offer{}, s.shown
 	}
 	var out []offer
 	for _, a := range all {
@@ -114,11 +119,16 @@ func (s *search) offers(desktop, q string) ([]offer, error) {
 func (s *search) offer(id string) (offer, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	o, ok := s.shown[id]
+	if o, ok := s.shown[id]; ok {
+		return o, true
+	}
+	o, ok := s.earlier[id]
 	return o, ok
 }
 
-func (s *search) pick(id string) *dbus.Error {
+// pick runs a result. q is what was typed for it, empty when the desktop does
+// not say.
+func (s *search) pick(id, q string) *dbus.Error {
 	o, ok := s.offer(id)
 	if !ok {
 		return dbus.MakeFailedError(errors.New("no result " + id))
@@ -126,7 +136,10 @@ func (s *search) pick(id string) *dbus.Error {
 	if err := s.run(o.Cmd); err != nil {
 		return dbus.MakeFailedError(err)
 	}
-	if err := s.record(o.Action, o.query); err != nil {
+	if q == "" {
+		q = o.query
+	}
+	if err := s.record(o.Action, q); err != nil {
 		return dbus.MakeFailedError(err)
 	}
 	return nil
@@ -176,7 +189,9 @@ func (g gnome) GetResultMetas(ids []string) ([]map[string]dbus.Variant, *dbus.Er
 	return metas, nil
 }
 
-func (g gnome) ActivateResult(id string, _ []string, _ uint32) *dbus.Error { return g.s.pick(id) }
+func (g gnome) ActivateResult(id string, terms []string, _ uint32) *dbus.Error {
+	return g.s.pick(id, strings.Join(terms, " "))
+}
 
 // LaunchSearch is a click on the provider itself: all results, in the launcher.
 func (g gnome) LaunchSearch(terms []string, _ uint32) *dbus.Error {
@@ -224,4 +239,4 @@ type krunnerAction struct{ ID, Text, Icon string }
 
 func (k krunner) Actions() ([]krunnerAction, *dbus.Error) { return []krunnerAction{}, nil }
 
-func (k krunner) Run(id, _ string) *dbus.Error { return k.s.pick(id) }
+func (k krunner) Run(id, _ string) *dbus.Error { return k.s.pick(id, "") }

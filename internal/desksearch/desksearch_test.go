@@ -13,13 +13,19 @@ import (
 	"github.com/tuklu/nZlauncher/internal/action"
 )
 
-// On a bus of its own, asked the way GNOME Shell and KRunner do.
-func asked(t *testing.T, settings string) (bus dbus.BusObject, ran, learned *[]string) {
+func configured(t *testing.T, settings string) {
 	t.Helper()
 	home := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", home)
+	t.Setenv("XDG_CONFIG_DIRS", t.TempDir())
 	os.MkdirAll(filepath.Join(home, "nzlauncher"), 0o755)
 	os.WriteFile(filepath.Join(home, "nzlauncher", "config.toml"), []byte(settings), 0o644)
+}
+
+// On a bus of its own, asked the way GNOME Shell and KRunner do.
+func asked(t *testing.T, settings string) (bus dbus.BusObject, ran, learned *[]string) {
+	t.Helper()
+	configured(t, settings)
 	ran, learned = &[]string{}, &[]string{}
 	s := &search{
 		ask: func(q string) ([]action.Action, error) {
@@ -71,6 +77,7 @@ func TestGNOMESearch(t *testing.T) {
 
 // Rows can share an id: every clipboard entry is "clip".
 func TestRowsWithOneID(t *testing.T) {
+	configured(t, "")
 	var ran []string
 	s := &search{
 		ask: func(string) ([]action.Action, error) {
@@ -83,6 +90,31 @@ func TestRowsWithOneID(t *testing.T) {
 	krunner{s}.Run(matches[0].ID, "")
 	if !slices.Equal(ran, []string{"copy 1"}) {
 		t.Errorf("picked the first, ran %q", ran)
+	}
+}
+
+// Searches overlap while typing, and the older one can end last.
+func TestPickKeepsItsOwnWords(t *testing.T) {
+	configured(t, "")
+	var learned []string
+	s := &search{
+		ask:    func(string) ([]action.Action, error) { return []action.Action{{ID: "lock", Name: "Lock"}}, nil },
+		run:    func(string) error { return nil },
+		record: func(_ action.Action, q string) error { learned = append(learned, q); return nil },
+	}
+	ids, _ := gnome{s}.GetInitialResultSet([]string{"lock", "everything"})
+	gnome{s}.GetInitialResultSet([]string{"lock", "the", "screen"})
+	gnome{s}.ActivateResult(ids[0], []string{"lock", "everything"}, 0)
+	if !slices.Equal(learned, []string{"lock everything"}) {
+		t.Errorf("learned %q", learned)
+	}
+}
+
+func TestBrokenConfigStaysOff(t *testing.T) {
+	configured(t, "[search_in]\ngnome = false\nbroken = [")
+	s := &search{ask: func(string) ([]action.Action, error) { return []action.Action{{ID: "lock", Name: "Lock"}}, nil }}
+	if ids, _ := (gnome{s}).GetInitialResultSet([]string{"lock"}); len(ids) > 0 {
+		t.Errorf("shows %q", ids)
 	}
 }
 
