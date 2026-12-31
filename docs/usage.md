@@ -244,6 +244,13 @@ part of a name only count as a type in the plural: `configs`, `books`,
 with what you typed stays on top, so an app called Docs is still the
 first hit for `docs`.
 
+## What else a result can do
+
+Tab on a result lists its other actions, Enter runs one, and Esc or Tab goes
+back. A file can open its folder or copy its path, and a window can be closed.
+[Blocks](blocks.md) and [plugins](plugins.md) can add actions to their own
+results.
+
 ## Answers
 
 Some queries are answered right away, as the first result. Enter copies

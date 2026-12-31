@@ -3,6 +3,14 @@
 What changed for people who use it. Every release, with its files, is on the
 [releases page](https://github.com/tuklu/nZlauncher/releases).
 
+## 0.4.9, not out yet
+
+- **More than one thing per result:** Tab shows what else the selected result
+  can do, like copying a file's path or closing a window. Blocks and plugins can
+  add their own.
+- **For other frontends:** the socket has those too, says which protocol it
+  speaks, and can tell a frontend when to ask again.
+
 ## 0.4.8, not out yet
 
 Release candidates are out for testing.

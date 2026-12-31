@@ -23,6 +23,9 @@ type settledMsg struct{}
 type tuiModel struct {
 	query   string
 	actions []action.Action
+	// what the query found, while actions are what one of them can do
+	results []action.Action
+	from    int // the one
 	cursor  int
 	offset  int
 	width   int
@@ -60,9 +63,24 @@ func (m *tuiModel) refresh() {
 	if err != nil {
 		acts = nil
 	}
-	m.actions = acts
+	m.actions, m.results = acts, nil
 	m.cursor = 0
 	m.offset = 0
+}
+
+// more switches between the results and what the selected one can do.
+func (m *tuiModel) more() {
+	switch {
+	case m.results != nil:
+		m.actions, m.results, m.cursor = m.results, nil, m.from
+	case m.cursor < len(m.actions) && len(m.actions[m.cursor].Actions) > 0:
+		m.results, m.from = m.actions, m.cursor
+		m.actions, m.cursor = m.actions[m.cursor].Choices(), 1
+	default:
+		return
+	}
+	m.offset = 0
+	m.clamp()
 }
 
 func (m *tuiModel) Init() tea.Cmd { return nil }
@@ -92,7 +110,13 @@ func (m *tuiModel) key(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		does = "" // typed fast: "up" as one message is the word, not the key
 	}
 	switch does {
+	case "more":
+		m.more()
 	case "close":
+		if m.results != nil {
+			m.more()
+			return m, nil
+		}
 		m.trail.GaveUp()
 		return m, tea.Quit
 	case "run":

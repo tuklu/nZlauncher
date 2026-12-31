@@ -125,6 +125,9 @@ type face struct {
 	layout
 	actions []action.Action
 	asked   string // what actions answer
+	// what the query found, while actions are what one of them can do
+	found []action.Action
+	from  int // the one
 
 	focused string // class of the window the user came from
 	trail   learn.Trail
@@ -245,7 +248,12 @@ func buildWindow(app *gtk.Application, mode string, resident bool, picked *strin
 			step = f.look.Columns
 		}
 		switch keyval {
+		case gdk.KEY_Tab:
+			return f.more()
 		case gdk.KEY_Escape:
+			if f.found != nil {
+				return f.more()
+			}
 			f.trail.GaveUp()
 			f.dismiss()
 			return true
@@ -311,16 +319,41 @@ func (f *face) refresh() {
 	if err != nil {
 		acts = nil
 	}
+	f.found = nil
+	f.list(acts, 0)
+}
+
+// more switches between the results and what the selected one can do, false
+// when that is nothing else.
+func (f *face) more() bool {
+	at := f.results.selected()
+	switch {
+	case f.found != nil:
+		found := f.found
+		f.found = nil
+		f.list(found, f.from)
+	case at >= 0 && at < len(f.actions) && len(f.actions[at].Actions) > 0:
+		f.found, f.from = f.actions, at
+		f.list(f.actions[at].Choices(), 1)
+	default:
+		return false
+	}
+	return true
+}
+
+// list shows acts with the one at chosen.
+func (f *face) list(acts []action.Action, at int) {
 	f.actions = acts
 	f.results.clear()
 	for i, a := range acts {
 		f.results.add(f.row(i, a), "nz-"+kind(a))
 	}
+	setClass(f.win, "nz-more", f.found != nil)
 	setClass(f.win, "nz-empty", f.entry.Text() == "")
 	setClass(f.win, "nz-nothing", len(acts) == 0)
 	f.count(len(acts))
 	if len(acts) > 0 {
-		f.results.choose(0)
+		f.results.choose(at)
 	} else {
 		f.selected()
 	}

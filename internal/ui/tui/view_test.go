@@ -125,3 +125,28 @@ func TestBrokenThemeSaysSo(t *testing.T) {
 		t.Errorf("err %v, row %q", err, theme.Row)
 	}
 }
+
+func TestMoreActions(t *testing.T) {
+	m := opened(t, "", 5)
+	m.actions[3].Cmd, m.actions[3].Actions = "main", []action.Extra{{Name: "Copy it", Cmd: "copy"}}
+	press := func(k tea.KeyType) tea.Cmd { _, cmd := m.Update(tea.KeyMsg{Type: k}); return cmd }
+	press(tea.KeyTab) // the first has nothing more
+	for range 3 {
+		press(tea.KeyDown)
+	}
+	if !strings.Contains(m.View(), "tab more") {
+		t.Error("nothing says there is more")
+	}
+	press(tea.KeyTab)
+	if view := m.View(); len(m.actions) != 2 || !strings.Contains(view, "Copy it") {
+		t.Fatalf("tab shows %+v", m.actions)
+	}
+	if quit := press(tea.KeyEsc); quit != nil || len(m.actions) != 5 || m.cursor != 3 {
+		t.Errorf("esc goes to %d of %d", m.cursor, len(m.actions))
+	}
+	press(tea.KeyTab)
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+	if quit := press(tea.KeyEnter); quit == nil || m.picked != "copy" {
+		t.Errorf("enter runs %q", m.picked)
+	}
+}
