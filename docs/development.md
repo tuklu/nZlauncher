@@ -86,6 +86,7 @@ internal/
   platform/             what runs here: compositor, wifi, power, notifications...
   portable/             the command line each action runs, [commands] first
   learn/                event log, frecency, context model
+  desksearch/           answers for GNOME's search and KRunner, over D-Bus
   config/               config.toml, catalog.toml, defaults
   hypr/                 Hyprland sockets and events
   icons/ identity/      TUI icon libraries; app id and window classes
@@ -181,7 +182,8 @@ scripts/docs-to-wiki.sh . /tmp/wiki
 ## Branches and commits
 
 `dev` is the default branch and where work happens; releases are tags on
-it. PRs go to `dev`. CI runs `go vet`, `go build` and `go test` on every
+it. PRs go to `dev`, and
+[engine changes start as an issue](https://github.com/tuklu/nZlauncher/blob/dev/CONTRIBUTING.md#changing-the-engine). CI runs `go vet`, `go build` and `go test` on every
 push and PR, the dbusmock tests in a second job and headless sway in a
 third. The wiki is rebuilt
 from `docs/` on every docs change to `dev`.

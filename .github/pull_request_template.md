@@ -6,6 +6,7 @@ What does this change, and why?
 
 - [ ] `go vet ./...` and `go test ./...` pass
 - [ ] I tried it on a real desktop: <!-- which one -->
+- [ ] It leaves the engine alone, or fixes an `accepted` issue: Fixes #
 - [ ] The docs say so, if people will notice
 
 **A block**

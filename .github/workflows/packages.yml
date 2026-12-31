@@ -16,6 +16,13 @@ on:
       - "flake.*"
       - "go.*"
       - ".github/workflows/packages.yml"
+  pull_request:
+    paths:
+      - "packaging/**"
+      - "install.sh"
+      - "flake.*"
+      - "go.*"
+      - ".github/workflows/packages.yml"
 
 permissions:
   contents: read

@@ -1,0 +1,46 @@
+name: pr
+
+# The rules in CONTRIBUTING.md that a script can check. This runs dev's copy of
+# itself and never checks out the PR, so a PR can't change its own rules and
+# none of its code runs here.
+on:
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      TITLE: ${{ github.event.pull_request.title }}
+      AUTHOR: ${{ github.event.pull_request.author_association }}
+    steps:
+      - name: title
+        run: |
+          if ! grep -qE '^(feat|fix|refactor|docs|chore|test)(\([a-z0-9 /-]+\))?!?: .+' <<< "$TITLE"; then
+            echo "::error::Start the title with feat:, fix:, refactor:, docs:, chore: or test: and say what changes, like 'fix: typos in file names'."
+            exit 1
+          fi
+
+      - name: engine changes start as an issue
+        if: ${{ !cancelled() && env.AUTHOR != 'OWNER' }}
+        run: |
+          core=$(gh api --paginate "repos/$GH_REPO/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)' |
+            grep -E '^internal/(engine|understand|intent|action|server)/' || true)
+          if [[ -z $core ]]; then echo "no engine changes"; exit 0; fi
+          echo "$core"
+          accepted=$(gh pr view "$PR" --json closingIssuesReferences --jq '.closingIssuesReferences[].number' |
+            while read -r issue; do
+              gh issue view "$issue" --json labels --jq '.labels[] | select(.name == "accepted") | .name'
+            done)
+          if [[ -z $accepted ]]; then
+            echo "::error::This changes the engine, so it needs an issue labeled 'accepted' first. Open one with the idea, and once it's accepted write 'Fixes #<number>' in the description. CONTRIBUTING.md says why."
+            exit 1
+          fi
