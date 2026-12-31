@@ -22,6 +22,12 @@ Release candidates are out for testing.
 - **Voice, experimental:** `nzlauncher listen` types what you say.
 - **Any Wayland desktop:** the Arch packages no longer need Hyprland.
 - **Keybinds:** the list shows binds made by keycode again.
+- **Any terminal:** the terminal version and `nzlauncher pick` no longer need
+  ghostty.
+- **Terminal themes:** borders, the row, the search box at the top or bottom, a
+  header, the preview, the keys and more.
+- **Window themes without limits:** a theme can bring its own layout, show the
+  results as a grid or fill the screen, and an open window changes as you save.
 - **The window:** conversions show as two halves, the title bar is gone, and the
   text is readable when your GTK theme is a light one.
 

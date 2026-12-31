@@ -297,26 +297,116 @@ Glyph search: <https://www.nerdfonts.com/cheat-sheet>
 
 ## TUI theme
 
-`theme/nz-tui.toml`. Colors can be an ANSI index (`"0"` to `"15"`,
-which follows your terminal palette), a 256-color index (`"212"`) or
-hex (`"#89b4fa"`). An empty string means the terminal default.
+`theme/nz-tui.toml` changes the terminal version. Colors can be an ANSI index
+(`"0"` to `"15"`, which follows your terminal's palette), a 256-color index
+(`"212"`) or hex (`"#89b4fa"`). These are all the keys with their defaults;
+keep only the ones you change:
 
 ```toml
 accent = "4"             # prompt icon, cursor, selection marker
-text = ""                # result text
+text = ""                # result names
 muted = "8"              # placeholder, footer, badges
-border = "8"             # search box border
-selection_fg = "0"       # selected row text
-selection_bg = "4"       # selected row background
+border = "8"             # every border
+icon = ""                # result icons
+background = ""          # behind everything
+selection_fg = "0"
+selection_bg = "4"
+selection_bold = true
+
+# The search box. Borders are "rounded", "square", "thick", "double", "ascii",
+# "line" (only a line below) or "none".
+box = "rounded"
+search = "top"           # "bottom" puts the best result right above the box
 prompt_icon = "󰍉"
 placeholder_text = "Search anything…"
+cursor = "█"
+
+# Around everything: a border of the same kinds, with a title in it.
+frame = "none"
+title = ""
+margin = 1               # columns left free on both sides
+header = ""              # text or ASCII art on top, may have several lines
+
+# A result: {marker}, {n} (its number), {icon}, {name}, {badge}, and {gap},
+# which takes the room that is left.
+row = "{marker} {icon}  {name}{gap}{badge} "
+marker = "▌"             # on the selected row, a space on the others
+spacing = 0              # empty lines between results
+empty = "nothing here, keep typing or esc"
+convert = true           # a conversion as two halves
+
+# {count} and {gap}, or "" for no footer.
+footer = "{count}{gap}↑↓ navigate   ↵ run   esc close"
+
+# Files and images beside the list: "right", "left", "bottom" or "off".
+preview = "right"
+preview_size = 45        # percent, 20 to 70, of the width or at the bottom the height
+preview_from = 72        # columns the terminal needs for it at the side
+
+# A color for a kind of result, by the word in its badge column:
+# [group.audio]
+# color = "5"
+
+[keys]
+up = ["up", "ctrl+p", "ctrl+k"]
+down = ["down", "ctrl+n", "ctrl+j"]
+page_up = ["pgup"]
+page_down = ["pgdown"]
+run = ["enter"]
+close = ["esc", "ctrl+c"]
+clear = ["ctrl+u"]
+delete_word = ["ctrl+w"]
 ```
 
-Leave a key out and its default is used.
+`nzlauncher pick` takes its colors from the same file. If the file has a
+mistake, the default look opens and the footer says what's wrong.
+
+Three examples. They don't come with it.
+
+![A framed theme in red and gold with nZ in block letters on top](images/tui-ember.webp)
+
+![A theme with double borders and space between the results](images/tui-cards.webp)
+
+![A theme without boxes, the search line at the bottom and the results numbered upward](images/tui-prompt.webp)
+
+This is all of the last one:
+
+```toml
+accent = "2"
+muted = "8"
+selection_fg = "2"
+selection_bg = ""
+box = "none"
+search = "bottom"
+margin = 1
+prompt_icon = "❯"
+placeholder_text = "..."
+cursor = "▏"
+marker = "❯"
+row = "{marker} {n}  {name}  {badge}"
+footer = ""
+```
 
 ## GTK theme
 
-`theme/nz-gtk.css` is plain GTK4 CSS. The classes are:
+A window theme is one to five files in `theme/`, and each works without the
+others:
+
+| File | What it changes |
+|---|---|
+| `nz-gtk.css` | colors, fonts, spacing, animations |
+| `nz-gtk.toml` | size, place on the screen, list or grid |
+| `nz-gtk.ui` | what's in the window and where |
+| `nz-gtk-row.ui` | what's in a result |
+| `nz-gtk-convert.ui` | what's in a conversion |
+
+Leave the launcher open while you work on one: it changes when you save a file.
+If a file has a mistake, the default is used for that part, and the empty
+search box says what's wrong.
+
+### Style
+
+`nz-gtk.css` is plain GTK4 CSS. The classes are:
 
 | Selector | What |
 |---|---|
@@ -324,14 +414,21 @@ Leave a key out and its default is used.
 | `.nz-entry` | search box |
 | `.nz-list` | result list |
 | `.nz-list row`, `.nz-list row:selected` | each row |
+| `.nz-list flowboxchild` | each result, when they are a grid |
+| `.nz-audio`, `.nz-app`, `.nz-conversion` | a result by its kind, the word at its right end |
+| `.nz-icon`, `.nz-glyph` | an icon, and one that is a character |
 | `.nz-name` | result name |
 | `.nz-badge` | group badge |
 | `.nz-convert` | a conversion, shown as two halves |
 | `.nz-from`, `.nz-arrow`, `.nz-to` | what you asked, the arrow, the answer |
 | `.nz-preview`, `.nz-preview-text` | the pane beside the list for images and text |
+| `window.nz-on-audio` | the window while a result of that kind is selected |
+| `window.nz-empty`, `window.nz-nothing` | nothing typed, nothing found |
+| `window.nz-open` | the window while it's on the screen |
 
-Only colors, sizes, fonts and borders, and it can look like another program.
-These four are the same launcher with a different `nz-gtk.css`. They're examples
+Transitions and `@keyframes` work.
+
+With only that file it can look like another program. These four are the same launcher with a different `nz-gtk.css`. They're examples
 and don't come with it.
 
 Dark, with a conversion in two tiles:
@@ -412,6 +509,102 @@ window.nz {
 .nz-to {
   color: #9ece6a;
 }
+```
+
+### Size, place and grid
+
+`nz-gtk.toml`, with its defaults:
+
+```toml
+width = 760              # 0 is the whole screen
+height = 500
+fit = false              # only as high as the results need
+at = "center"            # or an edge or corner: "top", "left", "bottom right"
+margin = 0               # from that edge
+columns = 0              # results as a grid this wide, 0 is a list
+icon_size = 22
+preview_width = 300
+placeholder = "Search anything…"
+```
+
+`at` and `margin` need a desktop with layer-shell and `gtk_mode = "overlay"`.
+Elsewhere your desktop places the window.
+
+This one has a few lines of CSS and:
+
+```toml
+width = 0
+height = 0
+columns = 6
+icon_size = 64
+placeholder = "Search"
+```
+
+![App icons in a grid over the whole screen, like on a phone](images/theme-apps.webp)
+
+### Your own layout
+
+`nz-gtk.ui` replaces what's in the window. It's a
+[GtkBuilder](https://docs.gtk.org/gtk4/class.Builder.html) file, so any GTK
+widget can be in it, and tools like [Cambalache](https://gitlab.gnome.org/jpu/cambalache)
+can draw it. The launcher fills the parts it knows by their `id`:
+
+| `id` | Widget | What goes in it |
+|---|---|---|
+| `window` | any | everything else is inside it, required |
+| `entry` | `GtkSearchEntry`, `GtkEntry` or `GtkText` | what you type, required |
+| `results` | `GtkListBox` or `GtkFlowBox` | the results, required |
+| `preview` | `GtkBox` | the image or text of the selected result |
+| `count` | `GtkLabel` | how many results |
+| `selected_name`, `selected_badge`, `selected_group` | `GtkLabel` | the selected result |
+| `selected_from`, `selected_to`, `selected_source` | `GtkLabel` | its two sides, if it's a conversion |
+| `selected_icon` | `GtkBox` | its icon |
+
+`{theme}` in the file is the folder it's in, for pictures.
+
+![A panel on the left edge, with a large yellow card for the selected result and the search box at the bottom](images/theme-sidebar.webp)
+
+The panel's layout:
+
+```xml
+<interface>
+  <object class="GtkBox" id="window">
+    <property name="orientation">vertical</property>
+    <child><object class="GtkBox">
+      <property name="orientation">vertical</property>
+      <property name="spacing">6</property>
+      <style><class name="hero"/></style>
+      <child><object class="GtkBox" id="selected_icon"><property name="halign">center</property></object></child>
+      <child><object class="GtkLabel" id="selected_name"><property name="wrap">1</property><property name="justify">center</property><style><class name="big"/></style></object></child>
+      <child><object class="GtkLabel" id="selected_badge"><property name="ellipsize">start</property></object></child>
+    </object></child>
+    <child><object class="GtkScrolledWindow">
+      <property name="vexpand">1</property><property name="hscrollbar-policy">never</property>
+      <child><object class="GtkListBox" id="results"/></child>
+    </object></child>
+    <child><object class="GtkSearchEntry" id="entry"/></child>
+  </object>
+</interface>
+```
+
+`nz-gtk-row.ui` does the same for a result. Its outer widget has the id `row`,
+and `name`, `badge`, `group`, `number` and `icon` are filled in.
+`nz-gtk-convert.ui` is for conversions and has `from`, `to` and `source` too.
+
+![neZha standing in front of the launcher, pointing at numbered results](images/theme-nezha.webp)
+
+He's a `GtkPicture` over the list, and each number is a label with a round
+border:
+
+```xml
+<interface>
+  <object class="GtkBox" id="row">
+    <property name="spacing">14</property>
+    <child><object class="GtkLabel" id="number"><style><class name="ring"/></style></object></child>
+    <child><object class="GtkLabel" id="name"><property name="xalign">0</property><property name="hexpand">1</property><property name="ellipsize">end</property></object></child>
+    <child><object class="GtkBox" id="icon"/></child>
+  </object>
+</interface>
 ```
 
 ## Data

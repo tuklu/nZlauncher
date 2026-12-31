@@ -1,0 +1,13 @@
+# nZlauncher window, read from ~/.config/nzlauncher/theme/nz-gtk.toml.
+# Every line here is a default; keep only the ones you change.
+# Colors and fonts are in nz-gtk.css, and nz-gtk.ui moves everything around.
+
+width = 760              # 0 is the whole screen
+height = 500
+fit = false              # only as high as the results need
+at = "center"            # or an edge or corner: "top", "left", "bottom right"
+margin = 0               # from that edge
+columns = 0              # results as a grid this wide, 0 is a list
+icon_size = 22
+preview_width = 300
+placeholder = "Search anything…"

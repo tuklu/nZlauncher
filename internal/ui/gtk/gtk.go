@@ -52,10 +52,6 @@ func Run(initial, mode string, resident bool) error {
 	return nil
 }
 
-func gtkCSSPath() string {
-	return config.ThemeFile("nz-gtk.css")
-}
-
 const defaultGTKCSS = `/* nZlauncher GTK theme - edit freely */
 window.nz {
   background: rgba(24, 24, 32, 0.94);
@@ -119,28 +115,44 @@ window.nz {
 // face is the one window, reused for every show in resident mode.
 type face struct {
 	bell    func() // plays the error sound; nil when off or left to GTK
+	dismiss func()
+	run     func(cmd string)
+
 	win     *gtk.ApplicationWindow
-	entry   *gtk.SearchEntry
-	refresh func()
+	overlay bool // a layer surface, which the theme can place
+	css     *gtk.CSSProvider
+	stamp   string // the theme's files, as they were read
+	layout
+	actions []action.Action
+
 	focused string // class of the window the user came from
 	trail   learn.Trail
 }
 
 func (f *face) show(q, focused string) {
 	f.focused = focused
+	if f.stamp != themeStamp() {
+		f.dress()
+	}
 	f.entry.SetText(q)
 	f.refresh()
 	f.win.SetVisible(true)
 	f.win.Present()
+	setClass(f.win, "nz-open", true)
 	// focus selects the text; a prefilled query is to type on, not replace
 	f.entry.GrabFocus()
 	f.entry.SetPosition(-1)
 }
 
+func (f *face) hide() {
+	setClass(f.win, "nz-open", false)
+	f.win.SetVisible(false)
+}
+
 func (f *face) toggle(q, focused string) {
 	if f.win.IsVisible() {
 		f.trail.GaveUp()
-		f.win.SetVisible(false)
+		f.hide()
 		return
 	}
 	f.show(q, focused)
@@ -175,211 +187,144 @@ func serveFace(f *face) {
 func buildWindow(app *gtk.Application, mode string, resident bool, picked *string) *face {
 	win := gtk.NewApplicationWindow(app)
 	win.AddCSSClass("nz")
-	win.SetDefaultSize(760, 500)
 	win.SetDecorated(false)
+	f := &face{win: win, css: gtk.NewCSSProvider()}
 
 	if mode == "overlay" && layershell.IsSupported() {
+		f.overlay = true
 		w := &win.Window
 		layershell.InitForWindow(w)
 		layershell.SetNamespace(w, identity.Namespace)
 		layershell.SetLayer(w, layershell.LayerShellLayerOverlay)
 		layershell.SetKeyboardMode(w, layershell.LayerShellKeyboardModeExclusive)
 	}
-
-	// built-in look unless a theme provides one; nothing is written
-	css := gtk.NewCSSProvider()
-	if _, err := os.Stat(gtkCSSPath()); err == nil {
-		css.LoadFromPath(gtkCSSPath())
-	} else {
-		css.LoadFromString(defaultGTKCSS)
-	}
-	gtk.StyleContextAddProviderForDisplay(gdk.DisplayGetDefault(), css, 800)
-
-	entry := gtk.NewSearchEntry()
-	entry.AddCSSClass("nz-entry")
-	entry.SetObjectProperty("placeholder-text", "Search anything…")
-
-	list := gtk.NewListBox()
-	list.AddCSSClass("nz-list")
-	list.SetSelectionMode(gtk.SelectionSingle)
-
-	scroll := gtk.NewScrolledWindow()
-	scroll.SetVExpand(true)
-	scroll.SetPolicy(gtk.PolicyNever, gtk.PolicyAutomatic)
-	scroll.SetChild(list)
-
-	// beside the list: the selected result's image or text, when it has one
-	pv := newPreviewPane()
-	body := gtk.NewBox(gtk.OrientationHorizontal, 0)
-	body.SetVExpand(true)
-	scroll.SetHExpand(true)
-	body.Append(scroll)
-	body.Append(pv.root)
-
-	box := gtk.NewBox(gtk.OrientationVertical, 0)
-	box.Append(entry)
-	box.Append(body)
-	win.SetChild(box)
-
-	var actions []action.Action
-	var rows []*gtk.ListBoxRow
-	f := &face{win: win, entry: entry}
+	gtk.StyleContextAddProviderForDisplay(gdk.DisplayGetDefault(), f.css, 800)
 
 	// resident: hide instead of closing, so the next show is instant
-	dismiss := func() {
+	f.dismiss = func() {
 		if resident {
-			win.SetVisible(false)
+			f.hide()
 			return
 		}
 		win.Close()
 	}
 	if resident {
 		win.ConnectCloseRequest(func() bool {
-			win.SetVisible(false)
+			f.hide()
 			return true
 		})
 	}
-
-	execute := func(idx int) {
-		if idx >= 0 && idx < len(actions) {
-			a := actions[idx]
-			f.trail.Picked(a, entry.Text(), f.focused)
-			if q, ok := a.Refill(); ok {
-				entry.SetText(q)
-				entry.SetPosition(-1)
-				return
-			}
-			if resident {
-				win.SetVisible(false)
-				shell.LaunchAfterHide(a.Cmd)
-				return
-			}
-			*picked = a.Cmd
-		}
-		dismiss()
-	}
-
-	refresh := func() {
-		for _, r := range rows {
-			list.Remove(r)
-		}
-		rows = rows[:0]
-
-		acts, err := server.Query(entry.Text(), f.focused)
-		if err != nil {
-			acts = nil
-		}
-		actions = acts
-
-		for _, a := range actions {
-			if a.From != "" {
-				row := gtk.NewListBoxRow()
-				row.SetChild(conversion(a))
-				list.Append(row)
-				rows = append(rows, row)
-				continue
-			}
-			h := gtk.NewBox(gtk.OrientationHorizontal, 10)
-
-			if a.IconName != "" {
-				img := gtk.NewImageFromIconName(a.IconName)
-				img.SetPixelSize(22)
-				h.Append(img)
-			} else {
-				glyph := gtk.NewLabel(a.Icon)
-				glyph.SetWidthChars(2)
-				h.Append(glyph)
-			}
-
-			name := gtk.NewLabel(a.Name)
-			name.AddCSSClass("nz-name")
-			name.SetXAlign(0)
-			name.SetHExpand(true)
-			name.SetEllipsize(3) // PANGO_ELLIPSIZE_END
-			h.Append(name)
-
-			badge := gtk.NewLabel(a.Badge())
-			badge.AddCSSClass("nz-badge")
-			// the name wins the space: a long hint gives way from its left
-			badge.SetEllipsize(1) // PANGO_ELLIPSIZE_START
-			badge.SetMaxWidthChars(32)
-			h.Append(badge)
-
-			row := gtk.NewListBoxRow()
-			row.SetChild(h)
-			list.Append(row)
-			rows = append(rows, row)
-		}
-		if len(rows) > 0 {
-			list.SelectRow(rows[0])
-		}
-	}
-
-	move := func(delta int) {
-		sel := list.SelectedRow()
-		idx := 0
-		if sel != nil {
-			idx = sel.Index() + delta
-		}
-		if idx >= 0 && idx < len(rows) {
-			list.SelectRow(rows[idx])
-			// focusing the row scrolls it into view; focusing the entry
-			// again selects its text, so put the cursor back at the end
-			rows[idx].GrabFocus()
-			entry.GrabFocus()
-			entry.SetPosition(-1)
-		}
-	}
-
-	list.ConnectRowSelected(func(row *gtk.ListBoxRow) {
-		if row == nil || row.Index() >= len(actions) {
-			pv.show("")
+	f.run = func(cmd string) {
+		if resident {
+			f.hide()
+			shell.LaunchAfterHide(cmd)
 			return
 		}
-		pv.show(actions[row.Index()].Preview)
-	})
+		*picked = cmd
+		win.Close()
+	}
 
-	entry.ConnectSearchChanged(func() {
-		f.trail.Typed(entry.Text())
-		refresh()
-	})
-	entry.ConnectActivate(func() {
-		idx := 0
-		if sel := list.SelectedRow(); sel != nil {
-			idx = sel.Index()
+	f.dress()
+	// a theme being worked on shows as soon as one of its files is saved
+	glib.TimeoutAdd(400, func() bool {
+		if win.IsVisible() && f.stamp != themeStamp() {
+			q, at := f.entry.Text(), f.focused
+			f.dress()
+			f.show(q, at)
 		}
-		execute(idx)
-	})
-	list.ConnectRowActivated(func(row *gtk.ListBoxRow) {
-		execute(row.Index())
+		return true
 	})
 
 	keys := gtk.NewEventControllerKey()
 	// capture phase: the SearchEntry consumes Escape itself otherwise
 	keys.SetPropagationPhase(gtk.PhaseCapture)
 	keys.ConnectKeyPressed(func(keyval, _ uint, _ gdk.ModifierType) bool {
+		step := 1
+		if f.look.Columns > 0 {
+			step = f.look.Columns
+		}
 		switch keyval {
 		case gdk.KEY_Escape:
 			f.trail.GaveUp()
-			dismiss()
+			f.dismiss()
 			return true
 		case gdk.KEY_Down:
-			move(1)
+			f.move(step)
 			return true
 		case gdk.KEY_Up:
-			move(-1)
+			f.move(-step)
+			return true
+		case gdk.KEY_Right, gdk.KEY_Left:
+			if f.look.Columns == 0 {
+				return false
+			}
+			if keyval == gdk.KEY_Left {
+				f.move(-1)
+			} else {
+				f.move(1)
+			}
 			return true
 		case gdk.KEY_BackSpace:
-			if entry.Text() == "" && f.bell != nil {
+			if f.entry.Text() == "" && f.bell != nil {
 				f.bell()
 			}
 		}
 		return false
 	})
 	win.AddController(keys)
-
-	f.refresh = refresh
 	return f
+}
+
+// execute runs the result at idx, or puts what it reopens with in the box.
+func (f *face) execute(idx int) {
+	if idx < 0 || idx >= len(f.actions) {
+		f.dismiss()
+		return
+	}
+	a := f.actions[idx]
+	f.trail.Picked(a, f.entry.Text(), f.focused)
+	if q, ok := a.Refill(); ok {
+		f.entry.SetText(q)
+		f.entry.SetPosition(-1)
+		return
+	}
+	f.run(a.Cmd)
+}
+
+func (f *face) move(delta int) {
+	idx := f.results.selected() + delta
+	if idx < 0 || idx >= len(f.actions) {
+		return
+	}
+	// focusing the entry again selects its text, so put the cursor back at
+	// the end
+	f.results.reveal(idx)
+	f.entry.GrabFocus()
+	f.entry.SetPosition(-1)
+}
+
+// refresh asks the engine and shows what it answers.
+func (f *face) refresh() {
+	acts, err := server.Query(f.entry.Text(), f.focused)
+	if err != nil {
+		acts = nil
+	}
+	f.actions = acts
+	f.results.clear()
+	for i, a := range acts {
+		f.results.add(f.row(i, a), "nz-"+kind(a))
+	}
+	setClass(f.win, "nz-empty", f.entry.Text() == "")
+	setClass(f.win, "nz-nothing", len(acts) == 0)
+	f.count(len(acts))
+	if len(acts) > 0 {
+		f.results.choose(0)
+	} else {
+		f.selected()
+	}
+	if f.look.Fit {
+		f.win.SetDefaultSize(f.look.Width, -1)
+	}
 }
 
 // conversion is the row for an answer with two sides, one in each half.
@@ -402,7 +347,7 @@ func conversion(a action.Action) *gtk.Box {
 	box.AddCSSClass("nz-convert")
 	box.Append(sides)
 	// the first side is on show already
-	if note := strings.TrimPrefix(strings.TrimPrefix(a.Hint, a.From), " · "); note != "" {
+	if note := a.Source(); note != "" {
 		badge := gtk.NewLabel(note)
 		badge.AddCSSClass("nz-badge")
 		box.Append(badge)
@@ -422,10 +367,10 @@ type previewPane struct {
 
 const previewBytes = 4096
 
-func newPreviewPane() *previewPane {
+func newPreviewPane(width int) *previewPane {
 	pv := &previewPane{root: gtk.NewBox(gtk.OrientationVertical, 0), picture: gtk.NewPicture(), text: gtk.NewLabel("")}
 	pv.root.AddCSSClass("nz-preview")
-	pv.root.SetSizeRequest(300, -1)
+	pv.root.SetSizeRequest(width, -1)
 	pv.root.SetHExpand(false)
 	pv.picture.SetContentFit(gtk.ContentFitContain)
 	pv.picture.SetCanShrink(true)
@@ -435,7 +380,7 @@ func newPreviewPane() *previewPane {
 	pv.frame.SetPropagateNaturalWidth(false)
 	pv.frame.SetPropagateNaturalHeight(false)
 	pv.frame.SetVExpand(true)
-	pv.frame.SetSizeRequest(300, -1)
+	pv.frame.SetSizeRequest(width, -1)
 	pv.frame.SetChild(pv.picture)
 	pv.text.AddCSSClass("nz-preview-text")
 	pv.text.SetXAlign(0)
@@ -448,7 +393,7 @@ func newPreviewPane() *previewPane {
 	pv.scroll.SetPolicy(gtk.PolicyNever, gtk.PolicyAutomatic)
 	pv.scroll.SetVExpand(true)
 	pv.scroll.SetPropagateNaturalWidth(false)
-	pv.scroll.SetSizeRequest(300, -1)
+	pv.scroll.SetSizeRequest(width, -1)
 	pv.scroll.SetChild(pv.text)
 	pv.root.Append(pv.frame)
 	pv.root.Append(pv.scroll)
