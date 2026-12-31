@@ -6,7 +6,7 @@ needs = ["network"]
 id = "define"
 name = "What Does {rest} Mean?"
 icon = "󰂽"
-cmd = "word=$(printf %s {rest} | jq -sRr @uri); curl -fsS \"https://api.dictionaryapi.dev/api/v2/entries/en/$word\" | jq -r '.[].meanings[] | \"\\n\" + .partOfSpeech, (.definitions[:3][] | \"  \" + .definition)' || echo 'No such word'"
+cmd = "word=$(printf %s {rest} | jq -sRr @uri); curl -fsS \"https://api.dictionaryapi.dev/api/v2/entries/en/$word\" | jq -er '.[].meanings[] | \"\\n\" + .partOfSpeech, (.definitions[:3][] | \"  \" + .definition)' || echo 'No such word'"
 terminal = true
 requires = ["curl", "jq"]
 say = ["what does {rest} mean", "meaning of {rest}", "definition of {rest}", "define {rest}"]

@@ -147,9 +147,11 @@ jobs:
           testing=$(gh release list --exclude-drafts -L 1 --json tagName -q '.[0].tagName')
           mkdir site
           for channel in stable testing; do
-            mkdir "$channel"
             # releases before 0.4.8 have no packages
-            gh release download "${!channel}" -D "$channel" -p '*.deb' -p '*.rpm' -p '*.apk' -p '*.xbps' || continue
+            files=$(gh release view "${!channel}" --json assets -q '.assets[].name')
+            grep -q '\.deb$' <<< "$files" || continue
+            mkdir "$channel"
+            gh release download "${!channel}" -D "$channel" -p '*.deb' -p '*.rpm' -p '*.apk' -p '*.xbps'
             packaging/linux/repo.sh "$channel" site "$channel" "https://tuklu.github.io/nZlauncher"
           done
           rm -f "$GPG_KEY_FILE" "$RSA_KEY_FILE"
@@ -164,7 +166,7 @@ jobs:
   # the gentoo branch is an overlay with the newest full release
   gentoo:
     needs: release
-    if: "!contains(github.ref_name, '-')"
+    if: github.event_name == 'push' && !contains(github.ref_name, '-')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

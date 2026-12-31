@@ -29,6 +29,8 @@ root() { if [[ $EUID == 0 ]]; then "$@"; else sudo "$@"; fi; }
 served() { curl -fsSIo /dev/null "$SITE/$1" 2>/dev/null; }
 put() { root mkdir -p "$(dirname "$2")" && curl -fsSL "$SITE/$1" | root tee "$2" >/dev/null; }
 
+unit="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/nzlauncher.service"
+
 next_steps() {
     cat <<'EOF'
 
@@ -43,7 +45,11 @@ EOF
 
 start_daemon() {
     if [[ $EUID != 0 ]] && systemctl --user daemon-reload 2>/dev/null; then
-        systemctl --user enable --now nzlauncher && say "the daemon runs, and starts when you log in"
+        if systemctl --user enable --now nzlauncher; then
+            say "the daemon runs, and starts when you log in"
+        else
+            say "the daemon did not start, see: systemctl --user status nzlauncher"
+        fi
     else
         say "have your desktop start this when you log in: nzlauncher serve"
     fi
@@ -74,8 +80,8 @@ install_package() {
         both zypper --non-interactive install
     elif command -v apk >/dev/null && served "apk/$CHANNEL/$(uname -m)/APKINDEX.tar.gz"; then
         put nzlauncher.rsa.pub /etc/apk/keys/nzlauncher.rsa.pub
-        grep -qxF "$SITE/apk/$CHANNEL" /etc/apk/repositories ||
-            echo "$SITE/apk/$CHANNEL" | root tee -a /etc/apk/repositories >/dev/null
+        root sed -i "\|^$SITE/apk/|d" /etc/apk/repositories
+        echo "$SITE/apk/$CHANNEL" | root tee -a /etc/apk/repositories >/dev/null
         both apk add --no-cache
     elif command -v xbps-install >/dev/null && served "void/$CHANNEL/$(uname -m)-repodata"; then
         echo "repository=$SITE/void/$CHANNEL" | root tee /etc/xbps.d/nzlauncher.conf >/dev/null
@@ -94,12 +100,15 @@ if [[ ${NZ_BUILD:-0} != 1 && ${NZ_BINARY:-0} != 1 ]]; then
     result=$?
     set -e
     if [[ $result == 0 ]]; then
-        [[ -e /usr/local/bin/nzlauncher ]] && say "an older copy in /usr/local/bin hides this one, remove it"
+        if [[ -e /usr/local/bin/nzlauncher ]]; then say "an older copy in /usr/local/bin hides this one, remove it"; fi
+        # the service from an install without a package would win over the package's
+        if grep -qs "^ExecStart=/usr/local/bin/nzlauncher" "$unit"; then mv "$unit" "$unit.old"; fi
         start_daemon
         next_steps
         exit 0
     fi
     say "no package for this system, installing the binaries"
+    if [[ $CHANNEL == testing ]]; then say "release candidates only come as packages, this is the stable version"; fi
 fi
 
 workdir=$(mktemp -d)
@@ -108,10 +117,11 @@ binary=""
 
 # ── prebuilt ──────────────────────────────────────────────────────────────────
 # Two binaries: nzlauncher (static, no GTK) and nzlauncher-gtk (the GTK face).
-if [[ ${NZ_BUILD:-0} != 1 && $(uname -sm) == "Linux x86_64" ]] && command -v curl >/dev/null; then
+case $(uname -m) in x86_64) arch=amd64 ;; aarch64) arch=arm64 ;; *) arch="" ;; esac
+if [[ ${NZ_BUILD:-0} != 1 && -n $arch ]] && command -v curl >/dev/null; then
     say "trying prebuilt release"
-    if curl -fsSL -o "$workdir/nzlauncher" "$RELEASE_URL/nzlauncher-linux-amd64" 2>/dev/null &&
-       curl -fsSL -o "$workdir/nzlauncher-gtk" "$RELEASE_URL/nzlauncher-gtk-linux-amd64" 2>/dev/null; then
+    if curl -fsSL -o "$workdir/nzlauncher" "$RELEASE_URL/nzlauncher-linux-$arch" 2>/dev/null &&
+       curl -fsSL -o "$workdir/nzlauncher-gtk" "$RELEASE_URL/nzlauncher-gtk-linux-$arch" 2>/dev/null; then
         chmod +x "$workdir/nzlauncher" "$workdir/nzlauncher-gtk"
         # the GTK face would open a window if run, so check its libraries instead
         if ldd "$workdir/nzlauncher-gtk" 2>/dev/null | grep -q 'not found'; then
@@ -166,7 +176,6 @@ case ":$PATH:" in
 esac
 
 if command -v systemctl >/dev/null && [[ $EUID != 0 ]]; then
-    unit="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/nzlauncher.service"
     mkdir -p "$(dirname "$unit")"
     cat > "$unit" <<EOF
 [Unit]
