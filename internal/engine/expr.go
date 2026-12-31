@@ -20,7 +20,7 @@ func evalExpr(s string) (string, bool) {
 	}
 
 	tokens, ok := tokenize(s)
-	if !ok || len(tokens) < 3 {
+	if !ok || len(tokens) < 2 {
 		return "", false
 	}
 	rpn, ok := toRPN(tokens)
@@ -31,8 +31,15 @@ func evalExpr(s string) (string, bool) {
 	if !ok || math.IsNaN(v) || math.IsInf(v, 0) {
 		return "", false
 	}
+	// 0.1+0.2 is 0.3, not what is left of it in binary
+	if short, err := strconv.ParseFloat(strconv.FormatFloat(v, 'g', 15, 64), 64); err == nil {
+		v = short
+	}
 	return strconv.FormatFloat(v, 'f', -1, 64), true
 }
+
+// negative is a minus with nothing before it to subtract from.
+const negative = "~"
 
 func tokenize(s string) ([]string, bool) {
 	var tokens []string
@@ -50,11 +57,11 @@ func tokenize(s string) ([]string, bool) {
 			tokens = append(tokens, s[i:j])
 			i = j
 		case strings.ContainsRune("+-*/%^()", rune(c)):
-			// unary minus: fold into a zero subtraction
+			token := string(c)
 			if c == '-' && (len(tokens) == 0 || isOp(tokens[len(tokens)-1]) || tokens[len(tokens)-1] == "(") {
-				tokens = append(tokens, "0")
+				token = negative
 			}
-			tokens = append(tokens, string(c))
+			tokens = append(tokens, token)
 			i++
 		default:
 			return nil, false
@@ -64,15 +71,17 @@ func tokenize(s string) ([]string, bool) {
 }
 
 func isOp(t string) bool {
-	return len(t) == 1 && strings.Contains("+-*/%^", t)
+	return len(t) == 1 && strings.Contains("+-*/%^"+negative, t)
 }
 
-var precedence = map[string]int{"+": 2, "-": 2, "*": 3, "/": 3, "%": 3, "^": 4}
+var precedence = map[string]int{"+": 2, "-": 2, "*": 3, "/": 3, "%": 3, negative: 4, "^": 5}
 
 func toRPN(tokens []string) ([]string, bool) {
 	var out, ops []string
 	for _, t := range tokens {
 		switch {
+		case t == negative:
+			ops = append(ops, t)
 		case isOp(t):
 			for len(ops) > 0 && isOp(ops[len(ops)-1]) &&
 				(precedence[ops[len(ops)-1]] > precedence[t] ||
@@ -109,7 +118,12 @@ func toRPN(tokens []string) ([]string, bool) {
 func evalRPN(rpn []string) (float64, bool) {
 	var stack []float64
 	for _, t := range rpn {
-		if isOp(t) {
+		if t == negative {
+			if len(stack) == 0 {
+				return 0, false
+			}
+			stack[len(stack)-1] *= -1
+		} else if isOp(t) {
 			if len(stack) < 2 {
 				return 0, false
 			}

@@ -62,14 +62,16 @@ func TestUserBlocks(t *testing.T) {
 	write("power.toml", "") // turns the built-in off
 	write("broken.toml", "[[action]]\nname = \"no id\"\n")
 
+	write("slip.toml", "[[action]]\nid = \"wipe\"\nname = \"Wipe\"\ncmd = \"true\"\nsay = [\"wipe it\"]\ncarefull = true\n")
+
 	acts, err := Load()
-	if err == nil || !strings.Contains(err.Error(), "block broken") {
+	if err == nil || !strings.Contains(err.Error(), "carefull") || !strings.Contains(err.Error(), "block broken") {
 		t.Errorf("the broken block is not named: %v", err)
 	}
 	has := func(id string) bool {
 		return slices.ContainsFunc(acts, func(a action.Action) bool { return a.ID == id })
 	}
-	if !has("coffee") || has("shutdown-in") || !has("dark-mode") {
+	if !has("coffee") || has("shutdown-in") || !has("dark-mode") || has("wipe") {
 		t.Errorf("coffee %v, shutdown-in %v, dark-mode %v", has("coffee"), has("shutdown-in"), has("dark-mode"))
 	}
 }

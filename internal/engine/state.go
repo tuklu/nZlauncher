@@ -185,6 +185,10 @@ func (s *state) snapshot(now time.Time) (snapshot, error) {
 		asks: s.asks, linked: linked, phrases: s.phrases, builtin: builtinActions(), added: s.added, careful: s.careful, slotted: slotted, fallbacks: fallbacks}, nil
 }
 
+// OnSettings is told the settings when they are read and when they change. The
+// server package sets it, to index other folders.
+var OnSettings = func(config.Settings) {}
+
 // The catalog stamp is part of it: a legacy [settings] block lives there.
 func (s *state) refreshSettings() {
 	stamp := stampOf(config.SettingsFiles()...)
@@ -197,9 +201,10 @@ func (s *state) refreshSettings() {
 	}
 	s.settingsStamp = stampOf(config.SettingsFiles()...)
 	settings := s.settings
+	OnSettings(settings)
 	providers.Configure(settings.Provider)
 	platform.Configure(settings.Backends)
-	portable.Configure(settings.Commands)
+	portable.Configure(settings.Commands, settings.Terminal)
 }
 
 // groupIcons stand in for a catalog entry that names no icon of its own.

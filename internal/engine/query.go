@@ -35,9 +35,12 @@ func Query(raw string) ([]action.Action, error) {
 	return QueryFor(raw, os.Getenv("NZ_FOCUSED"))
 }
 
+const longest = 4096 // bytes of a query that are read, matching slows with its length
+
 // QueryFor is Query with the focused window given explicitly, for a daemon
 // that answers many clients.
 func QueryFor(raw, focusedClass string) ([]action.Action, error) {
+	raw = strings.ToValidUTF8(raw[:min(len(raw), longest)], "")
 	start := time.Now()
 	snap, err := cache.snapshot(start)
 	if err != nil {
@@ -259,6 +262,9 @@ func (snap snapshot) route(raw, focusedClass string, start time.Time) []action.A
 			}
 			ranked = append(ranked, found...)
 			ranked = append(ranked, snap.fallback(raw)...)
+		} else if own := snap.own(asked); len(own) > 0 && own[0].Rest != "" && own[0].Score >= askSure && len(snap.actionsFor(own[0])) > 0 {
+			// "stop the container web" is a block's, not something to kill
+			ranked = append(ranked, sure(askSure)...)
 		} else if nl := snap.nlIntent(ctx, q); len(nl) > 0 {
 			// a sentence that was understood is not a shell command too
 			ranked = append(append(ranked, nl...), withoutRun(snap.fallback(raw))...)

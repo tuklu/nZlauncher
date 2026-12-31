@@ -230,10 +230,16 @@ func Asks(acts []action.Action) *intent.Asks {
 
 func parse(text []byte) ([]action.Action, error) {
 	var block struct {
+		Needs   []string        `toml:"needs"`
 		Actions []action.Action `toml:"action"`
 	}
-	if _, err := toml.Decode(string(text), &block); err != nil {
+	read, err := toml.Decode(string(text), &block)
+	if err != nil {
 		return nil, err
+	}
+	// a misspelt careful or requires must not just be left out
+	if unknown := read.Undecoded(); len(unknown) > 0 {
+		return nil, fmt.Errorf("nothing is called %q, is it misspelt?", unknown[0])
 	}
 	for i, a := range block.Actions {
 		switch {

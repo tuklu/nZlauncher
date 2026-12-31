@@ -1,6 +1,7 @@
 package intent
 
 import (
+	"cmp"
 	"math"
 	"slices"
 	"strings"
@@ -183,18 +184,14 @@ func (a *Asks) Match(q string, named func(word string) bool) []Asked {
 		}
 	}
 	out := make([]Asked, 0, len(best))
-	for _, m := range best {
-		out = append(out, m)
-	}
-	slices.SortFunc(out, func(x, y Asked) int {
-		if x.Score != y.Score {
-			if x.Score > y.Score {
-				return -1
-			}
-			return 1
+	for _, p := range a.phrases {
+		if m, ok := best[p.id]; ok {
+			out = append(out, m)
+			delete(best, p.id)
 		}
-		return strings.Compare(x.ID, y.ID)
-	})
+	}
+	// of two that fit as well the one read first wins, the user's own
+	slices.SortStableFunc(out, func(x, y Asked) int { return cmp.Compare(y.Score, x.Score) })
 	return out
 }
 

@@ -8,10 +8,10 @@ import (
 	"time"
 )
 
-// Needs a running Hyprland and ghostty; opens and closes one window.
+// Opens and closes a window: NZ_WINDOW_LIVE=1 go test ./internal/engine -run Hyprland
 func TestWindowListFollowsHyprland(t *testing.T) {
-	if os.Getenv("HYPRLAND_INSTANCE_SIGNATURE") == "" {
-		t.Skip("not under Hyprland")
+	if os.Getenv("NZ_WINDOW_LIVE") == "" {
+		t.Skip("set NZ_WINDOW_LIVE=1 under Hyprland")
 	}
 	const title = "nzlauncher-window-test"
 	has := func() bool {

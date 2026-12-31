@@ -28,7 +28,7 @@ say = ["brew a tea in {minutes}"]
 id = "cook"
 name = "Cook {rest}"
 cmd = "echo {rest}"
-say = ["cook {rest}"]
+say = ["cook {rest}", "stop the oven {rest}"]
 `)
 	write(t, filepath.Join(home, ".config/nzlauncher/catalog.toml"), `
 [[action]]
@@ -41,6 +41,7 @@ say = ["fry {rest}"]
 		"could you brew me a tea in 2 hours": "echo 120",
 		"please cook rice && reboot":         "echo 'rice && reboot'",
 		"Cook Rice for Bob please":           "echo 'Rice Bob'",
+		"stop the oven upstairs":             "echo 'upstairs'",
 		"fry a bluetoth":                     "echo fry 'bluetoth'", // as typed, not corrected
 	} {
 		acts, err := Query(q)

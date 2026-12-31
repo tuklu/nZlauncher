@@ -14,8 +14,10 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime/debug"
+	"strings"
 	"syscall"
 	"time"
+	"unicode/utf8"
 
 	"github.com/tuklu/nZlauncher/internal/action"
 	"github.com/tuklu/nZlauncher/internal/answer"
@@ -118,7 +120,7 @@ func Serve() error {
 	// most of the heap is the file index, which never becomes garbage: at the
 	// default the daemon would grow to twice its size between collections
 	debug.SetGCPercent(20)
-	startFileIndex()
+	engine.OnSettings = startFileIndex
 	engine.Warm()
 	go func() {
 		providers.PruneClipCache()
@@ -194,9 +196,23 @@ func results(acts []action.Action) []Result {
 	out := make([]Result, len(acts))
 	for i, a := range acts {
 		fill, _ := a.Refill()
+		a.Cmd = asJSON(a.Cmd)
 		out[i] = Result{Fill: fill, ID: a.ID, Name: a.Name, Icon: a.Icon, IconName: a.IconName, Group: a.Group, Cmd: a.Cmd, Display: a.Display(), Hint: a.Hint, Preview: a.Preview, From: a.From, To: a.To, Undo: a.Undo}
 	}
 	return out
+}
+
+// asJSON is a command that survives JSON, which only has valid UTF-8: a file
+// name from an old archive may not be. The shell puts the bytes back.
+func asJSON(cmd string) string {
+	if utf8.ValidString(cmd) {
+		return cmd
+	}
+	var octal strings.Builder
+	for _, b := range []byte(cmd) {
+		fmt.Fprintf(&octal, `\%03o`, b)
+	}
+	return `eval "$(printf '` + octal.String() + `')"`
 }
 
 // Ask sends one request to a running daemon. It fails fast when there is
@@ -270,15 +286,13 @@ func ListenFace() (net.Listener, error) {
 
 // The file index lives as long as the daemon, with config.toml's roots and
 // excludes when set.
-func startFileIndex() {
+func startFileIndex(s config.Settings) {
 	c := files.DefaultConfig()
-	if s, err := config.LoadSettings(); err == nil {
-		if roots := s.FileRoots(); len(roots) > 0 {
-			c.Roots = roots
-		}
-		if len(s.Files.Exclude) > 0 {
-			c.Exclude = s.Files.Exclude
-		}
+	if roots := s.FileRoots(); len(roots) > 0 {
+		c.Roots = roots
+	}
+	if len(s.Files.Exclude) > 0 {
+		c.Exclude = s.Files.Exclude
 	}
 	files.Start(c)
 }

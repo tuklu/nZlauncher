@@ -78,3 +78,19 @@ emoji = false
 		t.Fatal("config.toml does not override the legacy block")
 	}
 }
+
+func TestArithmetic(t *testing.T) {
+	for sum, want := range map[string]string{
+		"2*-3": "-6", "2+3*-4": "-10", "2^-1": "0.5", "10/-2": "-5", "-2^2": "-4", "2*-3^2": "-18", "5-(-2)": "7", "2--3": "5",
+		"-5+2": "-3", "2^3^2": "512", "0.1+0.2": "0.3",
+	} {
+		if got, ok := evalExpr(sum); !ok || got != want {
+			t.Errorf("%s = %s, want %s", sum, got, want)
+		}
+	}
+	for _, not := range []string{"-5", "2*", "-", "(3)", "5"} {
+		if got, ok := evalExpr(not); ok {
+			t.Errorf("%s is no sum, got %s", not, got)
+		}
+	}
+}
