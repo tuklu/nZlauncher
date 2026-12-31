@@ -684,15 +684,17 @@ def leg(hip, knee, ankle, toe):
     side = side if side.x * (ankle.x - hip.x) > 0 else -side
     up = side.cross(way); up = up if up.z > 0 else -up
     ball_ = toe - way * .06
-    merge([tube([(*knee.lerp(ankle, .8), .09), (*ankle, .098), (*(ankle - up * .07 - way * .03), .10)], SKIN, around=16, line=0),
-           tube([(*(ankle - way * .11 - up * .09), .085), (*(ankle + way * .05 - up * .05), .115), (*(ball_ - side * .070), .078)], SKIN, around=20, line=0),
-           tube([(*(ankle - up * .08), .095), (*(ball_ + side * .020), .074)], SKIN, around=16, line=0),
-           tube([(*(ankle - up * .10), .080), (*(ball_ + side * .115 - way * .03), .060)], SKIN, around=16, line=0)], .015, 5)
-    for across, long, fat in ((-.098, .150, .050), (-.012, .150, .031), (.056, .130, .029), (.118, .105, .027), (.174, .078, .025)):
-        root = ball_ + side * across - up * .012 + way * (.02 - .16 * max(0, across))
-        ahead = (way + side * (across - .03) * .9).normalized()
+    foot = [tube([(*knee.lerp(ankle, .8), .09), (*ankle, .098), (*(ankle - up * .07 - way * .03), .10)], SKIN, around=16, line=0),
+            tube([(*(ankle - way * .11 - up * .09), .085), (*(ankle + way * .05 - up * .05), .115), (*(ball_ - side * .070), .078)], SKIN, around=20, line=0),
+            tube([(*(ankle - up * .08), .095), (*(ball_ + side * .020), .074)], SKIN, around=16, line=0),
+            tube([(*(ankle - up * .10), .080), (*(ball_ + side * .115 - way * .03), .060)], SKIN, around=16, line=0)]
+    # each toe starts deep in the foot at the foot's own thickness, so the skin runs on without a seam
+    for across, long, fat in ((-.104, .165, .050), (-.012, .168, .032), (.060, .148, .030), (.126, .122, .028), (.186, .094, .026)):
+        root = ball_ + side * across * .82 - up * .012 + way * (.01 - .16 * max(0, across))
+        ahead = (way + side * (across - .03) * 1.3).normalized()
         tip = root + ahead * long
-        tube([(*root, fat * .80), (*(root + ahead * long * .5 + up * .018), fat * .84), (*(tip - ahead * fat * .3), fat), (*(tip + ahead * fat * .45 - up * .008), fat * .72)], SKIN, around=16, name="toe", steps=6, line=.010)
+        foot.append(tube([(*(root - ahead * .10 + up * .004), .056), (*root, max(fat * 1.05, .034)), (*(root + ahead * long * .5 + up * .014), fat * .86), (*(tip - ahead * fat * .3), fat), (*(tip + ahead * fat * .45 - up * .008), fat * .72)], SKIN, around=16, steps=6, line=0))
+    merge(foot, .0075, 6, .014)
 
 
 def torso(sway=0.0):
