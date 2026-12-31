@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+reviews:
+  profile: chill
+  poem: false
+  auto_review:
+    enabled: true
+  path_instructions:
+    - path: "**/*.go"
+      instructions: |
+        Report bugs that change what a user sees, with the input that shows it.
+        The simplest code that works is wanted: no options, layers or fallbacks
+        nobody asked for. A comment is only for a why the code can't show.
+    - path: "internal/{engine,intent,understand}/**"
+      instructions: |
+        The engine only translates what a person asks. It knows no desktop and no
+        program: new abilities and phrases belong in a block file
+        (internal/blocks/builtin), not here. A sentence that isn't about anything
+        nZlauncher has must keep going to the web search.
+    - path: "internal/server/**"
+      instructions: |
+        Other launchers read this protocol. Fields may be added, never renamed,
+        removed or given another meaning, and docs/protocol.md has to match.
+    - path: "**/*.md"
+      instructions: |
+        Plain words, no em dashes, no setup for one desktop outside
+        docs/desktops.md.

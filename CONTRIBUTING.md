@@ -10,6 +10,8 @@ The short version:
   `chore:`, `test:`), one change per commit
 - the PR title is a conventional commit too
 - `go vet ./...`, `go build ./...` and `go test ./...` have to pass, CI checks them
+- [CodeRabbit](https://coderabbit.ai) reviews every PR. Fix what it finds, or answer
+  why not
 - ask before adding a dependency
 - if it can be a `providers.d` script instead of Go code, it probably
   should be. See [docs/plugins.md](docs/plugins.md)
