@@ -274,12 +274,12 @@ func (passphrase) String() string   { return "a passphrase" }
 
 // Secret asks for the passphrase; a new one is asked twice.
 func (passphrase) Secret(create bool) ([]byte, error) {
-	first, err := prompt.Secret("Catalog passphrase")
+	first, err := prompt.Secret("nZlauncher passphrase")
 	if err != nil {
 		return nil, err
 	}
 	if create {
-		again, err := prompt.Secret("Catalog passphrase, again")
+		again, err := prompt.Secret("nZlauncher passphrase, again")
 		if err != nil {
 			return nil, err
 		}

@@ -60,6 +60,7 @@ System:
   wifi <action>        connect, join or disconnect a network; list those in range
   tweak <setting>      power profile, do not disturb, nightlight, keep awake
   catalog <action>     encrypt or decrypt your catalog, edit it either way
+  learning <action>    encrypt or decrypt what it has learned from you
   focus <window>       focus a window by class or title
   ws [move] <n>        go to workspace n, or move the focused window there
 
@@ -242,6 +243,21 @@ The key comes from [catalog] key in config.toml:
 file and keyring keep the catalog safe wherever it is copied or synced, not
 from scripts running as you, which can read the key too. op and passphrase
 do: the key needs your approval or your memory.
+`,
+	"learning": `usage: nzlauncher learning status
+       nzlauncher learning encrypt
+       nzlauncher learning decrypt
+
+What it has learned is a list of your picks: when, what you typed, the
+Wi-Fi and the window you came from. Only your user can read the file. Encrypt it
+and only nzlauncher can.
+
+  status    plain or encrypted, and where the key comes from
+  encrypt   events.jsonl becomes events.enc, and the plain file goes
+  decrypt   back to events.jsonl
+
+The key is the catalog's, from [catalog] key in config.toml; see
+'nzlauncher help catalog' for the choices. Decrypt before you change it.
 `,
 	"focus": `usage: nzlauncher focus <window>
 

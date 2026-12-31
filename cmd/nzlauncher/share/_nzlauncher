@@ -21,6 +21,7 @@ _nzlauncher_commands() {
     'tweak:power profile, do not disturb, nightlight, keep awake'
     'blocks:list what it can be asked for, turn parts on or off'
     'catalog:encrypt or decrypt the catalog, edit it'
+    'learning:encrypt or decrypt what it has learned'
     'focus:focus a window by class or title'
     'ws:go to a workspace, or move the window there'
     'help:show help for a command'
@@ -87,6 +88,11 @@ _nzlauncher() {
         'allow[set what an added block may do]' \
         'remove[delete an added block]' \
         'try[what a sentence comes closest to]' && ret=0 ;;
+    learning)
+      (( CURRENT == 2 )) && _values 'learning action' \
+        'status[plain or encrypted, and the key source]' \
+        'encrypt[only nzlauncher opens it]' \
+        'decrypt[back to plain text]' && ret=0 ;;
     catalog)
       (( CURRENT == 2 )) && _values 'catalog action' \
         'status[plain or encrypted, and the key source]' \

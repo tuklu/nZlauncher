@@ -418,4 +418,11 @@ window.nz {
 
 `~/.local/share/nzlauncher/events.jsonl` is the learning log, one line per
 pick. See [How it works](how-it-works.md). Delete it to start
-learning from scratch.
+learning from scratch. Each line has what you typed, what you picked, the Wi-Fi
+name and the window you came from, so only your user can read the file.
+
+`nzlauncher learning encrypt` goes further and makes it `events.enc`, which only
+nzlauncher opens. It uses the catalog's key, so the table in
+[Encrypting the catalog](#encrypting-the-catalog) says who can still read it.
+`decrypt` goes back, and `status` says which it is. Decrypt before you change
+`[catalog] key`.

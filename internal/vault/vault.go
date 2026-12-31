@@ -49,7 +49,7 @@ const (
 
 var (
 	ErrNotVault = errors.New("not an encrypted catalog")
-	ErrWrongKey = errors.New("the key does not open this catalog, or the file was changed")
+	ErrWrongKey = errors.New("the key does not open this file, or the file was changed")
 )
 
 // Source hands out the secret a key is made from.

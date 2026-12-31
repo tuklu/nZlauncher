@@ -52,6 +52,7 @@ type state struct {
 	appsStamp string
 	apps      []action.Action
 
+	eventsFile    os.FileInfo
 	eventsOffset  int64
 	events        []learn.Event
 	frecencyStamp string
@@ -291,9 +292,11 @@ func (s *state) refreshApps() {
 // The event log is append-only: read the new tail, and rebuild the
 // aggregates only when something arrived or the legacy baseline changed.
 func (s *state) refreshLearned() {
-	if info, err := os.Stat(learn.EventsPath()); err != nil || info.Size() < s.eventsOffset {
+	info, err := os.Stat(learn.EventsPath())
+	if err != nil || info.Size() < s.eventsOffset || !os.SameFile(info, s.eventsFile) {
 		s.events, s.eventsOffset, s.learnedValid = nil, 0, false
 	}
+	s.eventsFile = info
 	fresh, offset := learn.EventsSince(s.eventsOffset)
 	s.eventsOffset = offset
 	s.events = append(s.events, fresh...)

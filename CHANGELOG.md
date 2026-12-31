@@ -17,6 +17,8 @@ Release candidates are out for testing.
 - **Fewer wrong guesses:** typos in file names are found, a sentence is learned
   from one pick, and what can't be undone has to be said clearly.
 - **`nzlauncher setup`** picks the features, the window and the theme.
+- **What it learns can be encrypted:** `nzlauncher learning encrypt`. Either way,
+  only your user can read the file now.
 - **Voice, experimental:** `nzlauncher listen` types what you say.
 - **Any Wayland desktop:** the Arch packages no longer need Hyprland.
 - **Keybinds:** the list shows binds made by keycode again.

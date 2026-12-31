@@ -4,7 +4,7 @@
 _nzlauncher() {
     local cur=${COMP_WORDS[COMP_CWORD]} cword=$COMP_CWORD
     local -a words=("${COMP_WORDS[@]}")
-    local commands="bar tui gtk listen pick dmenu query do understand serve setup voice blocks wifi tweak catalog focus ws help man completion"
+    local commands="bar tui gtk listen pick dmenu query do understand serve setup voice blocks wifi tweak catalog learning focus ws help man completion"
 
     if (( cword == 1 )); then
         mapfile -t COMPREPLY < <(compgen -W "$commands -h --help -V --version" -- "$cur")
@@ -40,6 +40,7 @@ _nzlauncher() {
             fi ;;
         setup) (( cword == 2 )) && candidates="show" ;;
         blocks) (( cword == 2 )) && candidates="on off try add allow remove" ;;
+        learning) (( cword == 2 )) && candidates="status encrypt decrypt" ;;
         catalog) (( cword == 2 )) && candidates="status encrypt decrypt edit" ;;
         ws) candidates="move 1 2 3 4 5 6 7 8 9" ;;
         listen) candidates="--print" ;;

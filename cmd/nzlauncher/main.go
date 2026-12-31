@@ -92,6 +92,8 @@ func main() {
 		err = runTweak(args)
 	case "catalog":
 		err = runCatalog(args)
+	case "learning":
+		err = runLearning(args)
 	case "help":
 		err = runHelp(args)
 	case "man":

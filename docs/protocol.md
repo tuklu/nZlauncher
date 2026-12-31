@@ -65,7 +65,17 @@ object per line: `{"id": "...", "ts": 1793137111, "q": "what was typed"}`.
 Add `"undo"` when the result had one, so `undo that` works. `{"q": "...",
 "ts": ..., "miss": true}` says that a wording was given up for another one.
 Append a line when the user runs something and the daemon picks it up on
-the next query. The built-in faces do this themselves.
+the next query.
+
+The log can also be encrypted (`events.enc`), so it's better to let the daemon
+write it. It works either way:
+
+```json
+{"op": "learn", "id": "vol:40", "q": "set volume 40", "focused": "firefox", "undo": "volume 30"}
+{"op": "learn", "miss": true, "q": "make it quieter"}
+```
+
+The built-in faces do this themselves.
 
 ## Without the daemon
 

@@ -11,6 +11,7 @@ import (
 	"github.com/BurntSushi/toml"
 
 	"github.com/tuklu/nZlauncher/internal/config"
+	"github.com/tuklu/nZlauncher/internal/learn"
 	"github.com/tuklu/nZlauncher/internal/vault"
 )
 
@@ -68,6 +69,12 @@ func catalogEncrypt() error {
 	if err := validCatalog(plain); err != nil {
 		return err
 	}
+	if learn.Sealed() {
+		// the same key opens both, so it has to be the right one
+		if err := learn.Unlock(); err != nil {
+			return err
+		}
+	}
 	src, err := config.CatalogSource()
 	if err != nil {
 		return err
@@ -75,7 +82,7 @@ func catalogEncrypt() error {
 	if err := writeSealed(plain, src); err != nil {
 		return err
 	}
-	if err := removePlain(config.CatalogPath()); err != nil {
+	if err := vault.Wipe(config.CatalogPath()); err != nil {
 		return err
 	}
 	fmt.Printf("encrypted %s, key from %s\n", config.SealedCatalogPath(), src)
@@ -203,19 +210,4 @@ func writeSealed(plain []byte, src vault.Source) error {
 		return err
 	}
 	return os.Rename(tmp.Name(), path)
-}
-
-// removePlain overwrites the plain catalog before removing it. On a
-// copy-on-write filesystem (btrfs) or an SSD the old blocks may survive.
-func removePlain(path string) error {
-	info, err := os.Stat(path)
-	if err != nil {
-		return err
-	}
-	if f, err := os.OpenFile(path, os.O_WRONLY, 0); err == nil {
-		f.Write(make([]byte, info.Size()))
-		f.Sync()
-		f.Close()
-	}
-	return os.Remove(path)
 }

@@ -22,14 +22,18 @@ import (
 	"github.com/tuklu/nZlauncher/internal/config"
 	"github.com/tuklu/nZlauncher/internal/engine"
 	"github.com/tuklu/nZlauncher/internal/files"
+	"github.com/tuklu/nZlauncher/internal/learn"
 	"github.com/tuklu/nZlauncher/internal/providers"
 	"github.com/tuklu/nZlauncher/internal/tweaks"
 )
 
 type Request struct {
-	Op      string `json:"op"`                // "query", "ping" or "awake"
+	Op      string `json:"op"`                // "query", "learn", "ping" or "awake"
 	Q       string `json:"q,omitempty"`       // the query text
 	Focused string `json:"focused,omitempty"` // class of the window the user came from
+	ID      string `json:"id,omitempty"`      // learn: the result that was picked
+	Undo    string `json:"undo,omitempty"`    // learn: its undo
+	Miss    bool   `json:"miss,omitempty"`    // learn: q was given up for another wording
 }
 
 type Result struct {
@@ -144,6 +148,13 @@ func handle(conn net.Conn) {
 	}
 }
 
+func init() {
+	learn.Handoff = func(e learn.Event) error {
+		_, err := Ask(Request{Op: "learn", ID: e.ID, Q: e.Query, Undo: e.Undo, Focused: e.Focused, Miss: e.Miss})
+		return err
+	}
+}
+
 func respond(req Request) Response {
 	switch req.Op {
 	case "ping":
@@ -154,6 +165,14 @@ func respond(req Request) Response {
 			return Response{Error: err.Error()}
 		}
 		return Response{OK: true, Results: results(acts)}
+	case "learn":
+		if req.ID == "" && !req.Miss {
+			return Response{Error: "learn needs an id, or miss"}
+		}
+		if err := learn.Append(learn.Now(learn.Event{ID: req.ID, Query: req.Q, Undo: req.Undo, Focused: req.Focused, Miss: req.Miss})); err != nil {
+			return Response{Error: err.Error()}
+		}
+		return Response{OK: true}
 	case "awake":
 		// "off", seconds for the screen hold, or "<screen|sleep|all>:<secs|off>"
 		if err := tweaks.ApplyAwake(req.Q); err != nil {

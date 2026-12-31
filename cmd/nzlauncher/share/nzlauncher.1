@@ -197,6 +197,10 @@ A key file or the keyring protects the catalog wherever it is copied or
 synced, but not from programs running as you, which can read the key too;
 1Password and a passphrase need your approval or your memory.
 .TP
+.BR "learning status" | encrypt | decrypt
+Keep what has been learned from your picks in plain text, the default, or
+encrypted with the catalog's key.
+.TP
 .BI "focus " window
 Focus the first window whose class or title matches.
 .TP
@@ -279,7 +283,8 @@ without it the catalog cannot be opened.
 Executable plugins: the first word of a query names one.
 .TP
 .I ~/.local/share/nzlauncher/
-What has been learned: events.jsonl and frecency.json.
+What has been learned: events.jsonl and frecency.json, or events.enc and
+frecency.json.enc once encrypted.
 .TP
 .I ~/.local/share/nzlauncher/voice/
 The speech model from

@@ -6,12 +6,12 @@ import (
 	"encoding/json"
 	"io"
 	"os"
-	"path/filepath"
 	"time"
 
 	"github.com/tuklu/nZlauncher/internal/action"
 	"github.com/tuklu/nZlauncher/internal/config"
 	"github.com/tuklu/nZlauncher/internal/sysinfo"
+	"github.com/tuklu/nZlauncher/internal/vault"
 )
 
 // Append-only launch log: the source of truth for all learning.
@@ -34,11 +34,17 @@ func dataDir() string {
 }
 
 func eventsPath() string {
-	return filepath.Join(dataDir(), "events.jsonl")
+	if Sealed() {
+		return sealedPath()
+	}
+	return plainPath()
 }
 
 func frecencyPath() string {
-	return filepath.Join(dataDir(), "frecency.json")
+	if exists(sealedFrecency()) {
+		return sealedFrecency()
+	}
+	return plainFrecency()
 }
 
 // Record appends one launch to the event log, tagged with current context.
@@ -49,32 +55,23 @@ func Record(a action.Action, query string) error {
 // RecordFor is Record with the window the user came from given explicitly,
 // for a face that outlives one invocation.
 func RecordFor(a action.Action, query, focusedClass string) error {
-	return record(Event{
-		ID:      a.ID,
-		Undo:    a.Undo,
-		Query:   query,
-		Battery: sysinfo.OnBattery(),
-		SSID:    sysinfo.CurrentSSID(),
-		Focused: focusedClass,
-	})
+	return record(Event{ID: a.ID, Undo: a.Undo, Query: query, Focused: focusedClass})
 }
 
 func record(e Event) error {
+	if Sealed() && Handoff(e) == nil {
+		return nil
+	}
+	return Append(Now(e))
+}
+
+// Now stamps an event with the time and, for a pick, the context.
+func Now(e Event) Event {
 	e.TS = time.Now().Unix()
-	data, err := json.Marshal(e)
-	if err != nil {
-		return err
+	if !e.Miss {
+		e.Battery, e.SSID = sysinfo.OnBattery(), sysinfo.CurrentSSID()
 	}
-	if err := os.MkdirAll(filepath.Dir(eventsPath()), 0o755); err != nil {
-		return err
-	}
-	f, err := os.OpenFile(eventsPath(), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
-	if err != nil {
-		return err
-	}
-	defer f.Close()
-	_, err = f.Write(append(data, '\n'))
-	return err
+	return e
 }
 
 func LoadEvents() []Event {
@@ -86,6 +83,13 @@ func LoadEvents() []Event {
 // them with the offset just past the last complete line. A trailing line
 // without its newline is left for the next call: a launch may be mid-append.
 func EventsSince(offset int64) ([]Event, int64) {
+	var log *vault.Log
+	if Sealed() {
+		var err error
+		if log, err = openLog(); err != nil {
+			return nil, offset
+		}
+	}
 	f, err := os.Open(eventsPath())
 	if err != nil {
 		return nil, 0
@@ -105,6 +109,12 @@ func EventsSince(offset int64) ([]Event, int64) {
 
 	var events []Event
 	for line := range bytes.SplitSeq(data[:end], []byte{'\n'}) {
+		if log != nil {
+			// the header is no event and does not open either
+			if line, err = log.Open(line); err != nil {
+				continue
+			}
+		}
 		var e Event
 		if json.Unmarshal(line, &e) == nil && (e.ID != "" || e.Miss) {
 			events = append(events, e)
@@ -120,7 +130,7 @@ func FrecencyPath() string { return frecencyPath() }
 // Legacy aggregates as baseline, then replay the event log on top.
 func Stats(events []Event) map[string]Stat {
 	stats := map[string]Stat{}
-	if data, err := os.ReadFile(frecencyPath()); err == nil {
+	if data, err := frecencyText(); err == nil {
 		json.Unmarshal(data, &stats)
 	}
 	for _, e := range events {
