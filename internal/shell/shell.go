@@ -25,7 +25,11 @@ func StartDetached(cmd *exec.Cmd) error {
 	if err == nil {
 		cmd.Stdin, cmd.Stdout, cmd.Stderr = devnull, devnull, devnull
 	}
-	return cmd.Start()
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	go cmd.Wait() // the daemon lives on, and would keep every one as a zombie
+	return nil
 }
 
 // Window class (TUI, GTK window mode) and layer namespace (GTK overlay)
