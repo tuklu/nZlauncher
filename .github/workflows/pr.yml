@@ -32,8 +32,8 @@ jobs:
       - name: engine changes start as an issue
         if: ${{ !cancelled() && env.AUTHOR != 'OWNER' }}
         run: |
-          core=$(gh api --paginate "repos/$GH_REPO/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)' |
-            grep -E '^internal/(engine|understand|intent|action|server)/' || true)
+          files=$(gh api --paginate "repos/$GH_REPO/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)')
+          core=$(grep -E '^internal/(engine|understand|intent|action|server)/' <<< "$files" || true)
           if [[ -z $core ]]; then echo "no engine changes"; exit 0; fi
           echo "$core"
           accepted=$(gh pr view "$PR" --json closingIssuesReferences --jq '.closingIssuesReferences[].number' |
