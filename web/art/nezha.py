@@ -1,9 +1,11 @@
 """Builds our own neZha in Blender, anime style, and renders him.
 
 blender -b --factory-startup -P nezha.py -- <pose> <mood> <size> <samples> <out.png> [yaw,pitch ...]
+blender -b --factory-startup -P nezha.py -- film:<name> <first:last> <size> <samples> <folder>
 
-Poses: stand, throw, ride, storm, head, ring, hoop. Moods: smirk, grin, lost, fierce.
+Poses: stand, throw, ride, storm, head, ring, hoop, wheel. Moods: smirk, grin, lost, fierce.
 With yaw,pitch pairs it renders one picture for each, named out-0.png and on.
+Films: throw, ride. The frames are named 00.png and on.
 """
 import math
 import random
@@ -17,6 +19,7 @@ from mathutils.bvhtree import BVHTree
 pose, mood, size, samples, out, *looks = sys.argv[sys.argv.index("--") + 1:]
 size, samples = int(size), int(samples)
 random.seed(4)
+STILL = pose in ("ring", "hoop", "wheel")
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 LIGHT = Vector((-.50, -.62, .60)).normalized()
@@ -82,7 +85,16 @@ def ramp(g, value, stops):
     marks[1].position, marks[1].color = stops[-1][0], srgb(stops[-1][1])
     for at, color in stops[1:-1]:
         marks.new(at).color = srgb(color)
+    g.m["ramp"] = n.name
     return n.outputs[0]
+
+
+def recolor(m, calm, wild, t):
+    """Between two lists of as many color stops."""
+    marks = m.node_tree.nodes[m["ramp"]].color_ramp.elements
+    for mark, (a, c), (b, d) in zip(marks, calm, wild):
+        mark.position = a + (b - a) * t
+        mark.color = [p + (q - p) * t for p, q in zip(srgb(c), srgb(d))]
 
 
 def toon(name, light, dark, edge=.12, stops=None, shine=None, shine_at=.93, rim="ffd9a8", rim_at=.70, face=False, band=None, cast=True):
@@ -136,15 +148,12 @@ def ink(name="ink", color="1d1024"):
 INK = ink()
 SKIN = toon("skin", "ffd9b8", "ec9f86", edge=.05)
 FACE = toon("face", "ffd9b8", "ec9f86", edge=-.12, face=True)
-HAIR_STOPS = [(0, "2b1a30"), (1, "2b1a30")]
-EMBER_STOPS = [(0, "2b1a30"), (.48, "2b1a30"), (.66, "a3182a"), (.82, "f0461c"), (1, "ffc02e")]
-STORM = pose == "storm"
-if STORM:
-    EMBER_STOPS = [(0, "2b1a30"), (.18, "5c1428"), (.42, "d9201c"), (.70, "ff7a1a"), (1, "ffe27a")]
-if STORM:
-    HAIR_STOPS = [(0, "3a1228"), (.35, "8f1026"), (.75, "e0341c"), (1, "ff9a2a")]
-HAIR = toon("hair", "2b1a30", "150b1b", edge=.0, stops=HAIR_STOPS, rim="e8573a", rim_at=.62, band=(.30, .46, "7a4a78"))
-EMBER = toon("ember", "ffffff", "9a7f96", edge=.0, stops=EMBER_STOPS, rim="ff8a4a", rim_at=.66, band=(.20, .30, "7a4a78"))
+HAIR_CALM = [(0, "2b1a30"), (.35, "2b1a30"), (.75, "2b1a30"), (1, "2b1a30")]
+HAIR_WILD = [(0, "3a1228"), (.35, "8f1026"), (.75, "e0341c"), (1, "ff9a2a")]
+EMBER_CALM = [(0, "2b1a30"), (.48, "2b1a30"), (.66, "a3182a"), (.82, "f0461c"), (1, "ffc02e")]
+EMBER_WILD = [(0, "2b1a30"), (.18, "5c1428"), (.42, "d9201c"), (.70, "ff7a1a"), (1, "ffe27a")]
+HAIR = toon("hair", "2b1a30", "150b1b", edge=.0, stops=HAIR_CALM, rim="e8573a", rim_at=.62, band=(.30, .46, "7a4a78"))
+EMBER = toon("ember", "ffffff", "9a7f96", edge=.0, stops=EMBER_CALM, rim="ff8a4a", rim_at=.66, band=(.20, .30, "7a4a78"))
 GOLD = toon("gold", "ffc02e", "b8651a", edge=.18, shine="fff6cf", shine_at=.90, rim="fff0b0", rim_at=.62)
 RED = toon("red", "e02a22", "8f1026", edge=.10, rim="ff9a6a")
 SASH = toon("sash", "ea2a20", "9a1026", edge=.08, rim="ffa070")
@@ -408,10 +417,10 @@ def inside(center, ring, rx, rz, count=40, turn=0.0):
     return made
 
 
-def eyes(gaze):
+def eyes(mood, gaze, blink=1.0):
     made = []
     for i, s in enumerate((-1, 1)):
-        wide = MOODS[mood][0][i]
+        wide = MOODS[mood][0][i] * blink
         place = lambda x, z: (EYE_AT[0] * s + x * BIG * s, EYE_AT[1] + z * BIG)
         upper = [place(x, z * wide if z > 0 else z) for x, z in UPPER]
         lower = [place(x, z) for x, z in LOWER]
@@ -435,32 +444,36 @@ def eyes(gaze):
     return made
 
 
-GAZE = {"smirk": (.052, .004), "lost": (-.02, .05)}.get(mood, (0, 0))
-eye_parts = eyes(GAZE)
-for s, heights in zip((-1, 1), MOODS[mood][1]):
-    stroke([(s * x, EYE_AT[1] + h, r) for x, h, r in zip((.12, .27, .47, .68), [h + .055 for h in heights], (.040, .062, .048, .003))], "1d1024", .030, "brow")
-stroke([(.022, -.425, .002), (.034, -.455, .016), (.004, -.475, .003)], "d98270", .010, "nose")
-for s in (-1, 1):  # a flush of three quick strokes
-    for k in range(3):
-        x = s * (.44 + .065 * k)
-        stroke([(x - s * .015, -.425, .002), (x + s * .004, -.395, .008), (x + s * .022, -.365, .002)], "f0826e", .010, "flush")
-
 WHITE, DARK, TONGUE = "fffaf2", "5a1426", "f0685e"
-if mood == "smirk":
-    stroke([(-.13, -.680, .002), (-.03, -.700, .011), (.10, -.690, .013), (.215, -.630, .012), (.262, -.580, .003)], "3a0f1c", .012, "mouth")
-    patch([(.115, -.688), (.185, -.655), (.158, -.745)], paint("3a0f1c"), .013, "fang", sharp=True)
-    patch([(.124, -.690), (.177, -.665), (.156, -.728)], paint(WHITE), .017, "fang", sharp=True)
-elif mood in ("grin", "fierce"):
-    z = -.02 if mood == "fierce" else 0
-    mouth = [(-.215, -.590 + z), (-.10, -.620), (.03, -.628), (.15, -.610), (.265, -.545 + z), (.225, -.690), (.12, -.800), (0, -.830), (-.12, -.775), (-.19, -.68)]
-    patch([(x * 1.07 + .0, (y + .69) * 1.10 - .69) for x, y in mouth], paint("1d1024"), .010, "lips")
-    patch(mouth, paint(DARK), .013, "mouth")
-    patch([(-.10, -.755), (0, -.725), (.11, -.750), (.09, -.795), (0, -.815), (-.08, -.785)], paint(TONGUE), .017, "tongue")
-    patch([(-.195, -.603 + z), (-.10, -.628), (.03, -.636), (.15, -.618), (.245, -.562 + z), (.215, -.628), (.14, -.668), (.03, -.680), (-.09, -.672), (-.17, -.645)], paint(WHITE), .018, "teeth")
-    for x, w in ((.165, .034), *(((-.125, .030),) if mood == "fierce" else ())):
-        patch([(x - w, -.655), (x + w, -.640), (x + .004, -.735)], paint(WHITE), .019, "fang", sharp=True)
-else:
-    stroke([(-.12, -.700, .002), (-.06, -.672, .011), (.01, -.695, .012), (.08, -.672, .011), (.14, -.700, .002)], "3a0f1c", .012, "mouth")
+
+
+def face(mood, gaze=None, blink=1.0):
+    """Everything that shows how he feels, as a list of parts to swap."""
+    made = eyes(mood, {"smirk": (.052, .004), "lost": (-.02, .05)}.get(mood, (0, 0)) if gaze is None else gaze, blink)
+    for s, heights in zip((-1, 1), MOODS[mood][1]):
+        made += [stroke([(s * x, EYE_AT[1] + h, r) for x, h, r in zip((.12, .27, .47, .68), [h + .055 for h in heights], (.040, .062, .048, .003))], "1d1024", .030, "brow")]
+    made += [stroke([(.022, -.425, .002), (.034, -.455, .016), (.004, -.475, .003)], "d98270", .010, "nose")]
+    for s in (-1, 1):  # a flush of three quick strokes
+        for k in range(3):
+            x = s * (.44 + .065 * k)
+            made += [stroke([(x - s * .015, -.425, .002), (x + s * .004, -.395, .008), (x + s * .022, -.365, .002)], "f0826e", .010, "flush")]
+
+    if mood == "smirk":
+        made += [stroke([(-.13, -.680, .002), (-.03, -.700, .011), (.10, -.690, .013), (.215, -.630, .012), (.262, -.580, .003)], "3a0f1c", .012, "mouth")]
+        made += [patch([(.115, -.688), (.185, -.655), (.158, -.745)], paint("3a0f1c"), .013, "fang", sharp=True)]
+        made += [patch([(.124, -.690), (.177, -.665), (.156, -.728)], paint(WHITE), .017, "fang", sharp=True)]
+    elif mood in ("grin", "fierce"):
+        z = -.02 if mood == "fierce" else 0
+        mouth = [(-.215, -.590 + z), (-.10, -.620), (.03, -.628), (.15, -.610), (.265, -.545 + z), (.225, -.690), (.12, -.800), (0, -.830), (-.12, -.775), (-.19, -.68)]
+        made += [patch([(x * 1.07 + .0, (y + .69) * 1.10 - .69) for x, y in mouth], paint("1d1024"), .010, "lips")]
+        made += [patch(mouth, paint(DARK), .013, "mouth")]
+        made += [patch([(-.10, -.755), (0, -.725), (.11, -.750), (.09, -.795), (0, -.815), (-.08, -.785)], paint(TONGUE), .017, "tongue")]
+        made += [patch([(-.195, -.603 + z), (-.10, -.628), (.03, -.636), (.15, -.618), (.245, -.562 + z), (.215, -.628), (.14, -.668), (.03, -.680), (-.09, -.672), (-.17, -.645)], paint(WHITE), .018, "teeth")]
+        for x, w in ((.165, .034), *(((-.125, .030),) if mood == "fierce" else ())):
+            made += [patch([(x - w, -.655), (x + w, -.640), (x + .004, -.735)], paint(WHITE), .019, "fang", sharp=True)]
+    else:
+        made += [stroke([(-.12, -.700, .002), (-.06, -.672, .011), (.01, -.695, .012), (.08, -.672, .011), (.14, -.700, .002)], "3a0f1c", .012, "mouth")]
+    return made
 
 
 def mark(at, scale):
@@ -525,6 +538,9 @@ for i in range(22):  # drawn up to the knots
         lock(((lon, 30, 1.05), ((lon + s * 50) / 2 + s * 14, 52, 1.09), (s * 74, 64, 1.12)), .15, HAIR, .3)
 
 
+LICKS = []  # the burning ends of the knots, and where each grows from
+
+
 def knot(side, at, r):
     """A tied knot of hair whose ends stand up like flames."""
     at = Vector(at)
@@ -538,12 +554,11 @@ def knot(side, at, r):
             a, lat = a0 + side * t * 2.6, -1.1 + 2.3 * t
             pts.append((*(at + (u * math.cos(a) + v * math.sin(a)) * r * 1.02 * math.cos(lat) + axis * r * math.sin(lat)), r * (.36 * math.sin(math.pi * (.14 + .76 * t)) + .02)))
         tube(pts, HAIR, flat=.55, face=at, name="coil", line=.016)
-    tall = 1.55 if STORM else 1.0
     for a, lean, long in ((.3, .35, 1.0), (1.4, 1.0, .85), (2.5, .9, .95), (3.6, 1.1, .75), (4.6, .9, .9), (5.6, .8, .8)):
         out_ = u * math.cos(a) + v * math.sin(a)
         way = (axis + out_ * lean).normalized()
         p, up = at + axis * r * .55 + out_ * r * .35, Vector((side * -.10, 0, .30))
-        tuft([p, p + way * r * .8 * long * tall, p + (way * 1.5 + up) * r * long * tall, p + (way * 1.9 + up * 2.2 + Vector((side * .5, 0, 0))) * r * long * tall], r * .52, EMBER, .7)
+        LICKS.append((p, tuft([p, p + way * r * .8 * long, p + (way * 1.5 + up) * r * long, p + (way * 1.9 + up * 2.2 + Vector((side * .5, 0, 0))) * r * long], r * .52, EMBER, .7)))
     base = at - axis * r * .80
     for lift in (-.05, .04):
         cuff(base + axis * lift, axis, r * .80, r * .17, RED)
@@ -579,37 +594,79 @@ def lathe(rings, mat, name, around=48, line=.022):
     return mesh(name, verts, faces, mat, line)
 
 
-def hand(at, way, palm, curl=.9, thumb=1, size=1.35):
-    """A fist or open hand: way is where the fingers go, palm where it faces."""
-    way, palm = Vector(way).normalized(), Vector(palm).normalized()
-    side = way.cross(palm).normalized(); palm = side.cross(way).normalized() * (1 if side.cross(way).dot(palm) > 0 else -1)
-    at = Vector(at)
-    bits = [ball(at + way * .07 * size + side * k * .035 * size, (.085 * size,) * 3, SKIN, "palm", 20, 0) for k in (-1, 1)]
-    for k in range(4):
-        p, dir_, pts = at + way * .12 * size + side * (k - 1.5) * .054 * size, way.copy(), []
-        for j in range(4):
-            pts.append((*p, (.033 - .003 * j) * size))
-            p = p + (dir_ + side * (k - 1.5) * (.16 if curl < .4 else 0)) * (.066 if j else .05) * size
-            dir_ = (dir_ * math.cos(curl) + palm * math.sin(curl)).normalized()
-        bits.append(tube(pts, SKIN, around=12, line=0))
-    t = at + side * thumb * .085 * size + way * .02 * size
-    bits.append(tube([(*t, .038 * size), (*(t + (side * thumb * .05 + way * .06 + palm * .03) * size), .035 * size), (*(t + (side * thumb * .02 + way * .13 + palm * .08) * size), .026 * size)], SKIN, around=12, line=0))
+# A grip is how far each joint turns: four fingers of three, then the thumb (out, over the palm, bent), then the spread.
+GRIPS = {
+    "shaft": ((1.05, 1.45, .75),) * 4 + ((.55, .75, 1.0), 0),
+    "spin": ((.02, .06, .04), (1.45, 1.6, 1.0), (1.5, 1.65, 1.0), (1.5, 1.6, 1.0), (.55, 1.0, 1.0), .05),
+    "rim": ((.95, 1.2, .7),) * 4 + ((.7, .7, .6), 0),
+    "open": ((.0, .10, .10), (.05, .12, .10), (.10, .16, .12), (.16, .20, .15), (1.0, .05, .15), .22),
+    "fling": ((-.12, .05, .05), (.0, .15, .10), (.18, .30, .20), (.32, .45, .3), (1.0, .15, .1), .16),
+    "cup": ((.30, .40, .25), (.38, .42, .28), (.40, .45, .30), (.36, .42, .30), (.95, .45, .2), .12),
+    "seal": ((.0, .05, .03), (.0, .05, .03), (1.35, 1.6, 1.0), (1.4, 1.6, 1.0), (.45, 1.0, 1.0), 0),
+}
+
+
+def aim(way, palm):
+    """Fingers along way, palm square to them."""
+    way = Vector(way).normalized()
+    palm = Vector(palm)
+    return way, (palm - way * palm.dot(way)).normalized()
+
+
+def hand(at, way, palm, grip, thumb, size=1.45):
+    """Returns the palm, to be joined to the arm; the fingers stand on their own so ink runs between them."""
+    at, side = Vector(at), way.cross(palm).normalized() * thumb
+    spread = grip[5]
+    place = lambda w, s_, p: at + (way * w + side * s_ + palm * p) * size
+    bits = []
+    for k, (reach, across) in enumerate(((.195, .070), (.208, .024), (.198, -.024), (.172, -.068))):
+        bits.append(tube([(*place(-.02, across * .55, 0), .044 * size), (*place(reach * .55, across * .9, -.004), .047 * size), (*place(reach, across, 0), .041 * size)], SKIN, around=12, line=0))
+        turn, p = 0, place(reach - .012, across, 0)
+        base = (way + side * (1.5 - k) * spread * .8).normalized()
+        long, fat = ((.092, .068, .050), (.102, .074, .052), (.095, .068, .050), (.074, .054, .044))[k], (.039, .040, .038, .034)[k]
+        pts = [(*p, fat * size)]
+        for j in range(3):
+            turn += grip[k][j]
+            dir_ = base * math.cos(turn) + palm * math.sin(turn)
+            for t in (.5, 1):
+                q = p + dir_ * long[j] * t * size
+                pts.append((*q, fat * (1 - .09 * (j + t)) * size))
+            p = p + dir_ * long[j] * size
+        pts.append((*(p + dir_ * .020 * size), fat * .52 * size))
+        tube(pts, SKIN, around=14, name="finger", steps=5, line=.015)
+    out_, over, bent = grip[4]
+    bits.append(tube([(*place(.0, .035, .01), .050 * size), (*place(.075, .068, .022), .056 * size), (*place(.13, .050, .02), .045 * size)], SKIN, around=12, line=0))
+    p = place(.055, .072, .024)
+    flat_ = way * math.cos(out_) + side * math.sin(out_)
+    pts = [(*p, .046 * size)]
+    for j, (step, fat) in enumerate(((.085, .043), (.070, .040), (.050, .034))):
+        a = over * (.55 + .45 * min(j, 1))
+        dir_ = flat_ * math.cos(a) + palm * math.sin(a)
+        b = bent * j * .62
+        dir_ = (dir_ * math.cos(b) - side * math.sin(b)).normalized()
+        p = p + dir_ * step * size
+        pts.append((*p, fat * size))
+    pts.append((*(p + dir_ * .018 * size), .018 * size))
+    tube(pts, SKIN, around=14, name="thumb", steps=6, line=.015)
     return bits
 
 
-def arm(shoulder, elbow, wrist, way, palm, curl, thumb, petals=True):
+def held(wrist, way, palm):
+    """Where a shaft lies in a closed hand."""
+    return Vector(wrist) + way * .335 + palm * .115
+
+
+def arm(shoulder, elbow, wrist, way, palm, grip, petals=True, thick=1.0):
     shoulder, elbow, wrist = map(Vector, (shoulder, elbow, wrist))
-    w = Vector(way).normalized()
     s = 1 if shoulder.x > 0 else -1
-    merge([tube([(*(shoulder - Vector((s * .16, 0, .02))), .15), (*shoulder, .165), (*shoulder.lerp(elbow, .5), .145), (*elbow, .115), (*elbow.lerp(wrist, .35), .125), (*wrist, .078), (*(wrist + w * .06), .08)], SKIN, around=20, line=0)]
-          + hand(wrist + w * .03, way, palm, curl, thumb), .014, 5)
+    merge([tube([(*(shoulder - Vector((s * .16, 0, .02))), .15 * thick), (*shoulder, .165 * thick), (*shoulder.lerp(elbow, .5), .145 * thick), (*elbow, .115 * thick), (*elbow.lerp(wrist, .35), .125 * thick), (*wrist, .078 * thick), (*(wrist + way * .06), .075 * thick)], SKIN, around=20, line=0)]
+          + hand(wrist + way * .05, way, palm, grip, -s, 1.45 * thick), .014, 5)
     up, fore = (elbow - shoulder).normalized(), (wrist - elbow).normalized()
     at = shoulder.lerp(elbow, .62)
-    cuff(at, up, .150, .034, GOLD); cuff(at + up * .07, up, .143, .018, GOLD)
+    cuff(at, up, .150 * thick, .034 * thick, GOLD); cuff(at + up * .07, up, .143 * thick, .018 * thick, GOLD)
     for k in range(5):  # cloth wound round the wrist
-        t = .50 + .10 * k
-        cuff(elbow.lerp(wrist, t), fore + Vector((0, 0, .12 * (-1) ** k)), .118 - .008 * k, .036, RED)
-    if petals:  # three lotus petals over the shoulder
+        cuff(elbow.lerp(wrist, .50 + .10 * k), fore + Vector((0, 0, .12 * (-1) ** k)), (.118 - .008 * k) * thick, .036 * thick, RED)
+    if petals:
         for turn, long in ((.50, .50), (-.62, .56), (-.08, .66)):
             out_ = Vector((s * .75, turn * 1.2 - .25, .55))
             petal(shoulder + Vector((-s * .10, turn * .14, .16 + (.03 if turn == -.08 else 0))), up + Vector((s * .35, turn * .45, .18)), out_, long, .25, .20)
@@ -622,14 +679,17 @@ def leg(hip, knee, ankle, toe):
     for k in range(5):
         cuff(knee.lerp(ankle, .54 + .085 * k), shin + Vector((.12 * (-1) ** k, 0, 0)), .135 - .009 * k, .038, RED)
     cuff(ankle - shin * .02, shin, .115, .028, GOLD)
-    flat_ = (toe - ankle); way = flat_.normalized()
-    side = way.cross(Vector((0, 0, 1))).normalized()
-    bits = [tube([(*knee.lerp(ankle, .8), .09), (*ankle, .095)], SKIN, around=16, line=0),
-            tube([(*(ankle - way * .10 + Vector((0, 0, -.06))), .10), (*(ankle + way * .08 + Vector((0, 0, -.05))), .125), (*toe, .105)], SKIN, around=20, flat=.8, line=0)]
-    for k in range(5):
-        c = toe + side * (k - 2) * .055 + way * (.095 - .014 * abs(k - 1.5))
-        bits.append(ball(c, .046, SKIN, "toe", 14, 0))
-    merge(bits, .016, 4)
+    way = (toe - ankle).normalized()
+    side = way.cross(Vector((0, 0, 1))).normalized() * (1 if hip.x < ankle.x else -1)  # towards the little toe
+    side = side if side.x * (ankle.x - hip.x) > 0 else -side
+    up = side.cross(way); up = up if up.z > 0 else -up
+    ball_ = toe - way * .02
+    merge([tube([(*knee.lerp(ankle, .8), .09), (*ankle, .098), (*(ankle - up * .07 - way * .03), .10)], SKIN, around=16, line=0),
+           tube([(*(ankle - way * .11 - up * .09), .085), (*(ankle + way * .05 - up * .05), .115), (*(ball_ - side * .035), .085)], SKIN, around=20, line=0),
+           tube([(*(ankle - up * .10), .085), (*(ball_ + side * .065), .072)], SKIN, around=16, line=0)], .015, 5)
+    for k, (across, long, fat) in enumerate(((-.085, .125, .058), (-.012, .115, .040), (.046, .100, .037), (.098, .080, .034), (.142, .055, .031))):
+        root = ball_ + side * across - up * .012 + way * (.035 - .10 * max(0, across))
+        tube([(*root, fat * .85), (*(root + way * long * .55 + up * .014), fat * .95), (*(root + way * long), fat), (*(root + way * (long + fat * .55) - up * .012), fat * .55)], SKIN, around=14, name="toe", steps=5, line=.013)
 
 
 def torso(sway=0.0):
@@ -662,7 +722,7 @@ def torso(sway=0.0):
 
 
 # ---- what he carries -----------------------------------------------------------------
-def hoop(at, normal, big, r=.075):
+def hoop(at, normal, big, r=.075, turn=0.0):
     """The ring: heavy gold, a groove round it, marks cut in the face."""
     at, normal = Vector(at), Vector(normal).normalized()
     u = normal.cross(Vector((0, .2, 1))).normalized(); v = normal.cross(u)
@@ -679,7 +739,7 @@ def hoop(at, normal, big, r=.075):
     o = mesh("hoop", verts, faces, GOLD, max(.018, r * .22))
     front = normal if normal.y < 0 else -normal
     for i in range(12):
-        a = 2 * math.pi * i / 12
+        a = 2 * math.pi * i / 12 + turn
         spots = [at + (u * math.cos(a + d) + v * math.sin(a + d)) * (big + e * r) + front * r * .84 for d, e in ((-.07, -.1), (-.02, .28), (.03, -.28), (.08, .1))]
         tube([(*p, r * .10) for p in spots], paint("8f3a12"), name="mark", line=0)
     return o
@@ -711,31 +771,32 @@ def fire(at, way, long, wide, count=5, spread=.5):
             tongue([root - way * wide * .3, root + way * tall * .35 + side * u * spread * tall * .25 + bend * .5, root + way * tall * .7 + side * u * spread * tall * .4 - bend * .5, root + way * tall + side * u * spread * tall * .35 + bend * .4], wide * .62 * w, level)
 
 
-def wheel(at, r=.50, yaw=.6, drift=1):
+def wheel(at, r=.52, yaw=.55, drift=1, spin=0.0, burn=1.0):
     """A fire wheel: spoked gold, with flames streaming back round the rim."""
     at = Vector(at)
     normal = Vector((math.sin(yaw), -math.cos(yaw), 0))
     flat_, up = Vector((math.cos(yaw), math.sin(yaw), 0)), Vector((0, 0, 1))
-    hoop(at, normal, r, .070)
-    hoop(at, normal, r * .36, .040)
-    ball(at, .10, GOLD, "hub", 24)
+    spin *= -drift
+    hoop(at, normal, r, .070 * r / .52, spin)
+    hoop(at, normal, r * .36, .040 * r / .52, spin)
+    ball(at, .10 * r / .52, GOLD, "hub", 24)
     for k in range(6):
-        a = k * math.pi / 3 + .3
+        a = k * math.pi / 3 + .3 + spin
         way = flat_ * math.cos(a) + up * math.sin(a)
-        petal(at + way * .08, way, normal, r * .86, .085, .05, GOLD)
-    for level, long, wide, count in ((0, 1.0, .19, 11), (1, .70, .14, 11), (2, .42, .09, 11)):
+        petal(at + way * .08, way, normal, r * .86, .085 * r / .52, .05, GOLD)
+    for level, long, wide, count in ((0, 1.0, .19, 11), (1, .70, .14, 11), (2, .42, .09, 11)) if burn > .05 else ():
         for k in range(count):
-            a = 2 * math.pi * k / count + .12 * level
-            far = long * (.72 + .38 * ((k * 7) % 5) / 4) * r * 1.35
+            a = 2 * math.pi * k / count + .12 * level + spin * .8
+            far = long * (.72 + .38 * ((k * 7) % 5) / 4) * r * 1.35 * burn
             pts = []
             for i in range(5):
                 b = a + drift * i * .22
                 p = at + (flat_ * math.cos(b) + up * math.sin(b)) * (r - .02 + far * (i / 4) ** 1.2) - normal * (.30 - .09 * level)
                 pts.append(p + Vector((0, 0, .10 * r * (i / 4) ** 2)))
-            tongue(pts, wide, level)
+            tongue(pts, wide * r / .52 * (.4 + .6 * burn), level)
 
 
-def spear(low, high, burn=True):
+def spear(low, high, tick=0):
     """The fire-tipped spear."""
     low, high = Vector(low), Vector(high)
     way = (high - low).normalized()
@@ -759,88 +820,207 @@ def spear(low, high, burn=True):
         o = mesh("blade", verts, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(blade) - 1)], paint(color), 0)
         m = o.modifiers.new("t", "SOLIDIFY"); m.thickness, m.offset = .02, 0
         outline(o, .020)
-    if burn:
-        fire(high + way * .25 + Vector((0, .15, 0)), way + Vector((0, 0, .5)), 1.55, .26, 5, .7)
+    random.seed(9 + tick // 2)
+    fire(high + way * .25 + Vector((0, .15, 0)), way + Vector((0, 0, .5)), 1.55, .26, 5, .7)
 
 
-if pose == "stand":  # weight on one leg, spear planted, the ring turning on a finger
-    torso(.16)
-    leg((-.10, .02, -3.05), (-.50, -.16, -4.06), (-.86, .10, -5.08), (-1.16, -.16, -5.26))
-    leg((.42, .02, -3.05), (.62, -.16, -4.10), (.58, .10, -5.18), (.84, -.18, -5.34))
-    arm((-.62, .05, -1.45), (-1.16, .06, -1.98), (-1.50, -.22, -1.42), (-.55, -.45, .30), (.9, -.8, .1), 1.25, 1)
-    arm((.62, .05, -1.38), (1.20, .04, -1.76), (1.58, -.34, -1.22), (.18, -.10, 1), (-.4, -1, 0), .50, -1)
-    spear((-1.42, -.36, -5.40), (-1.82, -.36, .50))
-    hoop((1.86, -.40, -.36), (.32, -1, .16), .56)
-    ribbon([(-.30, .42, -1.30), (-.95, .62, -.95), (-1.75, .66, -1.50), (-2.05, .5, -2.5), (-1.55, .45, -3.3), (-1.95, .4, -4.2), (-2.55, .35, -4.35), (-2.7, .3, -5.0)], .24, SASH, .9)
-    ribbon([(.20, .42, -1.30), (.95, .65, -1.0), (1.60, .66, -1.75), (2.05, .5, -2.6), (1.60, .45, -3.3), (2.05, .4, -4.0), (2.75, .35, -3.7), (3.0, .3, -3.0)], .24, SASH, .9)
-elif pose == "throw":
-    torso(-.10)
-    leg((-.38, .02, -3.05), (-.95, -.30, -3.80), (-1.25, .12, -4.75), (-1.52, -.14, -4.88))
-    leg((.18, .02, -3.05), (.82, -.35, -3.72), (1.42, -.02, -4.62), (1.74, -.22, -4.72))
-    arm((-.62, .05, -1.42), (-1.22, .30, -1.62), (-1.62, .02, -1.12), (-.35, -.2, .9), (.5, -.8, 0), 1.2, -1)
-    arm((.62, .05, -1.42), (1.25, -.18, -1.18), (1.88, -.45, -.98), (1, -.25, .22), (0, -1, .1), .20, 1)
-    ribbon([(-.35, .42, -1.30), (-1.1, .6, -1.9), (-1.9, .5, -1.5), (-2.5, .4, -2.2), (-3.2, .3, -1.8), (-3.8, .2, -2.4)], .24, SASH, .9)
-    ribbon([(-.25, .46, -1.35), (-1.0, .6, -2.7), (-1.8, .5, -2.8), (-2.3, .4, -3.5), (-3.1, .3, -3.2), (-3.5, .2, -3.8)], .22, SASH, .9)
-elif pose == "ride":
-    torso(.04)
-    leg((-.22, .02, -3.05), (-.86, -.48, -3.45), (-.72, .02, -4.30), (-.92, -.26, -4.44))
-    leg((.30, .02, -3.05), (.74, -.42, -3.72), (1.08, .10, -4.55), (1.36, -.14, -4.70))
-    arm((-.62, .05, -1.42), (-1.22, .10, -1.62), (-1.60, -.28, -1.16), (-.5, -.5, .35), (.9, -.8, 0), 1.25, 1)
-    arm((.62, .05, -1.42), (1.18, -.02, -1.84), (1.55, -.36, -1.38), (.18, -.10, 1), (-.4, -1, 0), .5, -1)
-    spear((-.62, -.95, -3.42), (-2.33, -.24, .28))
-    hoop((1.80, -.40, -.56), (.32, -1, .16), .52)
-    wheel((-.72, .0, -5.05), .52, .55); wheel((1.18, .05, -5.32), .52, .55)
-    ribbon([(-.30, .42, -1.30), (-1.0, .7, -1.0), (-1.8, .6, -1.9), (-2.5, .5, -1.8), (-2.7, .4, -2.8), (-3.4, .3, -3.0)], .24, SASH, .9)
-    ribbon([(.20, .42, -1.30), (1.0, .7, -1.0), (1.75, .6, -2.0), (2.4, .5, -2.2), (2.45, .4, -3.1), (3.2, .3, -3.5)], .24, SASH, .9)
-elif pose == "storm":  # three heads and six arms, as the old stories have him in a rage
-    torso(0)
-    leg((-.26, .02, -3.05), (-.92, -.46, -3.50), (-.86, .04, -4.36), (-1.08, -.24, -4.50))
-    leg((.26, .02, -3.05), (.92, -.46, -3.50), (.86, .04, -4.36), (1.08, -.24, -4.50))
-    arm((-.60, .22, -1.36), (-1.42, .10, -1.10), (-2.10, -.30, -.42), (-.35, -.35, .5), (.8, -.8, 0), 1.25, 1, False)
-    arm((.60, .22, -1.36), (1.42, .10, -1.10), (2.10, -.30, -.42), (.1, -.2, 1), (-.6, -1, 0), .9, -1, False)
-    arm((-.62, .14, -1.50), (-1.32, .16, -1.70), (-2.02, -.20, -1.98), (-1, -.3, .25), (0, -.6, 1), .35, 1, False)
-    arm((.62, .14, -1.50), (1.32, .16, -1.70), (2.02, -.20, -1.98), (1, -.3, .25), (0, -.6, 1), .35, -1, False)
-    arm((-.62, .02, -1.46), (-1.02, -.20, -2.12), (-.50, -.62, -1.98), (.9, -.2, .5), (.3, .9, 0), .35, 1)
-    arm((.62, .02, -1.46), (1.02, -.20, -2.12), (.50, -.62, -1.98), (-.9, -.2, .5), (-.3, .9, 0), .35, -1)
-    spear((-1.62, -.44, -2.60), (-2.42, -.44, 1.25))
-    hoop((2.24, -.42, .48), (.25, -1, .1), .60)
-    fire((-2.28, -.30, -1.72), (-.15, 0, 1), .85, .20); fire((2.28, -.30, -1.72), (.15, 0, 1), .85, .20)
-    wheel((-.88, .0, -5.10), .52, .55, -1); wheel((.88, .0, -5.10), .52, -.55)
-    for s in (-1, 1):
-        ribbon([(s * .25, .5, -1.30), (s * 1.1, .8, -2.2), (s * 2.1, .7, -2.3), (s * 2.5, .6, -3.3), (s * 2.0, .5, -4.0), (s * 2.7, .4, -4.8), (s * 3.3, .3, -4.4)], .26, SASH, .9)
-        ribbon([(s * .25, .6, -1.20), (s * .9, .9, -.2), (s * 1.9, .9, 1.0), (s * 2.7, .8, .6), (s * 2.9, .7, -.6), (s * 3.4, .6, -.9)], .24, SASH, .9)
+# ---- poses ------------------------------------------------------------------------------
+# Every pose has the same shape, so two of them can be mixed. An arm is (shoulder, elbow, wrist, way the
+# fingers go, way the palm looks, grip), his right first. The spear is (its slant, length below, length above).
+def pose_(**changes):
+    return {**POSES["stand"], **changes}
 
-if pose in ("ring", "hoop"):
+
+POSES = {}
+POSES["stand"] = {
+    "sway": .16, "tilt": -9, "turn": 0, "nod": 0,
+    "legs": (((-.10, .02, -3.05), (-.50, -.16, -4.06), (-.80, .10, -5.08), (-1.00, -.26, -5.27)),
+             ((.42, .02, -3.05), (.62, -.16, -4.10), (.62, .10, -5.16), (.80, -.28, -5.35))),
+    "arms": (((-.62, .05, -1.45), (-1.12, .06, -2.02), (-1.44, -.24, -1.60), (-1, 0, .1), (0, -1, 0), GRIPS["shaft"]),
+             ((.62, .05, -1.38), (1.20, .04, -1.76), (1.56, -.34, -1.26), (.12, -.06, 1), (-.25, -1, 0), GRIPS["spin"])),
+    "spear": ((-.07, 0, 1), 3.75, 2.15),
+    "hoop": ((1.66, -.44, -.03), (.32, -1, .16), .56), "ring": 1.0, "roll": 0.0,
+    "cloth": (((-.30, .42, -1.30), (-.95, .62, -.95), (-1.75, .66, -1.50), (-2.05, .5, -2.5), (-1.55, .45, -3.3), (-1.95, .4, -4.2), (-2.55, .35, -4.35), (-2.7, .3, -5.0)),
+              ((.20, .42, -1.30), (.95, .65, -1.0), (1.60, .66, -1.75), (2.05, .5, -2.6), (1.60, .45, -3.3), (2.05, .4, -4.0), (2.75, .35, -3.7), (3.0, .3, -3.0))),
+    "wave": 0.0, "wheels": 0.0, "burn": 1.0, "spin": 0.0, "rage": 0.0,
+}
+POSES["show"] = pose_(  # the ring held high
+    sway=-.04, tilt=6, turn=10, nod=-6,
+    legs=(((-.26, .02, -3.05), (-.64, -.20, -4.04), (-.92, .10, -5.06), (-1.12, -.26, -5.25)),
+          ((.24, .02, -3.05), (.58, -.24, -4.06), (.74, .10, -5.12), (.94, -.28, -5.31))),
+    arms=(((-.62, .05, -1.45), (-1.18, .10, -1.98), (-1.52, -.20, -1.54), (-1, 0, .1), (0, -1, 0), GRIPS["shaft"]),
+          ((.62, .05, -1.32), (1.22, .02, -1.02), (1.52, -.22, -.38), (.10, -.06, 1), (-.25, -1, 0), GRIPS["spin"])),
+    spear=((-.16, 0, 1), 3.3, 2.15), hoop=((1.61, -.32, .87), (.20, -1, .10), .58), roll=1.0)
+POSES["wind"] = pose_(  # drawn back across himself
+    sway=-.16, tilt=5, turn=22,
+    legs=(((-.42, .02, -3.05), (-.98, -.36, -3.92), (-1.12, .10, -4.92), (-1.34, -.24, -5.10)),
+          ((.10, .02, -3.05), (.52, -.40, -3.98), (.86, .08, -4.98), (1.10, -.26, -5.16))),
+    arms=(((-.62, .08, -1.45), (-1.18, .26, -1.86), (-1.62, .10, -1.42), (-1, 0, .1), (0, -1, 0), GRIPS["shaft"]),
+          ((.58, -.02, -1.48), (.72, -.62, -2.02), (.10, -.92, -1.72), (-1, -.15, .05), (0, .5, -1), GRIPS["rim"])),
+    spear=((-.34, .05, 1), 2.6, 2.3),
+    hoop=((-.62, -1.12, -1.66), (.10, -.80, .62), .56), roll=-1.2,
+    cloth=(((-.30, .42, -1.30), (-.90, .66, -1.1), (-1.60, .66, -1.9), (-1.75, .5, -2.8), (-1.35, .45, -3.5), (-1.75, .4, -4.3), (-2.25, .35, -4.5), (-2.5, .3, -5.0)),
+           ((.20, .42, -1.30), (.95, .65, -1.2), (1.45, .66, -2.0), (1.35, .5, -2.9), (.95, .45, -3.5), (1.35, .4, -4.2), (1.95, .35, -4.2), (2.3, .3, -3.7))))
+POSES["throw"] = pose_(  # let go
+    sway=-.10, tilt=7, turn=8,
+    legs=(((-.38, .02, -3.05), (-.95, -.30, -3.90), (-1.40, .12, -4.88), (-1.62, -.20, -5.07)),
+          ((.18, .02, -3.05), (.86, -.38, -3.84), (1.42, -.02, -4.80), (1.66, -.36, -4.97))),
+    arms=(((-.62, .05, -1.42), (-1.22, .22, -1.66), (-1.74, .02, -1.30), (-1, 0, .15), (0, -1, 0), GRIPS["shaft"]),
+          ((.62, .05, -1.42), (1.25, -.18, -1.18), (1.88, -.45, -.98), (1, -.15, .28), (.1, -1, -.25), GRIPS["fling"])),
+    spear=((-.62, .05, 1), 2.3, 2.1),
+    hoop=((2.9, -.5, -.6), (.10, -1, .16), .56), ring=0.0, roll=1.6,
+    cloth=(((-.35, .42, -1.30), (-1.1, .6, -1.9), (-1.9, .5, -1.6), (-2.4, .4, -2.3), (-2.9, .3, -1.9), (-3.3, .3, -2.4), (-3.7, .2, -2.2), (-4.0, .2, -2.6)),
+           ((-.25, .46, -1.35), (-.9, .6, -2.5), (-1.6, .5, -2.9), (-2.0, .4, -3.4), (-2.6, .3, -3.2), (-3.0, .3, -3.7), (-3.4, .2, -3.5), (-3.7, .2, -3.9))))
+POSES["crouch"] = pose_(
+    sway=.04, tilt=0, turn=6, nod=8,
+    legs=(((-.26, .02, -3.05), (-.95, -.55, -3.55), (-.72, .05, -4.42), (-.92, -.30, -4.60)),
+          ((.30, .02, -3.05), (.98, -.55, -3.60), (.80, .05, -4.46), (1.00, -.30, -4.64))),
+    arms=(((-.62, .05, -1.45), (-1.16, .10, -2.04), (-1.52, -.26, -1.72), (-1, 0, .1), (0, -1, 0), GRIPS["shaft"]),
+          ((.62, .05, -1.42), (1.20, .22, -1.98), (1.52, -.02, -2.40), (.5, -.2, -1), (-1, -.4, 0), GRIPS["open"])),
+    spear=((-.42, 0, 1), 2.4, 2.2), hoop=((1.70, -.44, -.36), (.32, -1, .16), .56), ring=0.0)
+POSES["ride"] = pose_(
+    sway=.04, tilt=-5, turn=0,
+    legs=(((-.22, .02, -3.05), (-.86, -.48, -3.45), (-.72, .02, -4.30), (-.92, -.30, -4.46)),
+          ((.30, .02, -3.05), (.74, -.42, -3.72), (1.08, .10, -4.55), (1.30, -.22, -4.72))),
+    arms=(((-.62, .05, -1.42), (-1.20, .10, -1.72), (-1.56, -.28, -1.30), (-1, 0, .1), (0, -1, 0), GRIPS["shaft"]),
+          ((.62, .05, -1.42), (1.18, -.02, -1.84), (1.55, -.36, -1.38), (.12, -.06, 1), (-.25, -1, 0), GRIPS["spin"])),
+    spear=((-.46, .10, 1), 2.35, 2.0), hoop=((1.66, -.44, -.15), (.32, -1, .16), .56),
+    cloth=(((-.30, .42, -1.30), (-1.0, .7, -1.0), (-1.8, .6, -1.9), (-2.3, .5, -1.8), (-2.6, .4, -2.5), (-3.0, .3, -2.4), (-3.3, .3, -3.0), (-3.7, .3, -3.0)),
+           ((.20, .42, -1.30), (1.0, .7, -1.0), (1.75, .6, -2.0), (2.3, .5, -2.1), (2.45, .4, -2.8), (2.9, .3, -2.9), (3.1, .3, -3.5), (3.5, .3, -3.6))),
+    wheels=1.0)
+POSES["storm"] = pose_(  # three heads and six arms, as the old stories have him in a rage
+    sway=0.0, tilt=0,
+    legs=(((-.26, .02, -3.05), (-.92, -.46, -3.50), (-.84, .04, -4.36), (-1.04, -.28, -4.52)),
+          ((.26, .02, -3.05), (.92, -.46, -3.50), (.84, .04, -4.36), (1.04, -.28, -4.52))),
+    arms=(((-.62, .10, -1.36), (-1.42, .10, -1.10), (-2.02, -.30, -.50), (-1, 0, .2), (0, -1, 0), GRIPS["shaft"]),
+          ((.62, .10, -1.36), (1.42, .10, -1.10), (2.04, -.30, -.50), (.12, -.06, 1), (-.25, -1, 0), GRIPS["spin"])),
+    spear=((-.16, 0, 1), 2.1, 1.75), hoop=((2.14, -.40, .76), (.25, -1, .1), .58),
+    cloth=(((-.25, .5, -1.30), (-1.1, .8, -2.2), (-2.1, .7, -2.3), (-2.5, .6, -3.3), (-2.0, .5, -4.0), (-2.5, .4, -4.8), (-3.0, .35, -4.7), (-3.4, .3, -4.2)),
+           ((.25, .5, -1.30), (1.1, .8, -2.2), (2.1, .7, -2.3), (2.5, .6, -3.3), (2.0, .5, -4.0), (2.5, .4, -4.8), (3.0, .35, -4.7), (3.4, .3, -4.2))),
+    wheels=1.0, rage=1.0)
+# the four arms that come with the rage
+MORE = [((s * .62, .16, -1.50), (s * 1.32, .16, -1.76), (s * 1.96, -.20, -1.98), (s, -.35, .12), (0, -.35, 1), GRIPS["cup"]) for s in (-1, 1)]
+SEAL = [((s * .60, .02, -1.52), (s * .98, -.28, -2.16), (s * .34, -.72, -2.10), (-s * .42, -.10, 1), (-s, .1, -.4), GRIPS["seal"]) for s in (-1, 1)]
+
+
+def mixed(a, b, t):
+    if isinstance(a, dict):
+        return {k: mixed(a[k], b[k], t) for k in a}
+    if isinstance(a, tuple):
+        return tuple(mixed(p, q, t) for p, q in zip(a, b))
+    return a + (b - a) * t
+
+
+def body(p, tick=0):
+    """Everything below the chin, for one moment."""
+    random.seed(4 + tick // 2)
+    rage = p["rage"]
+    torso(p["sway"])
+    for one in p["legs"]:
+        leg(*one)
+    for i, (shoulder, elbow, wrist, way, palm, grip) in enumerate(p["arms"]):
+        way, palm = aim(way, palm)
+        if i == 0:  # the hand closes square to the shaft
+            shaft = Vector(p["spear"][0]).normalized()
+            way = (way - shaft * way.dot(shaft)).normalized()
+            palm = shaft.cross(way)
+            at = held(wrist, way, palm)
+            spear(at - shaft * p["spear"][1], at + shaft * p["spear"][2], tick=tick)
+        arm(shoulder, elbow, wrist, way, palm, grip)
+    if p["ring"] > .5:
+        hoop(p["hoop"][0], p["hoop"][1], p["hoop"][2], turn=p["roll"])
+    for path in p["cloth"]:
+        ribbon([(x + .05 * math.sin(p["wave"] + i * 1.3) * i / 3, y, z + .09 * math.sin(p["wave"] * 1.0 + i * .9) * i / 3) for i, (x, y, z) in enumerate(path)], .24, SASH, .9)
+    if p["wheels"] > .08:
+        for (_, _, ankle, toe), yaw in zip(p["legs"], (.55, .55 - 1.10 * rage)):
+            r_ = .52 * p["wheels"]
+            foot = (Vector(ankle) + Vector(toe)) / 2
+            wheel((foot.x, foot.y + .20, min(ankle[2], toe[2]) - .13 - r_), r_, yaw, -1 if rage > .5 and foot.x < 0 else 1, p["spin"], p["burn"])
+    if rage > .04:
+        for shoulder, elbow, wrist, way, palm, grip in MORE + SEAL:
+            way, palm = aim(way, palm)
+            root = Vector(shoulder)
+            arm(root, root.lerp(Vector(elbow), rage), root.lerp(Vector(wrist), rage), way, palm, grip, False, .35 + .65 * rage)
+        for s in (-1, 1):
+            fire((s * 2.30, -.32, -1.74), (s * .15, 0, 1), .95 * rage, .22 * rage)
+
+
+def head_(p, mood, gaze=None, blink=1.0):
+    """Turns and lights the head, and sets the face; the rage brings two more."""
+    rage = p["rage"]
+    neck.rotation_euler = (math.radians(p["nod"]), math.radians(p["tilt"]), math.radians(p["turn"]))
+    recolor(HAIR, HAIR_CALM, HAIR_WILD, rage); recolor(EMBER, EMBER_CALM, EMBER_WILD, rage)
+    for (root, o), rest in zip(LICKS, LICK_REST):
+        o.data.vertices.foreach_set("co", [c for v in rest for c in root + (v - root) * (1 + .55 * rage)])
+        o.data.update()
+    parts = face(mood, gaze, blink)
+    for o in parts:
+        o.parent, o.matrix_parent_inverse = neck, Matrix.Translation(-neck.location)
+    if rage > .04:
+        for s in (-1, 1):  # his other two faces look left and right
+            other = bpy.data.objects.new("other", None)
+            other.location = neck.location + Vector((s * 1.06 * rage, .75, .42 * rage))
+            other.rotation_euler = (0, math.radians(s * 16 * rage), math.radians(s * 48 * rage))
+            other.scale = (.55 + .33 * rage,) * 3
+            scene.collection.objects.link(other)
+            for o in HEAD + parts:
+                twin = o.copy()
+                scene.collection.objects.link(twin)
+                twin.parent = other
+
+
+LICK_REST = [[v.co.copy() for v in o.data.vertices] for _, o in LICKS]
+KEEP = {o.name for o in scene.collection.objects}
+
+
+def clear():
+    """Takes away what the last frame made."""
+    for o in [o for o in scene.collection.objects if o.name not in KEEP]:
+        data = o.data
+        bpy.data.objects.remove(o)
+        if data and not data.users:
+            bpy.data.meshes.remove(data)
+
+
+# ---- films ------------------------------------------------------------------------------
+# frame: (pose, mood); between two of these he eases from one to the other
+FILMS = {
+    "throw": (32, {0: ("stand", "smirk"), 7: ("show", "grin"), 9: ("show", "grin"), 17: ("wind", "smirk"), 19: ("wind", "smirk"), 23: ("throw", "grin"), 31: ("throw", "grin")}),
+    "ride": (36, {0: ("throw", "grin"), 4: ("crouch", "smirk"), 10: ("ride", "grin"), 20: ("ride", "grin"), 29: ("storm", "fierce"), 35: ("storm", "fierce")}),
+}
+
+
+def moment(film, i):
+    keys = sorted(film[1])
+    a = max(k for k in keys if k <= i)
+    b = min((k for k in keys if k > i), default=a)
+    t = (i - a) / (b - a) if b > a else 0
+    t = t * t * (3 - 2 * t)
+    now = mixed(POSES[film[1][a][0]], POSES[film[1][b][0]], t)
+    return now, film[1][a if t < .5 else b][1]
+
+
+if STILL:
     for o in HEAD:
         bpy.data.objects.remove(o)
 if pose == "ring":  # the logo: the ring with the cloth through it
     hoop((0, 0, 0), (.10, -1, .12), 1.0, .15)
     ribbon([(-1.75, .10, -.62), (-1.30, -.28, -.30), (-.86, -.34, -.62), (-.40, .0, -.30), (.05, .30, -.05), (.52, .22, .40), (.86, -.26, .52), (1.22, -.36, .30), (1.70, -.1, .72)], .26, SASH, .4)
+if pose == "wheel":
+    wheel((0, 0, 0), 1.0, 0.0)
 if pose == "hoop":
     hoop((0, 0, 0), (0, -1, 0), 1.0, .11)
 
-TILT = {"stand": -9, "throw": 7, "ride": -5}.get(pose, 0)
-if STORM:  # his other two faces look left and right
-    for s in (-1, 1):
-        side = bpy.data.objects.new("side", None)
-        side.location = neck.location + Vector((s * 1.06, .75, .42))
-        side.rotation_euler = (0, math.radians(s * 16), math.radians(s * 48))
-        side.scale = (.88,) * 3
-        scene.collection.objects.link(side)
-        for o in HEAD:
-            twin = o.copy()
-            scene.collection.objects.link(twin)
-            twin.parent = side
-
 # ---- camera ---------------------------------------------------------------------------
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
-mid, wide = {"stand": ((.10, 0, -1.75), 8.4), "throw": ((-.75, 0, -1.60), 7.9), "ride": ((-.05, 0, -2.30), 9.3), "storm": ((0, 0, -1.80), 10.3), "head": ((0, 0, .22), 3.9),
-             "ring": ((0, 0, 0), 3.7), "hoop": ((0, 0, 0), 2.4)}[pose]
+mid, wide = {"stand": ((.10, 0, -1.75), 8.4), "throw": ((-.75, 0, -1.70), 8.2), "ride": ((-.05, 0, -2.25), 9.3), "storm": ((0, 0, -1.80), 10.3), "head": ((0, 0, .22), 3.9),
+             "ring": ((0, 0, 0), 3.7), "hoop": ((0, 0, 0), 2.4), "wheel": ((0, 0, 0), 5.2), "film:throw": ((-.35, 0, -1.75), 8.6), "film:ride": ((0, 0, -1.80), 10.3)}[pose]
 mid = Vector(mid)
 cam.location = mid + Vector((0, -24, .3))
 cam.data.sensor_width, cam.data.lens = 36, 36 * 24 / wide
 cam.rotation_euler = (mid - cam.location).to_track_quat("-Z", "Y").to_euler()
 scene.collection.objects.link(cam)
+KEEP.add(cam.name)
 scene.camera = cam
 r = scene.render
 r.engine = "CYCLES"
@@ -851,16 +1031,43 @@ scene.cycles.use_denoising = False
 scene.cycles.transparent_max_bounces = 128
 scene.cycles.max_bounces = 0
 scene.view_settings.view_transform = "Standard"
-turned = [tuple(map(float, look.split(","))) for look in looks] or [(0, 0)]
-for i, (yaw, pitch) in enumerate(turned):
-    neck.rotation_euler = (math.radians(pitch), math.radians(TILT), math.radians(yaw))
-    if looks:  # the eyes run ahead of the head
-        for o in eye_parts:
-            bpy.data.objects.remove(o)
-        old = set(scene.collection.objects)
-        eye_parts = eyes((yaw / 34 * .06, -pitch / 16 * .045))
-        for o in eye_parts:
-            o.parent = neck
-            o.matrix_parent_inverse = Matrix.Translation(-neck.location)
-    r.filepath = out.replace(".png", f"-{i}.png") if looks else out
+
+
+def shoot(name):
+    r.filepath = name
     bpy.ops.render.render(write_still=True)
+
+
+if pose.startswith("film:"):
+    film = FILMS[pose[5:]]
+    first, last = map(int, mood.split(":"))
+    for i in range(first, min(last + 1, film[0])):
+        clear()
+        now, feels = moment(film, i)
+        now["wave"], now["spin"] = i * .42, i * .30
+        now["roll"] += i * .28
+        if pose == "film:throw":
+            now["ring"] = i <= 20
+            if 9 < i < 17:  # the ring goes round in front of his face
+                out_ = -.9 * math.sin(math.pi * (i - 9) / 8)
+                near = lambda p: (p[0], p[1] + out_, p[2])
+                at, *rest = now["hoop"]
+                now["hoop"] = (near(at), *rest)
+                shoulder, elbow, wrist, *rest = now["arms"][1]
+                now["arms"] = (now["arms"][0], (shoulder, (elbow[0], elbow[1] + out_ * .6, elbow[2]), near(wrist), *rest))
+        else:
+            now["ring"], now["burn"] = i > 9, min(1, max(0, (i - 4) / 6))
+        body(now, i)
+        head_(now, feels, blink=.12 if (pose, i) in (("film:throw", 3), ("film:ride", 16)) else 1)
+        shoot(f"{out}/{i:02}.png")
+elif looks:
+    for i, (yaw, nod) in enumerate(tuple(map(float, look.split(","))) for look in looks):
+        clear()  # the eyes run ahead of the head
+        head_({"rage": 0, "tilt": 0, "turn": yaw, "nod": nod}, mood, (yaw / 34 * .06, -nod / 16 * .045))
+        shoot(out.replace(".png", f"-{i}.png"))
+else:
+    if pose in POSES:
+        body(POSES[pose])
+    if not STILL:
+        head_(POSES.get(pose, {"rage": 0, "tilt": 0, "turn": 0, "nod": 0}), mood)
+    shoot(out)
