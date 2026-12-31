@@ -24,6 +24,8 @@ Release candidates are out for testing.
 - **Keybinds:** the list shows binds made by keycode again.
 - **Any terminal:** the terminal version and `nzlauncher pick` no longer need
   ghostty.
+- **Half the memory:** with 680,000 files indexed, the daemon went from 245 MB to
+  113 MB, just as fast.
 - **GNOME search and KRunner:** type what you want in the search your desktop
   already has, and nZlauncher answers there too.
 - **Terminal themes:** borders, the row, the search box at the top or bottom, a

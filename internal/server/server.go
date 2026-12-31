@@ -115,6 +115,9 @@ func Serve() error {
 	}()
 	defer os.Remove(path)
 
+	// most of the heap is the file index, which never becomes garbage: at the
+	// default the daemon would grow to twice its size between collections
+	debug.SetGCPercent(20)
 	startFileIndex()
 	engine.Warm()
 	go func() {

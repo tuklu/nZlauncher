@@ -6,8 +6,10 @@
 package files
 
 import (
+	"bytes"
 	"encoding/binary"
 	"io/fs"
+	"math"
 	"os"
 	"path/filepath"
 	"runtime/debug"
@@ -32,6 +34,9 @@ type Entry struct {
 	size  int64
 }
 
+// lowercase in origAt says that a name has no capitals.
+const lowercase = math.MaxUint32
+
 type index struct {
 	dirs    []string
 	entries []Entry
@@ -39,7 +44,8 @@ type index struct {
 	// every lowercased name, each followed by '\n'; entry i starts at offsets[i]
 	names   []byte
 	offsets []uint32
-	// every name as it is on disk, back to back; entry i starts at origAt[i]
+	// the names that are not all lowercase as they are on disk, each followed
+	// by a zero byte; entry i starts at origAt[i], or is spelled as in names
 	orig   []byte
 	origAt []uint32
 	freq   [256]int // how often each byte occurs in names
@@ -71,15 +77,12 @@ func (ix *index) path(i int) string {
 
 // origName views entry i's name as it is on disk, without copying.
 func (ix *index) origName(i int) string {
-	end := len(ix.orig)
-	if i+1 < len(ix.origAt) {
-		end = int(ix.origAt[i+1])
+	at := ix.origAt[i]
+	if at == lowercase {
+		return ix.lowerName(i)
 	}
-	b := ix.orig[ix.origAt[i]:end]
-	if len(b) == 0 {
-		return ""
-	}
-	return unsafe.String(&b[0], len(b))
+	b := ix.orig[at:]
+	return unsafe.String(&b[0], bytes.IndexByte(b, 0))
 }
 
 // list decodes the entries of one trigram.
@@ -153,7 +156,7 @@ func keepCurrent() {
 
 func build(c Config) *index {
 	ix := &index{built: time.Now(), byExt: map[string][]uint32{}}
-	lists := map[uint32][]uint32{}
+	lists := map[uint32]*postingList{}
 	dirOf := map[string]int32{}
 	for _, root := range c.Roots {
 		filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
@@ -180,6 +183,7 @@ func build(c Config) *index {
 			idx, ok := dirOf[dir]
 			if !ok {
 				idx = int32(len(ix.dirs))
+				dir = strings.Clone(dir) // path is one string per file
 				dirOf[dir] = idx
 				ix.dirs = append(ix.dirs, dir)
 				ix.buried = append(ix.buried, isBuried(strings.TrimPrefix(dir, root)))
@@ -190,9 +194,13 @@ func build(c Config) *index {
 			ix.lastEntry[idx] = uint32(len(ix.entries))
 			name := d.Name()
 			e := Entry{dir: idx, mtime: uint32(max(info.ModTime().Unix(), 0)), size: info.Size()}
-			ix.origAt = append(ix.origAt, uint32(len(ix.orig)))
-			ix.orig = append(ix.orig, name...)
 			l := strings.ToLower(name)
+			if l == name {
+				ix.origAt = append(ix.origAt, lowercase)
+			} else {
+				ix.origAt = append(ix.origAt, uint32(len(ix.orig)))
+				ix.orig = append(append(ix.orig, name...), 0)
+			}
 			ix.offsets = append(ix.offsets, uint32(len(ix.names)))
 			ix.names = append(append(ix.names, l...), '\n')
 			for k := 0; k < len(l); k++ {
@@ -201,10 +209,12 @@ func build(c Config) *index {
 			id := uint32(len(ix.entries))
 			for k := 0; k+3 <= len(l); k++ {
 				t := trigram(l[k:])
-				// a name repeating a trigram lists itself once
-				if p := lists[t]; len(p) == 0 || p[len(p)-1] != id {
-					lists[t] = append(p, id)
+				p := lists[t]
+				if p == nil {
+					p = &postingList{}
+					lists[t] = p
 				}
+				p.add(id)
 			}
 			if dot := strings.LastIndexByte(l, '.'); dot > 0 && len(l)-dot <= 6 {
 				ext := l[dot+1:]
@@ -223,20 +233,60 @@ func build(c Config) *index {
 	ix.trigrams = make(map[uint32][2]uint32, len(lists))
 	total := 0
 	for _, p := range lists {
-		total += len(p)
+		total += len(p.gaps)
 	}
-	ix.postings = make([]byte, 0, total*2)
+	ix.postings = make([]byte, 0, total)
 	for t, p := range lists {
-		ix.trigrams[t] = [2]uint32{uint32(len(ix.postings)), uint32(len(p))}
-		prev := uint32(0)
-		for _, id := range p {
-			ix.postings = binary.AppendUvarint(ix.postings, uint64(id-prev))
-			prev = id
-		}
-		delete(lists, t) // free each list as soon as it is encoded
+		ix.trigrams[t] = [2]uint32{uint32(len(ix.postings)), p.count}
+		ix.postings = append(ix.postings, p.gaps...)
 	}
-	ix.postings = slices.Clip(ix.postings)
+	ix.pack()
 	return ix
+}
+
+// postingList is the entries of one trigram while they are collected.
+type postingList struct {
+	gaps        []byte
+	last, count uint32
+}
+
+func (p *postingList) add(id uint32) {
+	if p.count > 0 && p.last == id {
+		return // a name repeating a trigram lists itself once
+	}
+	p.gaps = binary.AppendUvarint(p.gaps, uint64(id-p.last))
+	p.last = id
+	p.count++
+}
+
+// pack moves what is kept away from what the walk threw away. A folder's
+// name left where it was made keeps the page of garbage around it in memory.
+func (ix *index) pack() {
+	ix.dirs = packed(ix.dirs)
+	for d, lower := range ix.lowerDirs {
+		if dir := ix.dirs[d]; strings.HasSuffix(dir, lower) {
+			ix.lowerDirs[d] = dir[len(dir)-len(lower):]
+		} else {
+			ix.lowerDirs[d] = strings.Clone(lower)
+		}
+	}
+	ix.entries, ix.names, ix.orig = slices.Clone(ix.entries), bytes.Clone(ix.names), bytes.Clone(ix.orig)
+	ix.offsets, ix.origAt = slices.Clone(ix.offsets), slices.Clone(ix.origAt)
+	byExt := make(map[string][]uint32, len(ix.byExt))
+	for ext, ids := range ix.byExt {
+		byExt[strings.Clone(ext)] = slices.Clone(ids)
+	}
+	ix.byExt = byExt
+}
+
+// packed is the same strings, back to back in one.
+func packed(list []string) []string {
+	all := strings.Join(list, "")
+	out := make([]string, len(list))
+	for i, s := range list {
+		out[i], all = all[:len(s)], all[len(s):]
+	}
+	return out
 }
 
 // nameBytes is entry i's lowercased name inside the packed buffer.
