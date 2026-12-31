@@ -162,22 +162,14 @@ func searchRange(c *collector, lo, hi int) {
 	if lo >= hi {
 		return
 	}
-	if len(f.Terms) == 0 {
+	if len(f.Terms) != 1 { // several may each be in the name or in the folder
 		for i := lo; i < hi; i++ {
 			c.consider(i)
 		}
 		return
 	}
 
-	// the longest term has the fewest matches; find it in the packed names,
-	// then check everything else on those candidates only
-	first := f.Terms[0]
-	for _, t := range f.Terms[1:] {
-		if len(t) > len(first) {
-			first = t
-		}
-	}
-	needle := []byte(first)
+	needle := []byte(f.Terms[0])
 	// scan for the needle's rarest byte, not its first: memchr then stops
 	// rarely, and each stop is checked against the whole needle
 	anchor := 0

@@ -167,3 +167,29 @@ func TestRanking(t *testing.T) {
 		t.Fatalf("a boosted hit is strong")
 	}
 }
+
+func TestRoots(t *testing.T) {
+	home := t.TempDir()
+	for _, f := range []string{"real/taxes/q3.pdf", "real/other/taxes-q3-draft.txt", "real/skip/me/x.txt", "home/.hidden/notes/n.txt"} {
+		os.MkdirAll(filepath.Dir(filepath.Join(home, f)), 0o755)
+		os.WriteFile(filepath.Join(home, f), nil, 0o644)
+	}
+	os.Symlink(filepath.Join(home, "real"), filepath.Join(home, "link"))
+	link, notes := filepath.Join(home, "link"), filepath.Join(home, "home/.hidden/notes")
+	ix := build(Config{Roots: []string{link + "/", link, filepath.Join(home, "home"), notes}, Exclude: []string{"skip/me", ".hidden"}})
+	var got []string
+	for i := range ix.entries {
+		got = append(got, ix.path(i))
+	}
+	want := []string{link + "/other/taxes-q3-draft.txt", link + "/taxes/q3.pdf", notes + "/n.txt"}
+	if !slices.Equal(got, want) {
+		t.Errorf("indexed %q, want %q", got, want)
+	}
+
+	current.Store(ix)
+	defer current.Store(nil)
+	// one word in the folder, one in the name
+	if hits, _ := Search(Filter{Terms: []string{"taxes", "q3"}, Limit: 5}); len(hits) != 2 {
+		t.Errorf("found %v", hits)
+	}
+}

@@ -140,15 +140,17 @@ func Rescan() {
 func keepCurrent() {
 	go watchHot()
 	for {
-		c := cfg.Load()
-		current.Store(build(*c))
+		began := time.Now()
+		current.Store(build(*cfg.Load()))
+		// something that keeps writing must not keep the disk busy
+		rest := max(time.Second, 10*time.Since(began))
 		// a walk allocates far more than the index keeps: hand it back
 		// instead of carrying it until the next rescan
 		debug.FreeOSMemory()
 		select {
 		case <-rescanCh:
 			// a burst of new files should not cause a rebuild per file
-			time.Sleep(time.Second)
+			time.Sleep(max(time.Second, rest-time.Since(began)))
 		case <-time.After(rescanEvery):
 		}
 	}
@@ -158,8 +160,20 @@ func build(c Config) *index {
 	ix := &index{built: time.Now(), byExt: map[string][]uint32{}}
 	lists := map[uint32]*postingList{}
 	dirOf := map[string]int32{}
+	roots := map[string]bool{} // false once walked
+	isRoot := func(path string) bool { _, is := roots[path]; return is }
 	for _, root := range c.Roots {
-		filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		roots[filepath.Clean(root)] = true
+	}
+	for _, root := range c.Roots {
+		root = filepath.Clean(root)
+		if !roots[root] {
+			continue // named twice
+		}
+		roots[root] = false
+		// the slash also goes into a root that is a link
+		top := strings.TrimSuffix(root, "/") + "/"
+		filepath.WalkDir(top, func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
 				if d != nil && d.IsDir() {
 					return fs.SkipDir
@@ -167,7 +181,8 @@ func build(c Config) *index {
 				return nil
 			}
 			if d.IsDir() {
-				if path != root && excluded(root, path, d.Name(), c.Exclude) {
+				// a root in another one has its own turn
+				if path != top && (isRoot(path) || excluded(root, path, d.Name(), c.Exclude)) {
 					return fs.SkipDir
 				}
 				return nil
@@ -330,14 +345,30 @@ func watchHot() {
 	}
 	buf := make([]byte, 64*1024)
 	for {
-		if n, err := syscall.Read(fd, buf); err != nil || n <= 0 {
-			if err == syscall.EINTR {
-				continue
-			}
+		n, err := syscall.Read(fd, buf)
+		if err == syscall.EINTR {
+			continue
+		}
+		if err != nil || n <= 0 {
 			return
 		}
-		Rescan()
+		if namesFile(buf[:n]) {
+			Rescan()
+		}
 	}
+}
+
+// namesFile is whether the events are about more than hidden files, which
+// programs rewrite in the home folder all day.
+func namesFile(events []byte) bool {
+	for len(events) >= syscall.SizeofInotifyEvent {
+		end := syscall.SizeofInotifyEvent + int(binary.NativeEndian.Uint32(events[12:]))
+		if name := events[syscall.SizeofInotifyEvent:end]; len(name) == 0 || name[0] != '.' {
+			return true
+		}
+		events = events[end:]
+	}
+	return false
 }
 
 // Defaults for a desktop user: everything under home except caches, build
