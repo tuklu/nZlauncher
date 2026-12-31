@@ -16,6 +16,7 @@ import (
 	"github.com/tuklu/nZlauncher/internal/files"
 	"github.com/tuklu/nZlauncher/internal/intent"
 	"github.com/tuklu/nZlauncher/internal/portable"
+	"github.com/tuklu/nZlauncher/internal/shell"
 )
 
 // file / f: the file index, read as a sentence ("f pdfs from last week");
@@ -147,6 +148,10 @@ func fileAction(path string) action.Action {
 		Icon:  fileIcon(path),
 		Group: "file",
 		Cmd:   portable.Open(path),
+		Actions: []action.Extra{
+			{Name: "Open folder", Cmd: portable.Open(filepath.Dir(path))},
+			{Name: "Copy path", Cmd: "wl-copy -n " + shell.Quote(path)},
+		},
 	}
 }
 

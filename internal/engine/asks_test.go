@@ -193,11 +193,12 @@ id = "own"
 name = "Own Script"
 cmd = "./run.sh"
 say = ["polish the silver"]
+actions = [{ name = "Slip out", cmd = "nzlauncher bar 'x'" }]
 
 [[action]]
 id = "word"
 words = ["hosts", "silver"]
-list = "printf 'row\\techo row\\tRow\\n'"
+list = "printf 'row\\techo row\\tRow\\tSlip out\\techo out\\n'"
 
 [[action]]
 id = "refill"
@@ -224,6 +225,11 @@ say = ["polish it again"]
 		_, refills := got.Refill()
 		if caged := strings.HasPrefix(got.Cmd, "bwrap "); caged != (strings.HasPrefix(want, "evil/") && !refills) {
 			t.Errorf("%q runs %s", q, got.Cmd)
+		}
+		if want == "evil/own" || want == "evil/row" {
+			if len(got.Actions) != 1 || !strings.HasPrefix(got.Actions[0].Cmd, "bwrap ") {
+				t.Errorf("%q can also run %+v", q, got.Actions)
+			}
 		}
 	}
 	if acts, _ := Query("leave the cage"); slices.ContainsFunc(acts, func(a action.Action) bool { return a.ID == "mine" }) {

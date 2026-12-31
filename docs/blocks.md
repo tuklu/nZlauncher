@@ -30,6 +30,7 @@ so `say` works there too. A block has a few fields more:
 | `words` | open it when a query starts with one: `words = ["ssh"]` answers `ssh pi` |
 | `list` | where the rows come from, see [below](#a-list-of-results) |
 | `undo` | a sentence that takes it back: `undo = "lamp off"`. `undo that` and `until 6` need it |
+| `actions` | what else it can do, shown on Tab: `actions = [{ name = "Copy", cmd = "..." }]`. They get the same slots as `cmd` |
 | `tells` | a shell command whose first line is shown as the answer when the entry comes first. It gets a second at most |
 | `steps` | sentences to do in order, instead of `cmd`, see [below](#a-routine) |
 | `careful` | `true` for what can't be taken back: it only comes first when the sentence really says it |

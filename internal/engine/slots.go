@@ -200,9 +200,7 @@ func (s snapshot) withValue(id, slot, value string) []action.Action {
 		value = s.asTyped(value)
 	}
 	if a, ok := s.slotted[id]; ok {
-		a.Name = strings.ReplaceAll(a.Name, slot, value)
-		a.Cmd = strings.ReplaceAll(a.Cmd, slot, shell.Quote(value))
-		return runnable(a)
+		return runnable(filled(a, strings.NewReplacer(slot, value), strings.NewReplacer(slot, shell.Quote(value))))
 	}
 	i := slices.IndexFunc(s.linked, func(a action.Action) bool { return a.ID == id })
 	if i < 0 {

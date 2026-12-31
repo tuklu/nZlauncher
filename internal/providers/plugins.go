@@ -20,6 +20,8 @@ import (
 // as $1 and prints one action per line:
 //
 //	id <TAB> shell-command <TAB> display text
+//
+// and after those, for what else it can do, a name <TAB> shell-command each.
 func Plugin(word, q string) ([]action.Action, bool) {
 	if !On("plugins") {
 		return nil, false
@@ -88,7 +90,7 @@ func script(a action.Action, q string) []action.Action {
 		if a.Dir != "" {
 			acts[i].ID = filepath.Base(a.Dir) + "/" + acts[i].ID
 			acts[i].Dir, acts[i].Allow, acts[i].Hint = a.Dir, a.Allow, a.Hint
-			acts[i].Cmd = cage.Command(acts[i])
+			acts[i] = cage.Caged(acts[i])
 		}
 	}
 	return acts
@@ -97,10 +99,15 @@ func script(a action.Action, q string) []action.Action {
 func rows(out []byte) []action.Action {
 	var acts []action.Action
 	for line := range strings.Lines(string(out)) {
-		parts := strings.SplitN(strings.TrimRight(line, "\n"), "\t", 3)
-		if len(parts) == 3 {
-			acts = append(acts, action.Action{ID: parts[0], Cmd: parts[1], Name: parts[2], Group: "plugin"})
+		parts := strings.Split(strings.TrimRight(line, "\n"), "\t")
+		if len(parts) < 3 {
+			continue
 		}
+		a := action.Action{ID: parts[0], Cmd: parts[1], Name: parts[2], Group: "plugin"}
+		for more := parts[3:]; len(more) >= 2; more = more[2:] {
+			a.Actions = append(a.Actions, action.Extra{Name: more[0], Cmd: more[1]})
+		}
+		acts = append(acts, a)
 	}
 	return acts
 }

@@ -129,6 +129,9 @@ func Start(c Config) {
 	}
 }
 
+// OnBuilt is told of each new index. The engine package sets it.
+var OnBuilt = func() {}
+
 // Rescan asks for a rebuild soon; repeated asks collapse into one.
 func Rescan() {
 	select {
@@ -142,6 +145,7 @@ func keepCurrent() {
 	for {
 		began := time.Now()
 		current.Store(build(*cfg.Load()))
+		OnBuilt()
 		// something that keeps writing must not keep the disk busy
 		rest := max(time.Second, 10*time.Since(began))
 		// a walk allocates far more than the index keeps: hand it back

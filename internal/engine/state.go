@@ -79,14 +79,7 @@ var (
 // windowList is the open windows, refetched only after the compositor
 // reported a change. Without the event socket it fetches every time, as before.
 func (s *state) windowList() []action.Action {
-	startWatch.Do(func() {
-		windowsStale.Store(true)
-		watchingWindows.Store(true)
-		go func() {
-			compositor.Watch(func() { windowsStale.Store(true) })
-			watchingWindows.Store(false)
-		}()
-	})
+	s.watchWindows()
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -95,6 +88,20 @@ func (s *state) windowList() []action.Action {
 		s.windows = providers.Windows()
 	}
 	return slices.Clone(s.windows)
+}
+
+func (s *state) watchWindows() {
+	startWatch.Do(func() {
+		windowsStale.Store(true)
+		watchingWindows.Store(true)
+		go func() {
+			compositor.Watch(func() {
+				windowsStale.Store(true)
+				changed.give()
+			})
+			watchingWindows.Store(false)
+		}()
+	})
 }
 
 var cache state

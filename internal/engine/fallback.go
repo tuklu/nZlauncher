@@ -49,8 +49,7 @@ func (snap snapshot) fallback(raw string) []action.Action {
 	}
 	if strings.Contains(q, " ") {
 		for _, a := range snap.fallbacks {
-			a.Name = strings.ReplaceAll(a.Name, "{query}", q)
-			a.Cmd = strings.ReplaceAll(a.Cmd, "{query}", shell.Quote(q))
+			a = filled(a, strings.NewReplacer("{query}", q), strings.NewReplacer("{query}", shell.Quote(q)))
 			if a.Group == "" {
 				a.Group = "fallback"
 			}
