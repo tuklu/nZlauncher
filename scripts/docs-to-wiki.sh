@@ -7,7 +7,7 @@ set -euo pipefail
 
 repo=${1:?repo root}
 wiki=${2:?wiki dir}
-blob="https://github.com/tuklu/nZlauncher/blob/main"
+blob="https://github.com/tuklu/nZlauncher/blob/dev"
 raw="https://raw.githubusercontent.com/tuklu/nZlauncher/dev"
 
 # docs file -> wiki page name, in sidebar order
@@ -72,5 +72,5 @@ done
 } > "$wiki/_Sidebar.md"
 
 cat > "$wiki/_Footer.md" <<EOF
-Generated from [\`docs/\`](https://github.com/tuklu/nZlauncher/tree/main/docs). Edit there, changes here get overwritten.
+Generated from [\`docs/\`](https://github.com/tuklu/nZlauncher/tree/dev/docs). Edit there, changes here get overwritten.
 EOF

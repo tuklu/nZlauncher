@@ -172,7 +172,7 @@ is less work. See [Plugins](plugins.md).
 
 `docs/` is the source. The [wiki](https://github.com/tuklu/nZlauncher/wiki)
 is generated from it by `scripts/docs-to-wiki.sh` whenever `docs/` or
-`README.md` changes on `main`, so don't edit the wiki directly. To see
+`README.md` changes on `dev`, so don't edit the wiki directly. To see
 the output locally:
 
 ```sh

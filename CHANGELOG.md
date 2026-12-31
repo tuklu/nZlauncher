@@ -26,6 +26,11 @@ Release candidates are out for testing.
   ghostty.
 - **Typos in short words:** "trun of wifi", "trun on nite light" and "make it lowder"
   do what they meant. A misspelt sentence lands 90% of the time, up from 64%.
+- **Safer added blocks:** a block from someone else could get its own script to
+  run outside the sandbox, in the earlier release candidates. It can't now, nor
+  pass for an app or take a sentence that is yours or built in.
+- **Nothing hangs:** a slow list or plugin is stopped after 3 seconds, and a
+  desktop service that doesn't answer no longer stops the launcher.
 - **Half the memory:** with 680,000 files indexed, the daemon went from 245 MB to
   113 MB, just as fast.
 - **GNOME search and KRunner:** type what you want in the search your desktop

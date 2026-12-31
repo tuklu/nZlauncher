@@ -1,6 +1,6 @@
 [Unit]
 Description=nZlauncher engine
-Documentation=https://github.com/tuklu/nZlauncher/blob/main/docs/protocol.md
+Documentation=https://github.com/tuklu/nZlauncher/blob/dev/docs/protocol.md
 PartOf=graphical-session.target
 After=graphical-session.target
 
