@@ -79,12 +79,22 @@ sway, `spawn-at-startup "nzlauncher" "serve"` in niri).
 
 ## Pick a face
 
-The terminal face runs in ghostty. Without ghostty, use the GTK one:
-
 ```toml
 # ~/.config/nzlauncher/config.toml
-interface = "gtk"
+interface = "tui"      # or "gtk"
 ```
+
+The terminal face opens in ghostty, kitty, foot, alacritty, wezterm, konsole,
+Ptyxis, GNOME Terminal or xterm. It takes the one in `$TERMINAL`, or the first
+of those it finds. To choose another, or one that isn't in the list:
+
+```toml
+terminal = "foot"
+terminal = "st -c {class} -e {cmd}"    # any other: how it runs a command
+```
+
+Konsole, Ptyxis and GNOME Terminal can't give a window its own class, so the
+window rules below don't reach them. On a tiling desktop pick one of the others.
 
 The GTK face opens above everything where the desktop supports layer-shell,
 which Hyprland, sway, niri, KDE and COSMIC do. GNOME doesn't, so there it

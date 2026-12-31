@@ -284,8 +284,8 @@ When the query doesn't match anything well, these are added at the end:
 ## nzlauncher pick
 
 A dmenu replacement for your own scripts. It reads lines from stdin,
-shows them in fzf inside a floating ghostty window, and prints the
-pick.
+shows them in fzf inside a floating window of [your
+terminal](desktops.md#pick-a-face), and prints the pick.
 
 ```sh
 choice=$(printf 'one\ntwo\nthree\n' | nzlauncher pick -p "Number")

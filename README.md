@@ -67,7 +67,7 @@ Then:
    [Desktops](docs/desktops.md#set-a-key) shows where on GNOME, KDE, COSMIC,
    Hyprland, sway and niri.
 2. Run `nzlauncher setup` to pick the features, the window and the theme. The
-   terminal UI needs ghostty, so choose GTK if you don't have it.
+   terminal one opens in the terminal you have.
 
 Some features need another program: cliphist and wl-clipboard for clipboard
 history, power-profiles-daemon or tlp-pd for power profiles, grim and slurp for

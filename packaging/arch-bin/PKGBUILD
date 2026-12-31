@@ -10,7 +10,7 @@ license=('MIT')
 depends=('gtk4' 'gtk4-layer-shell' 'glib2')
 optdepends=(
   'hyprland: window, workspace and keybind features (sway and niri cover the first two)'
-  'ghostty: TUI face'
+  'ghostty: TUI face, or any other terminal'
   'cliphist: clipboard provider'
   'wl-clipboard: clipboard provider, copying results'
   'bluez-utils: bluetooth connect and power'

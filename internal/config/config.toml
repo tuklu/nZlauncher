@@ -5,6 +5,12 @@
 # Face that `nzlauncher bar` opens: "tui" or "gtk".
 # interface = "tui"
 
+# Terminal the TUI face and `nzlauncher pick` open in: ghostty, kitty, foot,
+# alacritty, wezterm, konsole, ptyxis, gnome-terminal or xterm. For another,
+# write how it runs a command, with {class} where it takes a window class:
+# "st -c {class} -e {cmd}". Left out, it is $TERMINAL or the first installed.
+# terminal = ""
+
 # GTK face only. "overlay" floats above everything, including fullscreen
 # windows; "window" is a normal window your compositor's rules apply to.
 # gtk_mode = "overlay"
@@ -68,7 +74,7 @@
 # nightlight = true
 # awake = true            # keep the screen from locking and blanking
 # units = true            # 5 km to miles, 72f in c
-# currency = true         # 100 usd to inr; the daemon fetches ECB rates
+# currency = true         # 100 usd to eur; the daemon fetches ECB rates
 #                         # from api.frankfurter.dev once a day, false stops it
 # time = true             # time in tokyo, 3pm london to new york
 # dates = true            # days until christmas, in 30 days, 2026-12-25

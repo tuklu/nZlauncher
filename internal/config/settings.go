@@ -23,8 +23,11 @@ var configTemplate []byte
 
 // Settings is config.toml. Every key is optional; ConfigDefaults fills the rest.
 type Settings struct {
-	Interface   string `toml:"interface"`
-	GtkMode     string `toml:"gtk_mode"`
+	Interface string `toml:"interface"`
+	GtkMode   string `toml:"gtk_mode"`
+	// the terminal the "tui" interface and the pickers open in, by name or as a
+	// command with {class} and {cmd}; "" is the first one found
+	Terminal    string `toml:"terminal"`
 	IconLibrary string `toml:"icon_library"`
 	// a folder in themes/, "" is theme/
 	Theme string `toml:"theme"`

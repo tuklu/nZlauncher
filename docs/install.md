@@ -105,8 +105,8 @@ the way on Silverblue and other read-only systems.
 | Fedora, openSUSE Tumbleweed, Arch, Alpine, Void, Gentoo, NixOS | yes | yes |
 | Debian 12, Ubuntu 24.04, RHEL 9 and 10 | yes | no, their libraries are too old |
 
-The terminal version opens in ghostty, so without the window you need that
-installed. Packages are for x86_64 and arm64.
+The terminal version opens in [the terminal you have](desktops.md#pick-a-face).
+Packages are for x86_64 and arm64.
 
 ## Start the daemon
 

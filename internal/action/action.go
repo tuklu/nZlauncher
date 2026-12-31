@@ -88,6 +88,12 @@ func (a Action) Badge() string {
 	return a.Group
 }
 
+// Source is the hint of a conversion without the side that shows already:
+// where its numbers are from.
+func (a Action) Source() string {
+	return strings.TrimPrefix(strings.TrimPrefix(a.Hint, a.From), " · ")
+}
+
 func (a Action) Display() string {
 	if a.Icon != "" {
 		return a.Icon + "  " + a.Name

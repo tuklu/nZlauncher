@@ -1,12 +1,59 @@
-# nZlauncher TUI theme, read from ~/.config/nzlauncher/theme/nz-tui.toml
-# Colors: ANSI index ("0"-"15", follows your terminal theme),
-# 256-palette ("212"), or hex ("#89b4fa"). Empty = terminal default.
+# nZlauncher terminal theme, read from ~/.config/nzlauncher/theme/nz-tui.toml.
+# Every line here is a default; keep only the ones you change.
+#
+# Colors: an ANSI index ("0" to "15", follows your terminal's theme), one of
+# the 256 ("212"), or hex ("#89b4fa"). "" is the terminal's own.
 
 accent = "4"             # prompt icon, cursor, selection marker
-text = ""                # result text (empty = terminal foreground)
+text = ""                # result names
 muted = "8"              # placeholder, footer, badges
-border = "8"             # search box border
-selection_fg = "0"       # selected row text
-selection_bg = "4"       # selected row background
+border = "8"             # every border
+icon = ""                # result icons
+background = ""          # behind everything
+selection_fg = "0"
+selection_bg = "4"
+selection_bold = true
+
+# The search box. Borders are "rounded", "square", "thick", "double", "ascii",
+# "line" (only a line below) or "none".
+box = "rounded"
+search = "top"           # "bottom" puts the best result right above the box
 prompt_icon = "󰍉"
 placeholder_text = "Search anything…"
+cursor = "█"
+
+# Around everything: a border of the same kinds, with a title in it.
+frame = "none"
+title = ""
+margin = 1               # columns left free on both sides
+header = ""              # text or ASCII art on top, may have several lines
+
+# A result: {marker}, {n} (its number), {icon}, {name}, {badge}, and {gap},
+# which takes the room that is left.
+row = "{marker} {icon}  {name}{gap}{badge} "
+marker = "▌"             # on the selected row, a space on the others
+spacing = 0              # empty lines between results
+empty = "nothing here, keep typing or esc"
+convert = true           # a conversion as two halves
+
+# {count} and {gap}, or "" for no footer.
+footer = "{count}{gap}↑↓ navigate   ↵ run   esc close"
+
+# Files and images beside the list: "right", "left", "bottom" or "off".
+preview = "right"
+preview_size = 45        # percent, 20 to 70, of the width or at the bottom the height
+preview_from = 72        # columns the terminal needs for it at the side
+
+# A color for a kind of result, by the word in its badge column:
+# [group.audio]
+# color = "5"
+
+[keys]
+up = ["up", "ctrl+p", "ctrl+k"]
+down = ["down", "ctrl+n", "ctrl+j"]
+page_up = ["pgup"]
+page_down = ["pgdown"]
+run = ["enter"]
+close = ["esc", "ctrl+c"]
+clear = ["ctrl+u"]
+delete_word = ["ctrl+w"]

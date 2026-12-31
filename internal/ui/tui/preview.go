@@ -19,12 +19,7 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// The preview pane opens beside the list when the terminal is this wide and
-// the selected result has a file to show.
-const (
-	previewMinWidth = 72
-	previewBytes    = 4096
-)
+const previewBytes = 4096
 
 // preview is the selected result's file, read once per path.
 type preview struct {
@@ -106,11 +101,9 @@ func sizeSettled() bool {
 }
 
 // render fits the preview into width by height, border included.
-func (p *preview) render(st tuiStyles, width, height int) string {
+func (p *preview) render(t tuiTheme, width, height int) string {
 	inner := max(width-4, 1)
-	box := lipgloss.NewStyle().
-		Border(lipgloss.RoundedBorder()).
-		BorderForeground(st.border.GetForeground()).
+	box := boxed(t.border(), t.Border).
 		Padding(0, 1).
 		Width(width - 2).
 		Height(max(height-2, 1))
@@ -129,7 +122,7 @@ func (p *preview) render(st tuiStyles, width, height int) string {
 		}
 		out = append(out, string(r))
 	}
-	return box.Render(st.badge.Render(strings.Join(out, "\n")))
+	return box.Render(color(t.Muted).Render(strings.Join(out, "\n")))
 }
 
 // Images go through the kitty graphics protocol as Unicode placeholders:

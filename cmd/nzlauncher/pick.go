@@ -4,16 +4,16 @@ import (
 	"errors"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 
 	"github.com/tuklu/nZlauncher/internal/identity"
 	"github.com/tuklu/nZlauncher/internal/shell"
+	"github.com/tuklu/nZlauncher/internal/ui/tui"
 )
 
 // nz pick [-p prompt] [-i] — universal dmenu replacement: stdin lines in,
-// selection out, rendered as fzf in a floating ghostty window.
+// selection out, rendered as fzf in a floating terminal window.
 // -i (input mode) returns the typed query when nothing matches.
 func runPick(args []string) error {
 	prompt := "Pick"
@@ -36,8 +36,8 @@ func runPick(args []string) error {
 	}
 
 	fzfArgs := []string{
-		"--layout", "reverse", "--info", "hidden", "--no-separator",
-		"--prompt", prompt + "… ", "--pointer", "▌", "--highlight-line",
+		"--info", "hidden", "--no-separator",
+		"--prompt", prompt + "… ", "--highlight-line",
 	}
 	if inputMode {
 		fzfArgs = append(fzfArgs, "--print-query", "--bind", acceptTyped)
@@ -71,7 +71,7 @@ var errCancelled = errors.New("cancelled")
 // Enter with nothing matching hands back what was typed, like dmenu.
 const acceptTyped = "enter:accept-or-print-query"
 
-// floatFzf runs fzf inside a floating ghostty window over the given input,
+// floatFzf runs fzf inside a floating terminal window over the given input,
 // blocking until the window closes, and returns fzf's output lines.
 func floatFzf(input string, fzfArgs []string, class string) ([]string, error) {
 	dir, err := os.MkdirTemp("", "nz-pick-*")
@@ -86,6 +86,7 @@ func floatFzf(input string, fzfArgs []string, class string) ([]string, error) {
 		return nil, err
 	}
 
+	fzfArgs = append(tui.PickArgs(), fzfArgs...)
 	quoted := make([]string, len(fzfArgs))
 	for i, a := range fzfArgs {
 		quoted[i] = shell.Quote(a)
@@ -95,11 +96,10 @@ func floatFzf(input string, fzfArgs []string, class string) ([]string, error) {
 		" < " + shell.Quote(inFile) + " > " + shell.Quote(outFile) +
 		"; echo $? > " + shell.Quote(statusFile)
 
-	cmd := exec.Command("ghostty", "--class="+class,
-		"--gtk-single-instance=false",
-		solidConfig(),
-		"--window-padding-x=12", "--window-padding-y=10",
-		"-e", "bash", "-c", script)
+	cmd, err := terminalWindow(class, "bash", "-c", script)
+	if err != nil {
+		return nil, err
+	}
 	cmd.Run()
 
 	// 130 is Escape or Ctrl-C: with --print-query fzf still prints the query
@@ -147,8 +147,8 @@ func runDmenu(args []string) error {
 		prompt = "Pick"
 	}
 	fzfArgs := []string{
-		"--layout", "reverse", "--info", "hidden", "--no-separator",
-		"--prompt", prompt + "… ", "--pointer", "▌", "--highlight-line",
+		"--info", "hidden", "--no-separator",
+		"--prompt", prompt + "… ", "--highlight-line",
 		"--print-query", "--bind", acceptTyped,
 	}
 	lines, err := floatFzf(string(data), fzfArgs, identity.PickClass)

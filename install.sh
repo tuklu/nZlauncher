@@ -59,7 +59,7 @@ start_daemon() {
 # older releases don't have the libraries the GTK window needs
 both() {
     root "$@" nzlauncher
-    root "$@" nzlauncher-gtk || say "no GTK window here, only the terminal one, which needs ghostty"
+    root "$@" nzlauncher-gtk || say "no GTK window here, only the terminal one"
 }
 
 install_package() {
