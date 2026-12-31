@@ -59,8 +59,11 @@ func TestEncryptedLearning(t *testing.T) {
 		}
 	}
 
-	if err := Decrypt(); err != nil {
-		t.Fatal(err)
+	// a write cut short does not lock the rest in
+	log, _ := os.ReadFile(sealedPath())
+	os.WriteFile(sealedPath(), append(log, "torn\n"...), 0o600)
+	if damaged, err := Decrypt(); err != nil || damaged != 1 {
+		t.Fatalf("%d damaged, %v", damaged, err)
 	}
 	learned("decrypted", "a private wish", "another wish")
 }

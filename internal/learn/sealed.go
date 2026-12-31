@@ -150,54 +150,68 @@ func sealLines(log *vault.Log, plain []byte) ([]byte, error) {
 	return out.Bytes(), nil
 }
 
-// Decrypt goes back to plain files, which only the user can read.
-func Decrypt() error {
+// Decrypt goes back to plain files, which only the user can read. It says how
+// many lines were damaged and left out: the key was right for the rest.
+func Decrypt() (damaged int, err error) {
 	if !Sealed() {
-		return errors.New("what was learned is not encrypted")
+		return 0, errors.New("what was learned is not encrypted")
 	}
 	for _, path := range []string{plainPath(), plainFrecency()} {
 		if exists(path) {
-			return fmt.Errorf("%s exists: move it away first", path)
+			return 0, fmt.Errorf("%s exists: move it away first", path)
 		}
 	}
 	log, err := openLog()
 	if err != nil {
-		return err
+		return 0, err
+	}
+	open := func(lines []byte) []byte {
+		var out bytes.Buffer
+		for line := range bytes.SplitSeq(lines, []byte{'\n'}) {
+			if len(line) == 0 {
+				continue
+			}
+			plain, err := log.Open(line)
+			if err != nil {
+				damaged++
+				continue
+			}
+			out.Write(append(plain, '\n'))
+		}
+		return out.Bytes()
 	}
 	data, err := os.ReadFile(sealedPath())
 	if err != nil {
-		return err
+		return 0, err
 	}
-	var out bytes.Buffer
-	for i, line := range bytes.Split(bytes.TrimSuffix(data, []byte{'\n'}), []byte{'\n'}) {
-		if i == 0 {
-			continue // the header
-		}
-		plain, err := log.Open(line)
-		if err != nil {
-			return fmt.Errorf("line %d of %s: %w", i+1, sealedPath(), err)
-		}
-		out.Write(append(plain, '\n'))
-	}
+	first, whole := bytes.IndexByte(data, '\n')+1, bytes.LastIndexByte(data, '\n')+1
 	if exists(sealedFrecency()) {
 		baseline, err := frecencyText()
 		if err != nil {
-			return err
+			return 0, err
 		}
 		if err := writeWhole(plainFrecency(), baseline); err != nil {
-			return err
+			return 0, err
 		}
 	}
-	if err := writeWhole(plainPath(), out.Bytes()); err != nil {
-		return err
+	if err := writeWhole(plainPath(), open(data[first:whole])); err != nil {
+		return 0, err
+	}
+	// picks made meanwhile went to the encrypted log
+	late, err := os.ReadFile(sealedPath())
+	if err != nil {
+		return 0, err
+	}
+	if err := appendTo(plainPath(), open(late[whole:])); err != nil {
+		return 0, err
 	}
 	if err := os.Remove(sealedPath()); err != nil {
-		return err
+		return 0, err
 	}
 	if err := os.Remove(sealedFrecency()); err != nil && !os.IsNotExist(err) {
-		return err
+		return 0, err
 	}
-	return nil
+	return damaged, nil
 }
 
 func frecencyText() ([]byte, error) {

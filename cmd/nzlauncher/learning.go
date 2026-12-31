@@ -25,8 +25,12 @@ func runLearning(args []string) error {
 		}
 		return sayLearningKey()
 	case "decrypt":
-		if err := learn.Decrypt(); err != nil {
+		damaged, err := learn.Decrypt()
+		if err != nil {
 			return err
+		}
+		if damaged > 0 {
+			fmt.Printf("left out %d damaged lines\n", damaged)
 		}
 		fmt.Println("plain", learn.EventsPath())
 		return nil
