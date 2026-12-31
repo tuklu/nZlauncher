@@ -14,9 +14,14 @@ USE=-gtk emerge -q nzlauncher-bin
 nzlauncher --version
 nzlauncher query "5 km to miles" | grep "3.10686"
 test -e /usr/lib/systemd/user/nzlauncher.service
-# GTK takes an hour to build, finding everything it needs is enough
-eselect profile set default/linux/amd64/23.0/desktop
-emerge -p --quiet nzlauncher-bin | grep -E "gtk|nzlauncher"
+# GTK takes an hour to build: its packages have to exist, and the window's
+# files have to install
+for atom in ">=gui-libs/gtk-4.14:4" gui-libs/gtk4-layer-shell; do
+    portageq best_visible / "$atom" | grep .
+done
+USE=gtk emerge -q --nodeps nzlauncher-bin
+test -x /usr/bin/nzlauncher-gtk
+grep gtk /etc/xdg/nzlauncher/config.toml
 IN
 )
 docker run --rm --volumes-from portage -v "$overlay:/var/db/repos/nzlauncher" \

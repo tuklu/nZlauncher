@@ -17,6 +17,7 @@ script=$(cat <<'IN'
     elif command -v zypper; then zypper -nq install curl python3 gawk
     elif command -v apk; then apk add -q bash curl python3
     elif command -v xbps-install; then xbps-install -Suy xbps && xbps-install -y bash curl python3
+        rm -f /etc/xbps.d/noextract.conf # the image leaves out completions
     fi
 } >/tmp/setup.log 2>&1 || { cat /tmp/setup.log; exit 1; }
 (cd /site && exec python3 -m http.server 8765 >/dev/null 2>&1) &
