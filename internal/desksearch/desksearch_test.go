@@ -54,9 +54,6 @@ func TestGNOMESearch(t *testing.T) {
 	if err := bus.Call(gnomeIface+".GetInitialResultSet", 0, []string{"volume", "40"}).Store(&ids); err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Equal(ids, []string{"vol:40", "app:v"}) {
-		t.Errorf("found %q", ids)
-	}
 	var metas []map[string]dbus.Variant
 	if err := bus.Call(gnomeIface+".GetResultMetas", 0, ids).Store(&metas); err != nil {
 		t.Fatal(err)
@@ -64,11 +61,28 @@ func TestGNOMESearch(t *testing.T) {
 	if len(metas) != 2 || metas[0]["name"].Value() != "Volume 40%" || metas[1]["gicon"].Value() != "pavucontrol" {
 		t.Errorf("shown as %v", metas)
 	}
-	if err := bus.Call(gnomeIface+".ActivateResult", 0, "vol:40", []string{"volume", "40"}, uint32(0)).Err; err != nil {
+	if err := bus.Call(gnomeIface+".ActivateResult", 0, ids[0], []string{"volume", "40"}, uint32(0)).Err; err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Equal(*ran, []string{"set-volume"}) || !slices.Equal(*learned, []string{"vol:40 volume 40"}) {
 		t.Errorf("ran %q, learned %q", *ran, *learned)
+	}
+}
+
+// Rows can share an id: every clipboard entry is "clip".
+func TestRowsWithOneID(t *testing.T) {
+	var ran []string
+	s := &search{
+		ask: func(string) ([]action.Action, error) {
+			return []action.Action{{ID: "clip", Name: "first", Cmd: "copy 1"}, {ID: "clip", Name: "second", Cmd: "copy 2"}}, nil
+		},
+		run:    func(cmd string) error { ran = append(ran, cmd); return nil },
+		record: func(action.Action, string) error { return nil },
+	}
+	matches, _ := krunner{s}.Match("clip")
+	krunner{s}.Run(matches[0].ID, "")
+	if !slices.Equal(ran, []string{"copy 1"}) {
+		t.Errorf("picked the first, ran %q", ran)
 	}
 }
 
@@ -82,7 +96,7 @@ func TestKRunner(t *testing.T) {
 	if len(matches) != 1 || matches[0].Text != "Volume 40%" {
 		t.Errorf("found %v", matches)
 	}
-	if err := bus.Call(kdeIface+".Run", 0, "vol:40", "").Err; err != nil {
+	if err := bus.Call(kdeIface+".Run", 0, matches[0].ID, "").Err; err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Equal(*ran, []string{"set-volume"}) || !slices.Equal(*learned, []string{"vol:40 volume"}) {

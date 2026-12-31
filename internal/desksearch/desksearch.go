@@ -5,6 +5,8 @@ package desksearch
 
 import (
 	"errors"
+	"fmt"
+	"hash/fnv"
 	"strings"
 	"sync"
 
@@ -50,12 +52,21 @@ type search struct {
 	record func(a action.Action, q string) error
 
 	mu    sync.Mutex
-	shown map[string]offer // by id, since a pick comes back as only that
+	shown map[string]offer // by key, since a pick comes back as only that
 }
 
 type offer struct {
 	action.Action
+	key   string // what the desktop knows it by
 	query string
+}
+
+// key tells results apart that share an id, like the rows of the clipboard.
+// GNOME Shell also keeps showing what it first got for one.
+func key(a action.Action) string {
+	h := fnv.New64a()
+	h.Write([]byte(a.Name + "\x00" + a.Cmd))
+	return fmt.Sprintf("%s#%x", a.ID, h.Sum64())
 }
 
 func (s *search) export(conn *dbus.Conn) error {
@@ -74,7 +85,7 @@ func (s *search) export(conn *dbus.Conn) error {
 
 // offers is what the engine has for q, without what the desktop's own search
 // shows next to it: apps it finds by name, and the web search.
-func (s *search) offers(desktop, q string) ([]action.Action, error) {
+func (s *search) offers(desktop, q string) ([]offer, error) {
 	settings, _ := config.LoadSettings()
 	if on, set := settings.SearchIn[desktop]; set && !on || strings.TrimSpace(q) == "" {
 		return nil, nil
@@ -88,13 +99,14 @@ func (s *search) offers(desktop, q string) ([]action.Action, error) {
 	if s.shown == nil || len(s.shown) > 2000 {
 		s.shown = map[string]offer{}
 	}
-	var out []action.Action
+	var out []offer
 	for _, a := range all {
 		if a.Group == "fallback" || a.Group == "app" && strings.Contains(strings.ToLower(a.Name), strings.ToLower(strings.TrimSpace(q))) {
 			continue
 		}
-		s.shown[a.ID] = offer{a, q}
-		out = append(out, a)
+		o := offer{a, key(a), q}
+		s.shown[o.key] = o
+		out = append(out, o)
 	}
 	return out, nil
 }
@@ -138,7 +150,7 @@ func (g gnome) GetInitialResultSet(terms []string) ([]string, *dbus.Error) {
 	}
 	ids := []string{}
 	for _, a := range found {
-		ids = append(ids, a.ID)
+		ids = append(ids, a.key)
 	}
 	return ids, nil
 }
@@ -201,7 +213,7 @@ func (k krunner) Match(q string) ([]match, *dbus.Error) {
 	}
 	matches := []match{}
 	for i, a := range found[:min(len(found), krunnerMatches)] {
-		matches = append(matches, match{a.ID, a.Name, icon(a), 70, 1 - float64(i)/10,
+		matches = append(matches, match{a.key, a.Name, icon(a.Action), 70, 1 - float64(i)/10,
 			map[string]dbus.Variant{"subtext": dbus.MakeVariant(a.Badge())}})
 	}
 	return matches, nil
