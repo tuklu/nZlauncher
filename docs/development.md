@@ -245,7 +245,8 @@ python3 web/index.py web/out && python3 -m http.server -d web/out
 ```
 
 neZha is a Blender model built by a script, `web/art/nezha.py`. Change it, then
-`web/art/render.sh` makes the pictures again (Blender and ImageMagick).
+`web/art/render.sh` makes the pictures again (Blender and ImageMagick). The wordmark comes from
+`web/art/wordmark.py`, which says how to run it at the top.
 
 ## Style
 
