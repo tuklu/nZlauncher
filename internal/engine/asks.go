@@ -50,12 +50,15 @@ func (s snapshot) others(matches []intent.Asked) []intent.Asked {
 
 func (s snapshot) actionsFor(m intent.Asked) []action.Action {
 	if i := slices.IndexFunc(s.linked, func(a action.Action) bool { return a.ID == m.ID }); i >= 0 {
-		return s.rows(s.linked[i], m.Rest)
+		if s.linked[i].List != "" {
+			return s.rows(s.linked[i], m.Rest) // what it looks for, not text it keeps
+		}
+		return s.rows(s.linked[i], s.asTyped(m.Rest))
 	}
 	if a, ok := s.slotted[m.ID]; ok {
-		n := strconv.Itoa(m.Minutes)
-		a.Name = strings.NewReplacer("{minutes}", n, "{rest}", m.Rest).Replace(a.Name)
-		a.Cmd = strings.NewReplacer("{minutes}", n, "{rest}", shell.Quote(m.Rest)).Replace(a.Cmd)
+		n, rest := strconv.Itoa(m.Minutes), s.asTyped(m.Rest)
+		a.Name = strings.NewReplacer("{minutes}", n, "{rest}", rest).Replace(a.Name)
+		a.Cmd = strings.NewReplacer("{minutes}", n, "{rest}", shell.Quote(rest)).Replace(a.Cmd)
 		return runnable(a)
 	}
 	for _, a := range s.actions {

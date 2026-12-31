@@ -67,6 +67,7 @@ func QueryFor(raw, focusedClass string) ([]action.Action, error) {
 // found is what a query leads to, a sentence for more than one thing or for
 // later included.
 func (s snapshot) found(ctx queryContext, raw string) []action.Action {
+	s.raw = raw
 	s.actions = slices.Clone(s.actions) // ranking sorts them in place
 	ranked := s.route(raw, ctx.focused, ctx.now)
 	if a, ok := s.composed(ctx, strings.ToLower(strings.TrimSpace(raw))); ok {

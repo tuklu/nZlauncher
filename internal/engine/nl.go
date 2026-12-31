@@ -79,7 +79,7 @@ func (s snapshot) nlIntent(ctx queryContext, q string) []action.Action {
 		return res
 
 	case "search":
-		return []action.Action{searchAction(arg, ctx.settings)}
+		return []action.Action{searchAction(s.asTyped(arg), ctx.settings)}
 
 	case "find":
 		return s.byWord("file", arg)

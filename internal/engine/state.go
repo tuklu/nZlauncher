@@ -106,6 +106,7 @@ var cmdSlots = []string{"{minutes}", "{rest}", levelSlot, choiceSlot, sentenceSl
 // snapshot is one query's view: actions is a private copy, since ranking
 // sorts and appends in place.
 type snapshot struct {
+	raw       string // the query as typed, capitals and all
 	actions   []action.Action
 	stats     map[string]learn.Stat
 	model     *learn.Model

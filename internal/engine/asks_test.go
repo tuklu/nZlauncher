@@ -40,6 +40,7 @@ say = ["fry {rest}"]
 	for q, want := range map[string]string{
 		"could you brew me a tea in 2 hours": "echo 120",
 		"please cook rice && reboot":         "echo 'rice && reboot'",
+		"Cook Rice for Bob please":           "echo 'Rice Bob'",
 		"fry a bluetoth":                     "echo fry 'bluetoth'", // as typed, not corrected
 	} {
 		acts, err := Query(q)
@@ -123,6 +124,8 @@ say = ["fan {level}"]
 		"mute the lamp":             "echo lamp 'mute'",
 		"fan up 20":                 "echo fan '+20'",
 		"trun of the reading lite?": "echo lamp 'off'",
+		"jot down Lite":             "echo note 'jot down Lite'",
+		"Log in to PI":              "ssh pi",
 		"jto down lite":             "echo note 'jot down lite'", // the text stays as typed
 		"turn of the reading light": "echo lamp 'off'",
 	} {

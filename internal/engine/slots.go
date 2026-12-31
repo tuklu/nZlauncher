@@ -153,8 +153,30 @@ func (p slotPhrase) choice(ws []intent.Word) string {
 	return picked.written
 }
 
+// asTyped is text from the query with the capitals it was typed with: matching
+// is done in lower case, but a note about Bob is not about bob.
+func (s snapshot) asTyped(text string) string {
+	lower := strings.ToLower(s.raw)
+	if at := strings.Index(lower, strings.ToLower(text)); at >= 0 && len(lower) == len(s.raw) {
+		return s.raw[at : at+len(text)]
+	}
+	words := strings.Fields(text)
+	for i, w := range words {
+		for _, typed := range strings.Fields(s.raw) {
+			if typed = strings.Trim(typed, `,.?!;:"()`); strings.EqualFold(typed, w) {
+				words[i] = typed
+				break
+			}
+		}
+	}
+	return strings.Join(words, " ")
+}
+
 // withValue is an entry with its slot filled.
 func (s snapshot) withValue(id, slot, value string) []action.Action {
+	if slot == sentenceSlot {
+		value = s.asTyped(value)
+	}
 	if a, ok := s.slotted[id]; ok {
 		a.Name = strings.ReplaceAll(a.Name, slot, value)
 		a.Cmd = strings.ReplaceAll(a.Cmd, slot, shell.Quote(value))

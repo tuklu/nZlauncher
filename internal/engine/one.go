@@ -103,6 +103,7 @@ func Do(sentence string) (action.Action, error) {
 	if err != nil {
 		return action.Action{}, err
 	}
+	snap.raw = sentence
 	ctx := snap.context("", now)
 	if a, ok := snap.clear(ctx, sentence); ok {
 		return a, nil
