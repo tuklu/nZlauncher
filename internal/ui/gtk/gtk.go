@@ -124,6 +124,7 @@ type face struct {
 	stamp   string // the theme's files, as they were read
 	layout
 	actions []action.Action
+	asked   string // what actions answer
 
 	focused string // class of the window the user came from
 	trail   learn.Trail
@@ -305,7 +306,8 @@ func (f *face) move(delta int) {
 
 // refresh asks the engine and shows what it answers.
 func (f *face) refresh() {
-	acts, err := server.Query(f.entry.Text(), f.focused)
+	f.asked = f.entry.Text()
+	acts, err := server.Query(f.asked, f.focused)
 	if err != nil {
 		acts = nil
 	}

@@ -127,7 +127,13 @@ func (f *face) dress() {
 	onEntry(f.entry, func() {
 		f.trail.Typed(f.entry.Text())
 		f.refresh()
-	}, func() { f.execute(max(f.results.selected(), 0)) })
+	}, func() {
+		// a search box reports typing a moment later, Enter comes at once
+		if f.entry.Text() != f.asked {
+			f.refresh()
+		}
+		f.execute(max(f.results.selected(), 0))
+	})
 	f.win.SetChild(content)
 	f.place()
 }

@@ -30,7 +30,7 @@ func runSetup(args []string) error {
 func showSetup() error {
 	settings, _ := config.LoadSettings()
 	platform.Configure(settings.Backends)
-	portable.Configure(settings.Commands)
+	portable.Configure(settings.Commands, settings.Terminal)
 	detected, used := platform.Detect(), platform.Current()
 	row := func(name, found, chosen string) {
 		if found == "" {

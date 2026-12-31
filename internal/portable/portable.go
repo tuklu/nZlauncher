@@ -15,6 +15,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/tuklu/nZlauncher/internal/identity"
 	"github.com/tuklu/nZlauncher/internal/shell"
 )
 
@@ -45,10 +46,14 @@ func Have(name string) bool {
 
 var overrides atomic.Pointer[map[string]string]
 
-// Configure sets the [commands] table from config.toml.
-func Configure(commands map[string]string) {
+// Configure sets what config.toml has: the [commands] table, and the terminal,
+// which [commands] can still override for results.
+func Configure(commands map[string]string, terminal string) {
 	overrides.Store(&commands)
+	preferred.Store(&terminal)
 }
+
+var preferred atomic.Pointer[string]
 
 // Keys are the commands [commands] can set, with the placeholders each takes.
 var Keys = map[string]string{
@@ -121,7 +126,18 @@ func choicesFor(key string) []choice {
 	case "open":
 		return []choice{{"uwsm-app", "uwsm-app -- xdg-open {target}"}, {"", "xdg-open {target}"}}
 	case "terminal":
-		cs := []choice{{"launch-tui", "launch-tui {cmd}"}, {"xdg-terminal-exec", "xdg-terminal-exec {cmd}"}}
+		var cs []choice
+		if want := preferred.Load(); want != nil {
+			if strings.Contains(*want, "{cmd}") {
+				return []choice{{strings.Fields(*want)[0], strings.ReplaceAll(*want, "{class}", identity.AppID+".result")}}
+			}
+			for _, t := range terminals {
+				if t.name == *want {
+					cs = append(cs, choice{t.name, t.run + " {cmd}"})
+				}
+			}
+		}
+		cs = append(cs, []choice{{"launch-tui", "launch-tui {cmd}"}, {"xdg-terminal-exec", "xdg-terminal-exec {cmd}"}}...)
 		if term := os.Getenv("TERMINAL"); term != "" {
 			cs = append(cs, choice{strings.Fields(term)[0], term + " -e {cmd}"})
 		}
@@ -187,7 +203,7 @@ func command(key string, v vars) string {
 // says which one: how each runs a command
 var terminals = []struct{ name, run string }{
 	{"ghostty", "ghostty -e"}, {"kitty", "kitty"}, {"foot", "foot"}, {"alacritty", "alacritty -e"},
-	{"wezterm", "wezterm start --"}, {"konsole", "konsole -e"}, {"gnome-terminal", "gnome-terminal --"},
+	{"wezterm", "wezterm start --"}, {"konsole", "konsole -e"}, {"ptyxis", "ptyxis --"}, {"gnome-terminal", "gnome-terminal --"},
 	{"xterm", "xterm -e"},
 }
 

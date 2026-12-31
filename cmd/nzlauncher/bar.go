@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"github.com/tuklu/nZlauncher/internal/compositor"
 	"os"
 	"os/exec"
@@ -25,13 +24,12 @@ func runBar(initial string) error {
 		if server.ToggleFace(initial, focused) == nil {
 			return nil
 		}
-		gtkBin, err := gtkBinary()
-		if err != nil {
-			return fmt.Errorf("interface = \"gtk\" needs nzlauncher-gtk: %w", err)
+		// removed since, the terminal window still works
+		if gtkBin, err := gtkBinary(); err == nil {
+			cmd := exec.Command(gtkBin, "--resident", initial)
+			cmd.Env = append(os.Environ(), "NZ_FOCUSED="+focused)
+			return shell.StartDetached(cmd)
 		}
-		cmd := exec.Command(gtkBin, "--resident", initial)
-		cmd.Env = append(os.Environ(), "NZ_FOCUSED="+focused)
-		return shell.StartDetached(cmd)
 	}
 
 	// open already: its terminal has the class or the command in its own

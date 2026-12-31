@@ -12,8 +12,8 @@ func TestOverridesWin(t *testing.T) {
 		"volume_down": "pamixer --decrease {n}",
 		"open":        "handlr open {target}",
 		"remind":      "my-reminder {minutes} {text}",
-	})
-	defer Configure(nil)
+	}, "kitty")
+	defer Configure(nil, "")
 	cases := map[string]string{
 		Terminal("htop"):           "foot -e htop",
 		VolumeStep(10):             "pamixer --increase 10",
@@ -31,8 +31,16 @@ func TestOverridesWin(t *testing.T) {
 	}
 }
 
+func TestTerminalSetting(t *testing.T) {
+	Configure(nil, "sh -c {class} -e {cmd}")
+	defer Configure(nil, "")
+	if got := Terminal("htop"); !strings.HasPrefix(got, "sh -c ") || !strings.HasSuffix(got, " -e htop") {
+		t.Errorf("runs %q", got)
+	}
+}
+
 func TestDetectedAndFallback(t *testing.T) {
-	Configure(nil)
+	Configure(nil, "")
 	t.Setenv("PATH", t.TempDir()) // nothing installed
 	have.found = nil
 	have.at = have.at.AddDate(-1, 0, 0)
