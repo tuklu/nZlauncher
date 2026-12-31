@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Puts the website together: index.py <out>.
+"""Puts the website together: index.py <out> [--strict].
 
 blocks.json is what the finder searches: what is built in, the blocks in
 blocks/, and those in community.toml, fetched at their commit. In a block to
-add, the first two comment lines are the title and what it does.
+add, the first two comment lines are the title and what it does. A community
+block that cannot be fetched is left out, or with --strict stops the build.
 """
 import html
 import json
@@ -95,11 +96,19 @@ def listed(copies: Path) -> list[dict]:
         if not (re.fullmatch(r"[\w.-]+/[\w.-]+", repo) and re.fullmatch(r"[0-9a-f]{40}", commit) and re.fullmatch(r"([\w-][\w.-]*/)*[a-z0-9_-]+\.toml", path)):
             raise SystemExit(f"community.toml: {repo}: needs owner/name, a full commit and the path of a .toml file")
         url = f"https://raw.githubusercontent.com/{repo}/{commit}/{path}"
-        with urllib.request.urlopen(url, timeout=30) as reply:
-            text = reply.read().decode()
         file = path.rsplit("/", 1)[-1]
+        if file == "block.toml":
+            raise SystemExit(f"community.toml: {repo}: only blocks that are one file can be listed, not a folder")
         if file in taken:
             raise SystemExit(f"community.toml: there is a block called {file} already")
+        try:
+            with urllib.request.urlopen(url, timeout=30) as reply:
+                text = reply.read().decode()
+        except OSError as problem:
+            if "--strict" in sys.argv:
+                raise SystemExit(f"community.toml: {url}: {problem}")
+            print(f"left out {url}: {problem}", file=sys.stderr)
+            continue
         taken.add(file)
         (copies / file).write_text(text)
         entries.append(to_add(text, file, url, repo=repo))

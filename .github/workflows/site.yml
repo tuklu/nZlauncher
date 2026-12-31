@@ -21,7 +21,9 @@ jobs:
     environment: github-pages
     concurrency: pages
     steps:
+      # dev also when a release calls this, or an old tag brings back old pages
       - uses: actions/checkout@v4
+        with: { ref: dev }
 
       - name: signed repositories
         env:

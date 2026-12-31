@@ -39,7 +39,10 @@ jobs:
 
       # also fetches the community blocks, which the tests then check
       - name: website
-        run: python3 web/index.py web/out
+        run: |
+          git fetch -q --depth 1 origin dev
+          strict=$(git diff --quiet FETCH_HEAD -- web/community.toml || echo --strict)
+          python3 web/index.py web/out $strict
 
       - name: test
         run: go test ./...

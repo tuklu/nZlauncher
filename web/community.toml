@@ -2,6 +2,8 @@
 # commit, so what people add is exactly what was reviewed. To list yours, or to
 # move it to a newer commit, send a pull request with an entry like this:
 #
+# Only blocks that are a single file can be listed.
+#
 # [[block]]
 # repo = "someone/their-repo"      # on GitHub
 # commit = "0123456789abcdef0123456789abcdef01234567"

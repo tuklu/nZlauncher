@@ -78,7 +78,7 @@ function row(entry) {
 
 function details(entry) {
   const back = element("button", { type: "button", className: "back" }, "Back to the search");
-  back.onclick = () => { location.hash = ""; input.focus(); };
+  back.onclick = () => { location.hash = ""; show(); input.focus(); };
   const parts = [back, element("h2", { tabIndex: -1 }, entry.name)];
   if (entry.about) parts.push(element("p", {}, entry.about));
   parts.push(element("h3", {}, "Ways to ask"), element("ul", {}, ...entry.say.slice(0, 8).map((say) => element("li", {}, say))));
@@ -111,6 +111,7 @@ function find() {
 
 function show() {
   const name = location.hash.slice(1);
+  if (name && document.getElementById(name)) return; // a link within the page
   const entry = everything.find((candidate) => slug(candidate) === name);
   search.hidden = Boolean(entry);
   one.hidden = !entry;
