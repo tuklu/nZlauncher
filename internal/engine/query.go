@@ -45,7 +45,7 @@ func QueryFor(raw, focusedClass string) ([]action.Action, error) {
 	q := strings.ToLower(strings.TrimSpace(raw))
 	ctx := snap.context(focusedClass, start)
 	ranked := snap.found(ctx, raw)
-	if mended, ok := snap.mended(q, ranked); ok {
+	if mended, ok := snap.mended(raw, ranked); ok {
 		found := withoutFallback(snap.found(ctx, mended))
 		if !strings.HasPrefix(mended, q) {
 			q = mended // a finished word is still only a guess
@@ -77,7 +77,8 @@ func (s snapshot) found(ctx queryContext, raw string) []action.Action {
 
 // mended is the query with its spaces put back or its last word finished,
 // when that finds something and the query as typed has nothing of that name.
-func (s snapshot) mended(q string, ranked []action.Action) (string, bool) {
+func (s snapshot) mended(raw string, ranked []action.Action) (string, bool) {
+	q := strings.ToLower(strings.TrimSpace(raw))
 	terms := strings.Fields(q)
 	if len(ranked) == 0 || ranked[0].Group == "answer" || matchScore(ranked[0], terms) >= scoreWordPrefix*len(terms) && ranked[0].Group != "fallback" {
 		return "", false
@@ -98,6 +99,9 @@ func (s snapshot) mended(q string, ranked []action.Action) (string, bool) {
 	}
 	if ranked[0].Group == "fallback" {
 		for _, spelled := range s.asks.Respell(q) {
+			if spelled, ok := s.keepText(raw, spelled); ok {
+				return spelled, true
+			}
 			if joined, ok := s.asks.Mend(spelled, files.Named); ok && s.understands(joined) >= askExact {
 				return joined, true
 			}
@@ -113,6 +117,22 @@ func (s snapshot) mended(q string, ranked []action.Action) (string, bool) {
 		}
 	}
 	return best, most >= least
+}
+
+// keepText is a respelled sentence for a {sentence} phrase, ok when it is one:
+// only the words of the phrase are respelled, the rest is the user's own text.
+func (s snapshot) keepText(raw, spelled string) (string, bool) {
+	id, slot, _, _ := s.fillSlot(spelled, nil)
+	if slot != sentenceSlot {
+		return "", false
+	}
+	words := strings.Fields(raw)
+	for i, w := range strings.Fields(spelled) {
+		if slices.ContainsFunc(s.phrases, func(p slotPhrase) bool { return p.id == id && p.slot == slot && slices.Contains(p.words, w) }) {
+			words[i] = w
+		}
+	}
+	return strings.Join(words, " "), true
 }
 
 // understands is how well a sentence fits something here, 1 is in so many

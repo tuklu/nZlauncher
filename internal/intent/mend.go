@@ -59,6 +59,9 @@ const (
 // a whole: "trun of wifi" is "turn off wifi".
 func (a *Asks) Respell(q string) []string {
 	words := strings.Fields(strings.ToLower(q))
+	for i, w := range words {
+		words[i] = strings.TrimRight(w, ",?!;:.")
+	}
 	type guess struct {
 		words []string
 		cost  float64

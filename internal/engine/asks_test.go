@@ -80,6 +80,12 @@ cmd = "echo fan {level}"
 say = ["fan {level}"]
 
 [[action]]
+id = "note"
+name = "Note"
+cmd = "echo note {sentence}"
+say = ["jot {sentence}"]
+
+[[action]]
 id = "missing"
 name = "Louder {level}"
 cmd = "no-such-program {level}"
@@ -116,7 +122,8 @@ say = ["fan {level}"]
 		"lamp warm white":           "echo lamp 'warm white'",
 		"mute the lamp":             "echo lamp 'mute'",
 		"fan up 20":                 "echo fan '+20'",
-		"trun of the reading lite":  "echo lamp 'off'",
+		"trun of the reading lite?": "echo lamp 'off'",
+		"jto down lite":             "echo note 'jot down lite'", // the text stays as typed
 		"turn of the reading light": "echo lamp 'off'",
 	} {
 		acts, err := Query(q)
