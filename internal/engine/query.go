@@ -357,11 +357,15 @@ func answers(raw string, now time.Time) []action.Action {
 	icons := map[string]string{"units": "󰟢", "currency": "󰄉", "time": "󰥔", "dates": "󰃭"}
 	var acts []action.Action
 	for _, a := range answer.For(raw, now, providers.On) {
-		acts = append(acts, action.Action{
+		act := action.Action{
 			ID: "answer:" + a.Kind, Group: "answer", Icon: icons[a.Kind],
 			Name: "= " + a.Name, Hint: a.Hint,
 			Cmd: "wl-copy -n " + shell.Quote(a.Value),
-		})
+		}
+		if a.From != "" {
+			act.From, act.To = a.From, a.Name
+		}
+		acts = append(acts, act)
 	}
 	return acts
 }

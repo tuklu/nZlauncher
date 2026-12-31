@@ -19,6 +19,10 @@ type Action struct {
 	Hint string `toml:"hint"`
 	// Preview is a file a face may show beside the list: an image, or text.
 	Preview string `toml:"-"`
+	// From and To are the two sides of a conversion, for a face that shows
+	// them apart.
+	From string `toml:"-"`
+	To   string `toml:"-"`
 	// Requires names programs the command needs besides its first word;
 	// a catalog entry whose programs are not installed is hidden.
 	Requires []string `toml:"requires"`

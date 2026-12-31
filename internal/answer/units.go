@@ -1,7 +1,6 @@
 package answer
 
 import (
-	"fmt"
 	"os"
 	"strings"
 	"sync"
@@ -123,7 +122,8 @@ func convertUnits(n float64, from, to string) (Answer, bool) {
 	return Answer{
 		Value: value,
 		Name:  value + " " + b.name,
-		Hint:  fmt.Sprintf("%s %s", Format(n), a.name),
+		From:  Format(n) + " " + a.name,
+		Hint:  Format(n) + " " + a.name,
 	}, true
 }
 

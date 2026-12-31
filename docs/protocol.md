@@ -54,7 +54,8 @@ Results are already ranked. `display` is `icon` and `name` joined the way
 the built-in faces show them. `hint` is the short text for a right-hand
 column (a key combo, a size, a date; show `group` when it is missing), and
 `preview`, when present, is a file worth showing beside the list: an image
-or a text file. `undo`, when present, is a query that takes it back. `fill`, when present, is a query to put in the box instead
+or a text file. `from` and `to`, when present, are the two sides of a
+conversion, for a frontend that shows them apart. `undo`, when present, is a query that takes it back. `fill`, when present, is a query to put in the box instead
 of running anything. To run a result, run `cmd` with `sh -c`.
 
 ## Learning

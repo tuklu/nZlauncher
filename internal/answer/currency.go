@@ -118,11 +118,12 @@ func convertCurrency(n float64, from, to string, now time.Time) (Answer, bool) {
 	}
 	v := n / t.Rates[a] * t.Rates[b]
 	value := money(v)
-	hint := fmt.Sprintf("%s %s · ECB rate of %s", Format(n), a, t.Date)
+	asked := Format(n) + " " + a
+	hint := asked + " · ECB rate of " + t.Date
 	if day, err := time.Parse("2006-01-02", t.Date); err == nil && now.Sub(day) > 4*24*time.Hour {
 		hint += " (offline, old rate)"
 	}
-	return Answer{Value: value, Name: value + " " + b, Hint: hint}, true
+	return Answer{Value: value, Name: value + " " + b, From: asked, Hint: hint}, true
 }
 
 // money keeps two decimals, more only for amounts under one.

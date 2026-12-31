@@ -20,7 +20,8 @@ Release candidates are out for testing.
 - **Voice, experimental:** `nzlauncher listen` types what you say.
 - **Any Wayland desktop:** the Arch packages no longer need Hyprland.
 - **Keybinds:** the list shows binds made by keycode again.
-- **The window:** the text is readable when your GTK theme is a light one.
+- **The window:** conversions show as two halves, the title bar is gone, and the
+  text is readable when your GTK theme is a light one.
 
 ## 0.4.7, November 14, 2026
 

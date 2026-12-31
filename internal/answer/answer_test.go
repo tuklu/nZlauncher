@@ -83,6 +83,9 @@ func TestCurrency(t *testing.T) {
 			t.Errorf("%q: got %q, want %q", q, got, want)
 		}
 	}
+	if from := answer(t, "$100 in eur").From; from != "100 USD" {
+		t.Errorf("from %q, want 100 USD", from)
+	}
 	if hint := answer(t, "100 usd to inr").Hint; !strings.Contains(hint, "2026-10-29") {
 		t.Errorf("hint should date the rate: %q", hint)
 	}

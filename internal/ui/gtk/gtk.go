@@ -62,12 +62,6 @@ window.nz {
   color: #f4f1f6;
   border-radius: 16px;
 }
-window.nz headerbar, window.nz headerbar button {
-  color: inherit;
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-}
 .nz-entry {
   color: inherit;
   background: alpha(currentColor, 0.1);
@@ -109,6 +103,16 @@ window.nz headerbar, window.nz headerbar button {
 .nz-badge {
   font-size: 11px;
   opacity: 0.55;
+}
+/* a conversion: what you asked, an arrow, the answer */
+.nz-convert {
+  padding: 12px 0;
+}
+.nz-from, .nz-to {
+  font-size: 24px;
+}
+.nz-from, .nz-arrow {
+  opacity: 0.6;
 }
 `
 
@@ -172,6 +176,7 @@ func buildWindow(app *gtk.Application, mode string, resident bool, picked *strin
 	win := gtk.NewApplicationWindow(app)
 	win.AddCSSClass("nz")
 	win.SetDefaultSize(760, 500)
+	win.SetDecorated(false)
 
 	if mode == "overlay" && layershell.IsSupported() {
 		w := &win.Window
@@ -267,6 +272,13 @@ func buildWindow(app *gtk.Application, mode string, resident bool, picked *strin
 		actions = acts
 
 		for _, a := range actions {
+			if a.From != "" {
+				row := gtk.NewListBoxRow()
+				row.SetChild(conversion(a))
+				list.Append(row)
+				rows = append(rows, row)
+				continue
+			}
 			h := gtk.NewBox(gtk.OrientationHorizontal, 10)
 
 			if a.IconName != "" {
@@ -368,6 +380,34 @@ func buildWindow(app *gtk.Application, mode string, resident bool, picked *strin
 
 	f.refresh = refresh
 	return f
+}
+
+// conversion is the row for an answer with two sides, one in each half.
+func conversion(a action.Action) *gtk.Box {
+	side := func(class, text string) *gtk.Label {
+		l := gtk.NewLabel(text)
+		l.AddCSSClass(class)
+		l.SetHExpand(true)
+		l.SetEllipsize(3) // PANGO_ELLIPSIZE_END
+		return l
+	}
+	arrow := gtk.NewLabel("→")
+	arrow.AddCSSClass("nz-arrow")
+	sides := gtk.NewCenterBox()
+	sides.SetStartWidget(side("nz-from", a.From))
+	sides.SetCenterWidget(arrow)
+	sides.SetEndWidget(side("nz-to", a.To))
+
+	box := gtk.NewBox(gtk.OrientationVertical, 6)
+	box.AddCSSClass("nz-convert")
+	box.Append(sides)
+	// the first side is on show already
+	if note := strings.TrimPrefix(strings.TrimPrefix(a.Hint, a.From), " · "); note != "" {
+		badge := gtk.NewLabel(note)
+		badge.AddCSSClass("nz-badge")
+		box.Append(badge)
+	}
+	return box
 }
 
 // previewPane shows an image or the start of a text file.

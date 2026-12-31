@@ -17,6 +17,7 @@ type Answer struct {
 	Kind  string // "units", "currency", "time", "dates"
 	Value string
 	Name  string
+	From  string // what was converted, empty when it isn't a conversion
 	Hint  string
 }
 
