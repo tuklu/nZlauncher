@@ -79,6 +79,13 @@ write it. It works either way:
 
 The built-in faces do this themselves.
 
+## Over D-Bus
+
+The daemon owns `dev.tuklu.nzlauncher.Search` on the session bus. The object
+`/dev/tuklu/nzlauncher/Search` speaks `org.gnome.Shell.SearchProvider2` and
+`org.kde.krunner1`, for
+[GNOME's search and KRunner](desktops.md#gnome-search-and-krunner).
+
 ## Without the daemon
 
 `nzlauncher query <text>` asks the daemon when it runs and falls back to

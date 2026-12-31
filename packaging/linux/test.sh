@@ -30,6 +30,7 @@ nzlauncher --version
 nzlauncher query "5 km to miles" | grep -q "3.10686" || { echo "wrong answer"; exit 1; }
 nzlauncher man | grep -q nzlauncher
 test -e /usr/share/bash-completion/completions/nzlauncher
+test -e /usr/share/krunner/dbusplugins/nzlauncher.desktop
 if [ "$KIND" = cli ]; then
     ! command -v nzlauncher-gtk || { echo "GTK window installed, expected none"; exit 1; }
 else

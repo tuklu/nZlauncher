@@ -22,6 +22,7 @@ contents:
   - { src: stage/_nzlauncher, dst: /usr/share/zsh/site-functions/_nzlauncher }
   - { src: stage/nzlauncher.bash, dst: /usr/share/bash-completion/completions/nzlauncher }
   - { src: stage/nzlauncher.fish, dst: /usr/share/fish/vendor_completions.d/nzlauncher.fish }
+  - { src: packaging/desktop/share, dst: /usr/share, type: tree }
   - { src: LICENSE, dst: /usr/share/licenses/nzlauncher/LICENSE, packager: rpm }
   - { src: LICENSE, dst: /usr/share/licenses/nzlauncher/LICENSE, packager: apk }
   - { src: LICENSE, dst: /usr/share/doc/nzlauncher/copyright, packager: deb }

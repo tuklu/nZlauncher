@@ -20,6 +20,7 @@ import (
 	"github.com/tuklu/nZlauncher/internal/action"
 	"github.com/tuklu/nZlauncher/internal/answer"
 	"github.com/tuklu/nZlauncher/internal/config"
+	"github.com/tuklu/nZlauncher/internal/desksearch"
 	"github.com/tuklu/nZlauncher/internal/engine"
 	"github.com/tuklu/nZlauncher/internal/files"
 	"github.com/tuklu/nZlauncher/internal/learn"
@@ -121,6 +122,9 @@ func Serve() error {
 		providers.WarmClipboard()
 	}()
 	go keepRatesFresh()
+	if err := desksearch.Serve(); err != nil {
+		log.Printf("no answers in GNOME or KDE search: %v", err)
+	}
 	for {
 		conn, err := ln.Accept()
 		if err != nil {

@@ -49,6 +49,11 @@
 # roots = ["~"]
 # exclude = [".git", ".cache", "node_modules", "go/pkg", "target"]
 
+[search_in]
+# Answer in the desktop's own search too: GNOME's overview and KDE's KRunner.
+# gnome = true
+# krunner = true
+
 [providers]
 # Set any to false to turn it off everywhere: its prefix word, sentences
 # that use it, and the first view.

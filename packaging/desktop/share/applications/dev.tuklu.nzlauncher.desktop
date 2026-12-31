@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=nZlauncher
+Comment=Say what you want, it does it
+Exec=nzlauncher bar
+Icon=dev.tuklu.nzlauncher
+NoDisplay=true

@@ -66,7 +66,7 @@ jobs:
           "$RUNNER_TEMP/mock/bin/pip" install python-dbusmock==0.38.1
 
       - name: test against the fakes
-        run: '"$RUNNER_TEMP/mock/bin/python" test/dbusmock/run.py -v ./internal/wifi ./internal/tweaks ./internal/bluez'
+        run: '"$RUNNER_TEMP/mock/bin/python" test/dbusmock/run.py -v ./internal/wifi ./internal/tweaks ./internal/bluez ./internal/desksearch'
 
   # the compositor adapter against a real sway, headless
   sway:

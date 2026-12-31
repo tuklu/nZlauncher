@@ -3,7 +3,7 @@
 
 EAPI=8
 
-inherit shell-completion systemd
+inherit shell-completion systemd xdg
 
 MY_PV=${PV/_/-}
 URL="https://github.com/tuklu/nZlauncher"
@@ -58,6 +58,8 @@ src_install() {
 	dobashcomp nzlauncher
 	dofishcomp nzlauncher.fish
 	newbin nzlauncher.bin nzlauncher
+	insinto /usr
+	doins -r packaging/desktop/share
 	systemd_douserunit packaging/systemd/nzlauncher.service
 	if use gtk; then
 		newbin "${DISTDIR}/${P}-gtk-${ARCH}" nzlauncher-gtk
@@ -67,6 +69,7 @@ src_install() {
 }
 
 pkg_postinst() {
+	xdg_pkg_postinst
 	elog "Start the daemon when you log in: 'systemctl --user enable --now nzlauncher',"
 	elog "or 'nzlauncher serve' from your desktop's autostart on OpenRC."
 }

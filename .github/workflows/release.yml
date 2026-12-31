@@ -34,7 +34,11 @@ jobs:
         run: |
           mv packages/* .
           sums=$(sha256sum nzlauncher-linux-amd64 nzlauncher-gtk-linux-amd64 LICENSE \
-                 packaging/systemd/nzlauncher.service | cut -d' ' -f1 | tr '\n' ' ')
+                 packaging/systemd/nzlauncher.service \
+                 packaging/desktop/share/applications/dev.tuklu.nzlauncher.desktop \
+                 packaging/desktop/share/gnome-shell/search-providers/dev.tuklu.nzlauncher.search-provider.ini \
+                 packaging/desktop/share/krunner/dbusplugins/nzlauncher.desktop \
+                 packaging/desktop/share/icons/hicolor/scalable/apps/dev.tuklu.nzlauncher.svg | cut -d' ' -f1 | tr '\n' ' ')
           awk -v v="${GITHUB_REF_NAME#v}" -v sums="$sums" '
             /^pkgver=/ { print "pkgver=" v; next }
             /^pkgrel=/ { print "pkgrel=1"; next }

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Service
+Name=nZlauncher
+Comment=Say what you want, it does it
+Icon=dev.tuklu.nzlauncher
+X-KDE-ServiceTypes=Plasma/Runner
+X-KDE-PluginInfo-Name=nzlauncher
+X-KDE-PluginInfo-EnabledByDefault=true
+X-Plasma-API=DBus
+X-Plasma-DBusRunner-Service=dev.tuklu.nzlauncher.Search
+X-Plasma-DBusRunner-Path=/dev/tuklu/nzlauncher/Search

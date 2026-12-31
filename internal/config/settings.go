@@ -56,6 +56,8 @@ type Settings struct {
 
 	Providers map[string]bool `toml:"providers"`
 	Fallbacks map[string]bool `toml:"fallbacks"`
+	// "gnome" and "krunner": answer in the desktop's own search, on unless false
+	SearchIn map[string]bool `toml:"search_in"`
 	// capability -> backend, over what is detected: wifi = "iwd"
 	Backends map[string]string `toml:"backends"`
 	// command -> template, over what is detected: terminal = "foot -e {cmd}"
@@ -98,6 +100,7 @@ func LoadSettings() (Settings, error) {
 		path := filepath.Join(d, "config.toml")
 		before := s
 		before.Providers, before.Fallbacks = maps.Clone(s.Providers), maps.Clone(s.Fallbacks)
+		before.SearchIn = maps.Clone(s.SearchIn)
 		before.Backends, before.Commands = maps.Clone(s.Backends), maps.Clone(s.Commands)
 		if _, err := toml.DecodeFile(path, &s); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			s = before // the user cannot fix it, so it does not stop theirs

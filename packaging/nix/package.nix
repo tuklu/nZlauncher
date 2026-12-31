@@ -21,6 +21,7 @@ buildGoModule {
       --zsh <($out/bin/nzlauncher completion zsh) \
       --bash <($out/bin/nzlauncher completion bash) \
       --fish <($out/bin/nzlauncher completion fish)
+    cp -r packaging/desktop/share $out/
     install -Dm644 packaging/systemd/nzlauncher.service -t $out/lib/systemd/user
     substituteInPlace $out/lib/systemd/user/nzlauncher.service --replace-fail /usr/bin $out/bin
   '';

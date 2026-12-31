@@ -186,6 +186,8 @@ After=graphical-session.target
 [Service]
 ExecStart=$prefix/nzlauncher serve
 Restart=on-failure
+# an app opened from the desktop's search outlives a restart
+KillMode=process
 
 [Install]
 WantedBy=graphical-session.target

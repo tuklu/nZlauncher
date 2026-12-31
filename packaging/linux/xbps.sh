@@ -12,6 +12,7 @@ install -Dm644 stage/nzlauncher.1.gz $cli/usr/share/man/man1/nzlauncher.1.gz
 install -Dm644 stage/_nzlauncher $cli/usr/share/zsh/site-functions/_nzlauncher
 install -Dm644 stage/nzlauncher.bash $cli/usr/share/bash-completion/completions/nzlauncher
 install -Dm644 stage/nzlauncher.fish $cli/usr/share/fish/vendor_completions.d/nzlauncher.fish
+cp -r packaging/desktop/share $cli/usr/
 install -Dm644 LICENSE $cli/usr/share/licenses/nzlauncher/LICENSE
 install -Dm644 packaging/linux/autostart.desktop $cli/etc/xdg/autostart/nzlauncher.desktop
 install -Dm755 stage/nzlauncher-gtk $gtk/usr/bin/nzlauncher-gtk

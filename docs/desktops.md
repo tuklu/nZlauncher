@@ -100,6 +100,25 @@ The GTK face opens above everything where the desktop supports layer-shell,
 which Hyprland, sway, niri, KDE and COSMIC do. GNOME doesn't, so there it
 opens as a normal window.
 
+## GNOME search and KRunner
+
+The daemon also answers in the search your desktop has. Press Super on GNOME, or
+open KRunner on KDE, and type `volume 40` or `my eyes hurt`. Picks made there are
+learned like any other. Apps and the web are left to the desktop's own results,
+except an app name with a typo in it.
+
+It comes with the packages. Log out and in once after installing. To turn it off:
+
+```toml
+# ~/.config/nzlauncher/config.toml
+[search_in]
+gnome = false
+krunner = false
+```
+
+On GNOME, Settings, Search puts it higher or lower in the results. On KDE it's
+under System Settings, Search, KRunner.
+
 ## What works where
 
 Apps, files, answers, wifi, bluetooth, volume, brightness, power, reminders

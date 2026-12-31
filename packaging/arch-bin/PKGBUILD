@@ -29,8 +29,16 @@ options=('!strip' '!debug')
 source=("nzlauncher-$pkgver::$url/releases/download/v$pkgver/nzlauncher-linux-amd64"
         "nzlauncher-gtk-$pkgver::$url/releases/download/v$pkgver/nzlauncher-gtk-linux-amd64"
         "LICENSE-$pkgver::https://raw.githubusercontent.com/tuklu/nZlauncher/v$pkgver/LICENSE"
-        "nzlauncher-$pkgver.service::https://raw.githubusercontent.com/tuklu/nZlauncher/v$pkgver/packaging/systemd/nzlauncher.service")
+        "nzlauncher-$pkgver.service::https://raw.githubusercontent.com/tuklu/nZlauncher/v$pkgver/packaging/systemd/nzlauncher.service"
+        "nzlauncher-$pkgver.app.desktop::https://raw.githubusercontent.com/tuklu/nZlauncher/v$pkgver/packaging/desktop/share/applications/dev.tuklu.nzlauncher.desktop"
+        "nzlauncher-$pkgver.gnome.ini::https://raw.githubusercontent.com/tuklu/nZlauncher/v$pkgver/packaging/desktop/share/gnome-shell/search-providers/dev.tuklu.nzlauncher.search-provider.ini"
+        "nzlauncher-$pkgver.krunner.desktop::https://raw.githubusercontent.com/tuklu/nZlauncher/v$pkgver/packaging/desktop/share/krunner/dbusplugins/nzlauncher.desktop"
+        "nzlauncher-$pkgver.icon.svg::https://raw.githubusercontent.com/tuklu/nZlauncher/v$pkgver/packaging/desktop/share/icons/hicolor/scalable/apps/dev.tuklu.nzlauncher.svg")
 sha256sums=('SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
             'SKIP'
             'SKIP'
             'SKIP')
@@ -40,6 +48,11 @@ package() {
   install -Dm755 "nzlauncher-gtk-$pkgver" "$pkgdir/usr/bin/nzlauncher-gtk"
   install -Dm644 "LICENSE-$pkgver" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   install -Dm644 "nzlauncher-$pkgver.service" "$pkgdir/usr/lib/systemd/user/nzlauncher.service"
+
+  install -Dm644 "nzlauncher-$pkgver.app.desktop" "$pkgdir/usr/share/applications/dev.tuklu.nzlauncher.desktop"
+  install -Dm644 "nzlauncher-$pkgver.gnome.ini" "$pkgdir/usr/share/gnome-shell/search-providers/dev.tuklu.nzlauncher.search-provider.ini"
+  install -Dm644 "nzlauncher-$pkgver.krunner.desktop" "$pkgdir/usr/share/krunner/dbusplugins/nzlauncher.desktop"
+  install -Dm644 "nzlauncher-$pkgver.icon.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/dev.tuklu.nzlauncher.svg"
 
   # the manual and completions are built into the binary
   local bin="$pkgdir/usr/bin/nzlauncher"

@@ -24,6 +24,8 @@ Release candidates are out for testing.
 - **Keybinds:** the list shows binds made by keycode again.
 - **Any terminal:** the terminal version and `nzlauncher pick` no longer need
   ghostty.
+- **GNOME search and KRunner:** type what you want in the search your desktop
+  already has, and nZlauncher answers there too.
 - **Terminal themes:** borders, the row, the search box at the top or bottom, a
   header, the preview, the keys and more.
 - **Window themes without limits:** a theme can bring its own layout, show the
