@@ -31,7 +31,7 @@ import (
 )
 
 type Request struct {
-	Op      string `json:"op"`                // "query", "learn", "ping" or "awake"
+	Op      string `json:"op"`                // "query", "learn", "ping", "awake" or "subscribe"
 	Q       string `json:"q,omitempty"`       // the query text
 	Focused string `json:"focused,omitempty"` // class of the window the user came from
 	ID      string `json:"id,omitempty"`      // learn: the result that was picked
@@ -40,26 +40,33 @@ type Request struct {
 }
 
 type Result struct {
-	ID       string `json:"id"`
-	Name     string `json:"name"`
-	Icon     string `json:"icon,omitempty"`
-	IconName string `json:"icon_name,omitempty"`
-	Group    string `json:"group,omitempty"`
-	Cmd      string `json:"cmd"`
-	Display  string `json:"display"`
-	Hint     string `json:"hint,omitempty"`
-	Preview  string `json:"preview,omitempty"`
-	From     string `json:"from,omitempty"`
-	To       string `json:"to,omitempty"`
-	Undo     string `json:"undo,omitempty"` // query that takes it back
-	Fill     string `json:"fill,omitempty"` // query to show in place, instead of running cmd
+	ID       string         `json:"id"`
+	Name     string         `json:"name"`
+	Icon     string         `json:"icon,omitempty"`
+	IconName string         `json:"icon_name,omitempty"`
+	Group    string         `json:"group,omitempty"`
+	Cmd      string         `json:"cmd"`
+	Display  string         `json:"display"`
+	Hint     string         `json:"hint,omitempty"`
+	Preview  string         `json:"preview,omitempty"`
+	From     string         `json:"from,omitempty"`
+	To       string         `json:"to,omitempty"`
+	Undo     string         `json:"undo,omitempty"`    // query that takes it back
+	Fill     string         `json:"fill,omitempty"`    // query to show in place, instead of running cmd
+	Actions  []action.Extra `json:"actions,omitempty"` // what else it can do
 }
 
+// Protocol goes up when a client written for the one before would break. New
+// fields and ops don't count.
+const Protocol = 1
+
 type Response struct {
-	OK      bool     `json:"ok"`
-	Error   string   `json:"error,omitempty"`
-	Version string   `json:"version,omitempty"`
-	Results []Result `json:"results,omitempty"`
+	OK       bool     `json:"ok"`
+	Protocol int      `json:"protocol,omitempty"`
+	Changed  bool     `json:"changed,omitempty"` // subscribe: ask again
+	Error    string   `json:"error,omitempty"`
+	Version  string   `json:"version,omitempty"`
+	Results  []Result `json:"results,omitempty"`
 }
 
 func SocketPath() string {
@@ -153,7 +160,40 @@ func handle(conn net.Conn) {
 			out.Encode(Response{Error: "bad request: " + err.Error()})
 			continue
 		}
+		if req.Op == "subscribe" {
+			gone := make(chan struct{})
+			go func() {
+				for in.Scan() {
+				}
+				close(gone)
+			}()
+			report(conn, engine.Changes(gone))
+			return
+		}
 		out.Encode(respond(req))
+	}
+}
+
+// atMost spaces the reports: a terminal can change its title many times a
+// second.
+const atMost = 250 * time.Millisecond
+
+// report writes a line per change until the client is gone or stops reading.
+func report(conn net.Conn, changes <-chan struct{}) {
+	out := json.NewEncoder(conn)
+	line := Response{OK: true}
+	for {
+		conn.SetWriteDeadline(time.Now().Add(5 * time.Second))
+		if out.Encode(line) != nil {
+			return
+		}
+		if line.Changed {
+			time.Sleep(atMost)
+		}
+		if _, on := <-changes; !on {
+			return
+		}
+		line.Changed = true
 	}
 }
 
@@ -167,7 +207,7 @@ func init() {
 func respond(req Request) Response {
 	switch req.Op {
 	case "ping":
-		return Response{OK: true, Version: version()}
+		return Response{OK: true, Version: version(), Protocol: Protocol}
 	case "query":
 		acts, err := engine.QueryFor(req.Q, req.Focused)
 		if err != nil {
@@ -197,7 +237,8 @@ func results(acts []action.Action) []Result {
 	for i, a := range acts {
 		fill, _ := a.Refill()
 		a.Cmd = asJSON(a.Cmd)
-		out[i] = Result{Fill: fill, ID: a.ID, Name: a.Name, Icon: a.Icon, IconName: a.IconName, Group: a.Group, Cmd: a.Cmd, Display: a.Display(), Hint: a.Hint, Preview: a.Preview, From: a.From, To: a.To, Undo: a.Undo}
+		a = a.WithExtras(func(e action.Extra) action.Extra { return action.Extra{Name: e.Name, Cmd: asJSON(e.Cmd)} })
+		out[i] = Result{Fill: fill, ID: a.ID, Name: a.Name, Icon: a.Icon, IconName: a.IconName, Group: a.Group, Cmd: a.Cmd, Display: a.Display(), Hint: a.Hint, Preview: a.Preview, From: a.From, To: a.To, Undo: a.Undo, Actions: a.Actions}
 	}
 	return out
 }
@@ -311,7 +352,7 @@ func Query(q, focused string) ([]action.Action, error) {
 	acts := make([]action.Action, len(resp.Results))
 	for i, r := range resp.Results {
 		acts[i] = action.Action{ID: r.ID, Name: r.Name, Icon: r.Icon, IconName: r.IconName,
-			Group: r.Group, Cmd: r.Cmd, Hint: r.Hint, Preview: r.Preview, From: r.From, To: r.To, Undo: r.Undo}
+			Group: r.Group, Cmd: r.Cmd, Hint: r.Hint, Preview: r.Preview, From: r.From, To: r.To, Undo: r.Undo, Actions: r.Actions}
 	}
 	return acts, nil
 }

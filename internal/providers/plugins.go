@@ -20,6 +20,8 @@ import (
 // as $1 and prints one action per line:
 //
 //	id <TAB> shell-command <TAB> display text
+//
+// A line without an id is something else the result above it can do.
 func Plugin(word, q string) ([]action.Action, bool) {
 	if !On("plugins") {
 		return nil, false
@@ -88,7 +90,7 @@ func script(a action.Action, q string) []action.Action {
 		if a.Dir != "" {
 			acts[i].ID = filepath.Base(a.Dir) + "/" + acts[i].ID
 			acts[i].Dir, acts[i].Allow, acts[i].Hint = a.Dir, a.Allow, a.Hint
-			acts[i].Cmd = cage.Command(acts[i])
+			acts[i] = cage.Caged(acts[i])
 		}
 	}
 	return acts
@@ -98,7 +100,12 @@ func rows(out []byte) []action.Action {
 	var acts []action.Action
 	for line := range strings.Lines(string(out)) {
 		parts := strings.SplitN(strings.TrimRight(line, "\n"), "\t", 3)
-		if len(parts) == 3 {
+		switch {
+		case len(parts) < 3:
+		case parts[0] == "" && len(acts) > 0:
+			last := &acts[len(acts)-1]
+			last.Actions = append(last.Actions, action.Extra{Name: parts[2], Cmd: parts[1]})
+		default:
 			acts = append(acts, action.Action{ID: parts[0], Cmd: parts[1], Name: parts[2], Group: "plugin"})
 		}
 	}

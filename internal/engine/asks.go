@@ -57,9 +57,8 @@ func (s snapshot) actionsFor(m intent.Asked) []action.Action {
 	}
 	if a, ok := s.slotted[m.ID]; ok {
 		n, rest := strconv.Itoa(m.Minutes), s.asTyped(m.Rest)
-		a.Name = strings.NewReplacer("{minutes}", n, "{rest}", rest).Replace(a.Name)
-		a.Cmd = strings.NewReplacer("{minutes}", n, "{rest}", shell.Quote(rest)).Replace(a.Cmd)
-		return runnable(a)
+		return runnable(filled(a, strings.NewReplacer("{minutes}", n, "{rest}", rest),
+			strings.NewReplacer("{minutes}", n, "{rest}", shell.Quote(rest))))
 	}
 	for _, a := range s.actions {
 		if a.ID == m.ID {
@@ -69,10 +68,18 @@ func (s snapshot) actionsFor(m intent.Asked) []action.Action {
 	return nil
 }
 
+// filled is an entry with values in its names and, quoted, in its commands.
+func filled(a action.Action, values, quoted *strings.Replacer) action.Action {
+	a.Name, a.Cmd = values.Replace(a.Name), quoted.Replace(a.Cmd)
+	return a.WithExtras(func(e action.Extra) action.Extra {
+		return action.Extra{Name: values.Replace(e.Name), Cmd: quoted.Replace(e.Cmd)}
+	})
+}
+
 // runnable is the entry once its command is complete: caged when it is from
 // an added block, in a terminal when it wants one.
 func runnable(a action.Action) []action.Action {
-	a.Cmd = cage.Command(a)
+	a = cage.Caged(a)
 	if a.Terminal {
 		a.Cmd = inTerminal(a.Cmd)
 	}

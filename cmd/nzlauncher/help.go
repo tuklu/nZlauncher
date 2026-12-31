@@ -61,7 +61,8 @@ System:
   tweak <setting>      power profile, do not disturb, nightlight, keep awake
   catalog <action>     encrypt or decrypt your catalog, edit it either way
   learning <action>    encrypt or decrypt what it has learned from you
-  focus <window>       focus a window by class or title
+  focus <window>       focus a window by its id
+  close <window>       close one
   ws [move] <n>        go to workspace n, or move the focused window there
 
 Help:
@@ -261,7 +262,11 @@ The key is the catalog's, from [catalog] key in config.toml; see
 `,
 	"focus": `usage: nzlauncher focus <window>
 
-Focus the first window whose class or title matches window.
+Focus the window with this id, as the results of windows have it.
+`,
+	"close": `usage: nzlauncher close <window>
+
+Ask the window with this id to close.
 `,
 	"ws": `usage: nzlauncher ws [move] <n>
 

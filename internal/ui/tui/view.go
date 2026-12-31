@@ -127,7 +127,7 @@ func (m *tuiModel) View() string {
 		lines = append(append(lines, box...), body...)
 	}
 	if foot := m.footer(); foot != "" {
-		lines = append(lines, "", m.fill(foot, w, map[string]string{"count": m.count()}, color(t.Muted).Render))
+		lines = append(lines, "", m.fill(foot, w, map[string]string{"count": m.count(), "more": m.moreHint()}, color(t.Muted).Render))
 	}
 	return m.frame(lines, w)
 }
@@ -140,6 +140,20 @@ func (m *tuiModel) footer() string {
 		return ""
 	}
 	return m.theme.Footer
+}
+
+// moreHint says how to see what else the result can do, when there is more.
+func (m *tuiModel) moreHint() string {
+	keys := m.theme.Keys["more"]
+	switch {
+	case len(keys) == 0:
+		return ""
+	case m.results != nil:
+		return keys[0] + " back   "
+	case m.cursor < len(m.actions) && len(m.actions[m.cursor].Actions) > 0:
+		return keys[0] + " more   "
+	}
+	return ""
 }
 
 func (m *tuiModel) count() string {

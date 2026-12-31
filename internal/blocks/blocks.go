@@ -198,6 +198,8 @@ func Switch(name string, on bool) error {
 
 var grammarSlot = regexp.MustCompile(`\{(level|sentence|on|off|[^{}]*\|[^{}]*)\}`)
 
+var cmdSlot = regexp.MustCompile(`\{(minutes|rest|level|choice|sentence|query)\}`)
+
 // GrammarSlot is the slot in a phrase that the grammar fills instead of the
 // phrase matcher, "" when there is none.
 func GrammarSlot(say string) string {
@@ -253,6 +255,19 @@ func parse(text []byte) ([]action.Action, error) {
 			return nil, fmt.Errorf("%s has words but no list or open", a.ID)
 		case a.Cmd == "" && len(a.Steps) == 0 && len(a.Say) == 0 && len(a.Words) == 0:
 			return nil, fmt.Errorf("%s has no cmd, say or words", a.ID)
+		}
+		if len(a.Actions) > 0 && a.Cmd == "" && len(a.Steps) == 0 {
+			return nil, fmt.Errorf("%s has actions but no cmd", a.ID)
+		}
+		for _, e := range a.Actions {
+			if e.Name == "" || e.Cmd == "" {
+				return nil, fmt.Errorf("an action of %s has no name or no cmd", a.ID)
+			}
+			for _, slot := range cmdSlot.FindAllString(e.Cmd, -1) {
+				if !strings.Contains(a.Cmd, slot) {
+					return nil, fmt.Errorf("%q of %s uses %s, which its cmd does not", e.Name, a.ID, slot)
+				}
+			}
 		}
 	}
 	return block.Actions, nil

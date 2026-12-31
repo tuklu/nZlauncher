@@ -24,6 +24,7 @@ type Window struct {
 type backend struct {
 	windows   func() ([]Window, error)
 	focus     func(id string) error
+	close     func(id string) error
 	workspace func(n int) error
 	moveTo    func(n int) error
 	focused   func() (Window, error)
@@ -72,6 +73,15 @@ func Focus(id string) error {
 		return err
 	}
 	return b.focus(id)
+}
+
+// Close asks a window to close, which may ask to save first.
+func Close(id string) error {
+	b, err := current()
+	if err != nil {
+		return err
+	}
+	return b.close(id)
 }
 
 // Workspace switches to workspace n.

@@ -335,8 +335,9 @@ spacing = 0              # empty lines between results
 empty = "nothing here, keep typing or esc"
 convert = true           # a conversion as two halves
 
-# {count} and {gap}, or "" for no footer.
-footer = "{count}{gap}↑↓ navigate   ↵ run   esc close"
+# {count}, {gap} and {more} (how to see what else a result can do), or "" for
+# no footer.
+footer = "{count}{gap}{more}↑↓ navigate   ↵ run   esc close"
 
 # Files and images beside the list: "right", "left", "bottom" or "off".
 preview = "right"
@@ -353,6 +354,7 @@ down = ["down", "ctrl+n", "ctrl+j"]
 page_up = ["pgup"]
 page_down = ["pgdown"]
 run = ["enter"]
+more = ["tab"]
 close = ["esc", "ctrl+c"]
 clear = ["ctrl+u"]
 delete_word = ["ctrl+w"]
@@ -424,6 +426,7 @@ search box says what's wrong.
 | `.nz-preview`, `.nz-preview-text` | the pane beside the list for images and text |
 | `window.nz-on-audio` | the window while a result of that kind is selected |
 | `window.nz-empty`, `window.nz-nothing` | nothing typed, nothing found |
+| `window.nz-more` | Tab was pressed: the list is what one result can do |
 | `window.nz-open` | the window while it's on the screen |
 
 Transitions and `@keyframes` work.

@@ -20,6 +20,7 @@ any number of requests.
 {"op": "query", "q": "set volume 40", "focused": "firefox"}
 {"op": "ping"}
 {"op": "awake", "q": "3600"}
+{"op": "subscribe"}
 ```
 
 - `q` is the text in the input box, empty for the first view.
@@ -39,6 +40,9 @@ any number of requests.
   descriptor. `nzlauncher tweak awake` and `nzlauncher tweak normal` send
   this.
 
+- `subscribe` is for a list that stays open, see
+  [Knowing when to ask again](#knowing-when-to-ask-again).
+
 ## Responses
 
 ```json
@@ -46,7 +50,7 @@ any number of requests.
   {"id": "vol:40", "name": "Volume 40%", "icon": "󰕾", "group": "volume",
    "cmd": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.40", "display": "󰕾  Volume 40%"}
 ]}
-{"ok": true, "version": "v0.3.0"}
+{"ok": true, "version": "v0.4.8", "protocol": 1}
 {"ok": false, "error": "catalog: action 3 missing id, name, or cmd"}
 ```
 
@@ -59,6 +63,34 @@ column (a key combo, a size, a date; show `group` when it is missing), and
 or a text file. `from` and `to`, when present, are the two sides of a
 conversion, for a frontend that shows them apart. `undo`, when present, is a query that takes it back. `fill`, when present, is a query to put in the box instead
 of running anything. To run a result, run `cmd` with `sh -c`.
+
+`actions`, when present, is what else the result can do: `[{"name": "Copy
+path", "cmd": "..."}]`. Run one the same way. The built-in windows list them on
+Tab. `cmd` is always what Enter does, so a frontend that ignores `actions`
+loses nothing else.
+
+`ping` answers with the version of nzlauncher and of the protocol. New fields
+and new requests don't change `protocol`, so ignore fields you don't know. It
+goes up when something a frontend relies on works differently. Before 0.4.9 it
+is missing.
+
+## Knowing when to ask again
+
+After `{"op": "subscribe"}` the connection answers `{"ok": true}`, and then
+sends a line each time a query may have other results than before:
+
+```json
+{"ok": true, "changed": true}
+```
+
+Ask your query again when it comes. It covers windows that open, close or change
+their title, the file index, installed apps, blocks, settings and what was
+picked. It doesn't cover what is looked up per query, like Wi-Fi networks,
+Bluetooth devices or the output of a list or plugin.
+
+Windows and files are reported within a quarter of a second, the rest within
+about two. Changes that come close together are one line. This connection takes
+no more requests, so send those over another one, and close it to stop.
 
 ## Learning
 

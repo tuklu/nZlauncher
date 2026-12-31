@@ -154,6 +154,13 @@ func swayWindows(tree []byte) (all []Window, focused Window, err error) {
 	return all, focused, nil
 }
 
+func swayWindow(id, command string) error {
+	if _, err := strconv.ParseInt(id, 10, 64); err != nil {
+		return fmt.Errorf("sway: %q is no container id", id)
+	}
+	return i3Command("[con_id=" + id + "] " + command)
+}
+
 var sway = backend{
 	windows: func() ([]Window, error) {
 		tree, err := i3Ask(i3GetTree, "")
@@ -163,12 +170,8 @@ var sway = backend{
 		all, _, err := swayWindows(tree)
 		return all, err
 	},
-	focus: func(id string) error {
-		if _, err := strconv.ParseInt(id, 10, 64); err != nil {
-			return fmt.Errorf("sway: %q is no container id", id)
-		}
-		return i3Command("[con_id=" + id + "] focus")
-	},
+	focus: func(id string) error { return swayWindow(id, "focus") },
+	close: func(id string) error { return swayWindow(id, "kill") },
 	workspace: func(n int) error {
 		return i3Command(fmt.Sprintf("workspace number %d", n))
 	},

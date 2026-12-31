@@ -82,6 +82,9 @@ func clean(acts []action.Action) []action.Action {
 	for i := range acts {
 		a := &acts[i]
 		a.Name, a.Hint, a.Icon, a.From, a.To = visible(a.Name), visible(a.Hint), visible(a.Icon), visible(a.From), visible(a.To)
+		if len(a.Actions) > 0 {
+			*a = a.WithExtras(func(e action.Extra) action.Extra { return action.Extra{Name: visible(e.Name), Cmd: e.Cmd} })
+		}
 	}
 	return acts
 }

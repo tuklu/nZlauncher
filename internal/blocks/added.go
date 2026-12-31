@@ -250,6 +250,9 @@ func Runs(a action.Action) []string {
 			runs = append(runs, command)
 		}
 	}
+	for _, e := range a.Actions {
+		runs = append(runs, e.Cmd)
+	}
 	if a.Open != "" {
 		runs = append(runs, "opens: "+a.Open)
 	}

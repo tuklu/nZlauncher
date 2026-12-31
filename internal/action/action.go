@@ -6,6 +6,12 @@ import (
 	"strings"
 )
 
+// Extra is another thing a result can do, besides its own command.
+type Extra struct {
+	Name string `toml:"name" json:"name"`
+	Cmd  string `toml:"cmd" json:"cmd"`
+}
+
 type Action struct {
 	ID       string   `toml:"id"`
 	Name     string   `toml:"name"`
@@ -14,6 +20,8 @@ type Action struct {
 	Group    string   `toml:"group"`
 	Cmd      string   `toml:"cmd"`
 	Keywords []string `toml:"keywords"`
+	// Actions are what else it can do, a face shows them on a key.
+	Actions []Extra `toml:"actions"`
 	// Hint is the short right-hand column: a key combo, a size, a date.
 	// Faces show the group when it is empty.
 	Hint string `toml:"hint"`
@@ -66,6 +74,27 @@ type Action struct {
 	// that is the user's own; its commands run caged with what Allow names.
 	Dir   string   `toml:"-"`
 	Allow []string `toml:"-"`
+}
+
+// WithExtras is a with each of its other actions changed; the ones it had
+// may be shared.
+func (a Action) WithExtras(change func(Extra) Extra) Action {
+	changed := make([]Extra, len(a.Actions))
+	for i, e := range a.Actions {
+		changed[i] = change(e)
+	}
+	a.Actions = changed
+	return a
+}
+
+// Choices is what a face lists when asked what else a result can do: the
+// result itself, then its other actions, each to run like any result.
+func (a Action) Choices() []Action {
+	choices := []Action{a}
+	for _, e := range a.Actions {
+		choices = append(choices, Action{ID: a.ID, Name: e.Name, Cmd: e.Cmd, Preview: a.Preview})
+	}
+	return choices
 }
 
 var reopens = regexp.MustCompile(`^nzlauncher bar (?:"([^"$` + "`" + `\\]*)"|'([^']*)')$`)

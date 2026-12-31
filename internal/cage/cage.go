@@ -50,6 +50,18 @@ func Command(a action.Action) string {
 	return Wrap(a.Cmd, a.Dir, a.Allow)
 }
 
+// Caged is a with everything it can run as Command makes it.
+func Caged(a action.Action) action.Action {
+	a.Cmd = Command(a)
+	if a.Dir == "" {
+		return a
+	}
+	return a.WithExtras(func(e action.Extra) action.Extra {
+		e.Cmd = Wrap(e.Cmd, a.Dir, a.Allow)
+		return e
+	})
+}
+
 // Wrap is the shell command that runs script in the cage, from the block's
 // folder. The script gets the arguments the command is given.
 func Wrap(script, dir string, allow []string) string {

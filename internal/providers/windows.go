@@ -57,6 +57,7 @@ func Windows() []action.Action {
 			Class:    c.Class,
 			Hint:     workspaceHint(c.Workspace),
 			Cmd:      "nzlauncher focus " + shell.Quote(c.ID),
+			Actions:  []action.Extra{{Name: "Close", Cmd: "nzlauncher close " + shell.Quote(c.ID)}},
 		})
 	}
 	return acts
