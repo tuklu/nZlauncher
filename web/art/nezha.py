@@ -1,140 +1,195 @@
-"""Builds our own neZha in Blender and renders him.
+"""Builds our own neZha in Blender, anime style, and renders him.
 
 blender -b --factory-startup -P nezha.py -- <pose> <mood> <size> <samples> <out.png> [yaw,pitch ...]
 
-Poses: stand, throw, ride, head, ring, hoop, wheel. Moods: smirk, grin, lost.
+Poses: stand, throw, ride, storm, head, ring, hoop. Moods: smirk, grin, lost, fierce.
 With yaw,pitch pairs it renders one picture for each, named out-0.png and on.
 """
 import math
 import random
 import sys
 
+import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 pose, mood, size, samples, out, *looks = sys.argv[sys.argv.index("--") + 1:]
 size, samples = int(size), int(samples)
 random.seed(4)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
+LIGHT = Vector((-.50, -.62, .60)).normalized()
+BACK = Vector((.75, .35, .45)).normalized()
 
 
+# ---- cel shading ------------------------------------------------------------
 def srgb(code):
     parts = [int(code[i:i + 2], 16) / 255 for i in (0, 2, 4)]
     return (*[c / 12.92 if c < .04045 else ((c + .055) / 1.055) ** 2.4 for c in parts], 1)
 
 
-def material(name, color, rough=.5, sss=0, metal=0, coat=0, sheen=0, emit=0):
-    m = bpy.data.materials.new(name)
-    m.use_nodes = True
-    b = m.node_tree.nodes["Principled BSDF"]
-    b.inputs["Base Color"].default_value = srgb(color)
-    b.inputs["Roughness"].default_value = rough
-    b.inputs["Metallic"].default_value = metal
-    b.inputs["Subsurface Weight"].default_value = sss
-    b.inputs["Subsurface Radius"].default_value = (.12, .04, .02)
-    b.inputs["Coat Weight"].default_value = coat
-    b.inputs["Sheen Weight"].default_value = sheen
-    if emit:
-        b.inputs["Emission Color"].default_value = srgb(color)
-        b.inputs["Emission Strength"].default_value = emit
-    return m
+class Graph:
+    """Small shorthand for wiring shader nodes."""
+
+    def __init__(self, name):
+        self.m = bpy.data.materials.new(name)
+        self.tree = self.m.node_tree
+        self.tree.nodes.clear()
+
+    def node(self, kind, *inputs, **settings):
+        n = self.tree.nodes.new("ShaderNode" + kind)
+        for k, v in settings.items():
+            setattr(n, k, v)
+        for i, value in enumerate(inputs):
+            self.put(value, n.inputs[i])
+        return n
+
+    def put(self, value, socket):
+        if value is None:
+            return
+        if isinstance(value, bpy.types.NodeSocket):
+            self.tree.links.new(value, socket)
+        else:
+            socket.default_value = value
+
+    def math(self, op, a, b=None):
+        return self.node("Math", a, b, operation=op).outputs[0]
+
+    def dot(self, a, b):
+        return self.node("VectorMath", a, b, operation="DOT_PRODUCT").outputs["Value"]
+
+    def step(self, value, edge, soft=.02):
+        n = self.node("MapRange", value, edge - soft, edge + soft, 0.0, 1.0, interpolation_type="SMOOTHSTEP")
+        return n.outputs[0]
+
+    def mix(self, fac, a, b, blend="MIX"):
+        n = self.node("Mix", data_type="RGBA", blend_type=blend)
+        colors = [s for s in n.inputs if s.type == "RGBA"]
+        self.put(fac, n.inputs[0]); self.put(a, colors[0]); self.put(b, colors[1])
+        return next(s for s in n.outputs if s.type == "RGBA")
+
+    def finish(self, color):
+        glow = self.node("Emission", color)
+        self.tree.links.new(glow.outputs[0], self.node("OutputMaterial").inputs[0])
+        return self.m
 
 
-SKIN = material("skin", "f7bd95", .46, sss=.3)
-HAIR = material("hair", "1c1211", .46)
+def ramp(g, value, stops):
+    n = g.node("ValToRGB", value)
+    marks = n.color_ramp.elements
+    marks[0].position, marks[0].color = stops[0][0], srgb(stops[0][1])
+    marks[1].position, marks[1].color = stops[-1][0], srgb(stops[-1][1])
+    for at, color in stops[1:-1]:
+        marks.new(at).color = srgb(color)
+    return n.outputs[0]
 
 
-def strands(m):
-    nodes, links = m.node_tree.nodes, m.node_tree.links
-    where, scale, grain, bump = (nodes.new("ShaderNode" + n) for n in ("TexCoord", "Mapping", "TexNoise", "Bump"))
-    scale.inputs["Scale"].default_value = (34, 34, 3)
-    grain.inputs["Detail"].default_value = 3
-    bump.inputs["Strength"].default_value = .35
-    bump.inputs["Distance"].default_value = .02
-    links.new(where.outputs["Object"], scale.inputs[0]); links.new(scale.outputs[0], grain.inputs[0])
-    links.new(grain.outputs[0], bump.inputs["Height"]); links.new(bump.outputs[0], nodes["Principled BSDF"].inputs["Normal"])
+def toon(name, light, dark, edge=.12, stops=None, shine=None, shine_at=.93, rim="ffd9a8", rim_at=.70, face=False, band=None, cast=True):
+    """Two flat tones with a hard edge, a cast shadow, a rim light and maybe a glint."""
+    g = Graph(name)
+    geo = g.node("NewGeometry")
+    normal = geo.outputs["Normal"]
+    if face:  # an even shape for the light, so the nose and cheeks leave no smudges
+        where = g.node("TexCoord").outputs["Object"]
+        even = g.node("VectorMath", where, (1, 1.0, .45), operation="MULTIPLY").outputs[0]
+        turned = g.node("VectorTransform", even, vector_type="NORMAL", convert_from="OBJECT", convert_to="WORLD").outputs[0]
+        normal = g.node("VectorMath", turned, operation="NORMALIZE").outputs[0]
+    away = g.node("VectorMath", geo.outputs["Position"], tuple(LIGHT * .09), operation="ADD").outputs[0]
+    ray = g.node("Raycast")
+    g.put(away, ray.inputs["Position"]); g.put(tuple(LIGHT), ray.inputs["Direction"]); g.put(4.0, ray.inputs["Length"])
+    open_ = g.math("SUBTRACT", 1.0, ray.outputs["Is Hit"])
+    facing = g.dot(normal, tuple(LIGHT))
+    lit = g.math("MULTIPLY", g.step(facing, edge), open_) if cast else g.step(facing, edge)
+    base = ramp(g, g.node("Attribute", attribute_name="t").outputs["Fac"], stops) if stops else srgb(light)
+    tint = tuple(min(1, b / max(a, .001)) for a, b in zip(srgb(light)[:3], srgb(dark)[:3])) + (1,)
+    color = g.mix(g.math("SUBTRACT", 1.0, lit), base, tint, "MULTIPLY")
+    if band:  # the broken ring of light on hair
+        t = g.node("Attribute", attribute_name="t").outputs["Fac"]
+        inside = g.math("MULTIPLY", g.step(t, band[0], .012), g.math("SUBTRACT", 1.0, g.step(t, band[1], .05)))
+        up = g.step(g.dot(normal, tuple(Vector((-.25, -.85, .45)).normalized())), .80, .04)
+        color = g.mix(g.math("MULTIPLY", inside, up), color, srgb(band[2]))
+    if shine:
+        half = tuple((LIGHT + Vector((0, -1, 0))).normalized())
+        color = g.mix(g.step(g.dot(normal, half), shine_at, .01), color, srgb(shine))
+    if rim:
+        edge_on = g.step(g.node("LayerWeight", .5).outputs["Facing"], rim_at, .03)
+        behind = g.step(g.dot(geo.outputs["Normal"], tuple(BACK)), .30, .04)
+        color = g.mix(g.math("MULTIPLY", g.math("MULTIPLY", edge_on, behind), .85), color, srgb(rim))
+    return g.finish(color)
 
 
-def blushing():
-    m = material("face", "f7bd95", .46, sss=.3)
-    nodes, links = m.node_tree.nodes, m.node_tree.links
-    where = nodes.new("ShaderNodeTexCoord")
-    color = None
-    for at, reach, much in (((-.52, -.68, -.36), .34, .60), ((.52, -.68, -.36), .34, .60), ((0, -.98, -.28), .16, .45), ((-1.15, 0, -.13), .3, .5), ((1.15, 0, -.13), .3, .5)):
-        far, soft, mix = nodes.new("ShaderNodeVectorMath"), nodes.new("ShaderNodeMapRange"), nodes.new("ShaderNodeMix")
-        far.operation, far.inputs[1].default_value = "DISTANCE", at
-        soft.interpolation_type = "SMOOTHERSTEP"
-        soft.inputs["From Min"].default_value, soft.inputs["From Max"].default_value = 0, reach
-        soft.inputs["To Min"].default_value, soft.inputs["To Max"].default_value = much, 0
-        mix.data_type = "RGBA"
-        a, b = [s for s in mix.inputs if s.type == "RGBA"]
-        a.default_value, b.default_value = srgb("f7bd95"), srgb("ee6a4e")
-        links.new(where.outputs["Object"], far.inputs[0]); links.new(far.outputs["Value"], soft.inputs[0])
-        links.new(soft.outputs[0], mix.inputs[0])
-        if color:
-            links.new(color, a)
-        color = next(s for s in mix.outputs if s.type == "RGBA")
-    links.new(color, nodes["Principled BSDF"].inputs["Base Color"])
-    return m
+def flat(name, color, stops=None):
+    g = Graph(name)
+    return g.finish(ramp(g, g.node("Attribute", attribute_name="t").outputs["Fac"], stops) if stops else srgb(color))
 
 
-strands(HAIR)
-FACE = blushing()
-BAND = material("band", "c4161c", .75, sheen=.4)
-GOLD = material("gold", "f2a81d", .22, metal=1)
-LIP = material("lip", "7a2a22", .5)
-FOLD = material("fold", "c9774f", .6)
-FRECKLE = material("freckle", "b8683f", .6)
-MARK = material("mark", "e0231b", .4, emit=.5)
-JACKET = material("jacket", "8e1218", .8, sheen=.5)
+def ink(name="ink", color="1d1024"):
+    """Seen only on the far side of the shell, which leaves a line round the shape."""
+    g = Graph(name)
+    side = g.node("NewGeometry").outputs["Backfacing"]
+    mixed = g.node("MixShader", side, g.node("Emission", srgb(color)).outputs[0], g.node("BsdfTransparent").outputs[0])
+    g.tree.links.new(mixed.outputs[0], g.node("OutputMaterial").inputs[0])
+    return g.m
 
 
-def iris():
-    m = material("eye", "ffffff", .08, coat=1)
-    nodes, links = m.node_tree.nodes, m.node_tree.links
-    where, norm, split, ramp = (nodes.new("ShaderNode" + n) for n in ("TexCoord", "VectorMath", "SeparateXYZ", "ValToRGB"))
-    norm.operation = "NORMALIZE"
-    links.new(where.outputs["Object"], norm.inputs[0])
-    links.new(norm.outputs[0], split.inputs[0])
-    links.new(split.outputs["Y"], ramp.inputs[0])
-    flip = nodes.new("ShaderNodeMath"); flip.operation = "MULTIPLY"; flip.inputs[1].default_value = -1
-    links.new(split.outputs["Y"], flip.inputs[0]); links.new(flip.outputs[0], ramp.inputs[0])
-    stops = ramp.color_ramp.elements
-    stops[0].position, stops[0].color = 0, srgb("f7f1ea")
-    stops[1].position, stops[1].color = .845, srgb("f7f1ea")
-    for at, color in ((.853, "3a1404"), (.875, "8a3a06"), (.93, "f09a1c"), (.968, "c9650c"), (.973, "120806")):
-        stops.new(at).color = srgb(color)
-    links.new(ramp.outputs[0], nodes["Principled BSDF"].inputs["Base Color"])
-    return m
+INK = ink()
+SKIN = toon("skin", "ffd9b8", "ec9f86", edge=.05)
+FACE = toon("face", "ffd9b8", "ec9f86", edge=-.12, face=True)
+HAIR_STOPS = [(0, "2b1a30"), (1, "2b1a30")]
+EMBER_STOPS = [(0, "2b1a30"), (.48, "2b1a30"), (.66, "a3182a"), (.82, "f0461c"), (1, "ffc02e")]
+STORM = pose == "storm"
+if STORM:
+    EMBER_STOPS = [(0, "2b1a30"), (.18, "5c1428"), (.42, "d9201c"), (.70, "ff7a1a"), (1, "ffe27a")]
+if STORM:
+    HAIR_STOPS = [(0, "3a1228"), (.35, "8f1026"), (.75, "e0341c"), (1, "ff9a2a")]
+HAIR = toon("hair", "2b1a30", "150b1b", edge=.0, stops=HAIR_STOPS, rim="e8573a", rim_at=.62, band=(.30, .46, "7a4a78"))
+EMBER = toon("ember", "ffffff", "9a7f96", edge=.0, stops=EMBER_STOPS, rim="ff8a4a", rim_at=.66, band=(.20, .30, "7a4a78"))
+GOLD = toon("gold", "ffc02e", "b8651a", edge=.18, shine="fff6cf", shine_at=.90, rim="fff0b0", rim_at=.62)
+RED = toon("red", "e02a22", "8f1026", edge=.10, rim="ff9a6a")
+SASH = toon("sash", "ea2a20", "9a1026", edge=.08, rim="ffa070")
+CREAM = toon("cream", "fff3df", "cfaeb0", edge=.10, rim=None)
+NIGHT = toon("night", "3b2c52", "20142f", edge=.08, rim="8a6ab0")
+PETAL = toon("petal", "ffffff", "d08fa8", edge=.02, stops=[(0, "fff4e6"), (.40, "ffd0d2"), (.78, "f7768c"), (1, "e23a58")], rim=None)
+JADE = toon("jade", "8fd6c4", "4a8f8c", edge=.10, rim=None)
 
 
-EYE = iris()
-
-
-def mesh(name, verts, faces, mat, smooth=True):
+# ---- shapes -------------------------------------------------------------------
+def mesh(name, verts, faces, mat, line=.020, along=None):
     data = bpy.data.meshes.new(name)
     data.from_pydata(verts, [], faces)
-    data.update()
+    b = bmesh.new(); b.from_mesh(data)
+    bmesh.ops.recalc_face_normals(b, faces=b.faces)
+    b.to_mesh(data); b.free()
+    if along:
+        data.attributes.new("t", "FLOAT", "POINT").data.foreach_set("value", along)
     o = bpy.data.objects.new(name, data)
     scene.collection.objects.link(o)
     data.materials.append(mat)
-    if smooth:
-        data.polygons.foreach_set("use_smooth", [True] * len(data.polygons))
+    data.polygons.foreach_set("use_smooth", [True] * len(data.polygons))
+    return outline(o, line)
+
+
+def outline(o, line=.020):
+    if line:
+        o.data.materials.append(INK)
+        m = o.modifiers.new("line", "SOLIDIFY")
+        m.thickness, m.offset, m.use_flip_normals, m.use_rim, m.material_offset = line, 1, True, False, 1
     return o
 
 
-def ball(at, scale, mat, name="ball", segments=48):
+def ball(at, scale, mat, name="ball", segments=32, line=.020):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=segments, ring_count=segments // 2, location=at)
     o = bpy.context.object
     o.name, o.scale = name, scale if hasattr(scale, "__len__") else (scale,) * 3
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     o.data.materials.append(mat)
     bpy.ops.object.shade_smooth()
-    return o
+    return outline(o, line)
 
 
 def smooth_path(points, steps=10):
-    """Catmull-Rom through (x, y, z, radius)."""
+    """Catmull-Rom through points of any length."""
     pts = [Vector(p) for p in points]
     pts = [pts[0] * 2 - pts[1], *pts, pts[-1] * 2 - pts[-2]]
     made = []
@@ -145,10 +200,10 @@ def smooth_path(points, steps=10):
     return made + [pts[-2]]
 
 
-def tube(points, mat, flat=1.0, face=None, around=14, name="tube", steps=10):
-    """A tapered tube; flat squeezes it towards face, a point it wraps."""
+def tube(points, mat, flat=1.0, face=None, around=14, name="tube", steps=10, line=.020):
+    """A tapered tube through (x, y, z, radius); flat squeezes it towards face, a point it wraps."""
     path = smooth_path(points, steps)
-    verts, faces = [], []
+    verts, faces, along_ = [], [], []
     for i, p in enumerate(path):
         at = p.to_3d()
         along = (path[min(i + 1, len(path) - 1)].to_3d() - path[max(i - 1, 0)].to_3d()).normalized()
@@ -159,512 +214,631 @@ def tube(points, mat, flat=1.0, face=None, around=14, name="tube", steps=10):
         for k in range(around):
             a = 2 * math.pi * k / around
             verts.append(at + side * math.cos(a) * r + up * math.sin(a) * r * flat)
+            along_.append(i / (len(path) - 1))
     for i in range(len(path) - 1):
         for k in range(around):
             a, b = i * around + k, i * around + (k + 1) % around
             faces.append((a, b, b + around, a + around))
     faces += [tuple(range(around))[::-1], tuple(range(len(verts) - around, len(verts)))]
-    return mesh(name, verts, faces, mat)
+    return mesh(name, verts, faces, mat, line, along_)
 
 
-# ---- head -----------------------------------------------------------------
-def skull(p):
-    """Unit sphere point to head surface: soft cheeks, small chin, flat face."""
-    x, y, z = p
-    low = max(0, -z)
-    wide = 1.0 + .07 * math.exp(-((z + .30) / .30) ** 2) - .36 * low ** 2.6
-    deep = .93 - .08 * low ** 2
-    if y < 0:
-        deep -= .06 * math.exp(-(x / .8) ** 2 - ((z + .05) / .5) ** 2)
-    at = Vector((x * wide, y * deep, z * (.96 if z > 0 else .88)))
-    if y < 0:
-        for cx, cz, w, h, out_ in ((-.50, -.42, .25, .20, .075), (.50, -.42, .25, .20, .085), (0, -.80, .17, .13, .07)):
-            at += Vector((x * .5, -1, -.1)) * out_ * math.exp(-((x - cx) / w) ** 2 - ((z - cz) / h) ** 2)
-    return at
+def tuft(points, width, mat, squeeze=.5, face=None, line=.018, root=.62):
+    """A lock of hair or a tongue of fire: fat near the root, sharp at the end."""
+    n = len(points) - 1
+    return tube([(*p, width * ((.62 if i else root) + 1.1 * (i / n) - 1.72 * (i / n) ** 2) if i < n else .001) for i, p in enumerate(points)],
+                mat, flat=squeeze, face=face, name="lock", line=line)
 
 
-bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=6)
-head = bpy.context.object
-for v in head.data.vertices:
-    v.co = skull(v.co)
-head.data.materials.append(FACE)
-
-EYES = {-1: Vector((-.375, -.635, -.10)), 1: Vector((.375, -.635, -.10))}
-R = .285
-parts = [head, ball((0, -.905, -.31), (.078, .075, .058), SKIN), ball((0, -.86, -.27), (.055, .06, .09), SKIN)]
-for s in (-1, 1):
-    ear = ball((s * 1.10, .0, -.13), (.075, .17, .235), SKIN)
-    ear.rotation_euler = (0, s * .22, s * -.75)
-    parts.append(ear)
-bpy.ops.object.select_all(action="DESELECT")
-for o in parts:
-    o.select_set(True)
-bpy.context.view_layer.objects.active = head
-bpy.ops.object.join()
-for kind, set_ in (("REMESH", {"mode": "VOXEL", "voxel_size": .018, "use_smooth_shade": True}), ("SMOOTH", {"factor": .6, "iterations": 14})):
-    m = head.modifiers.new(kind, kind)
-    for k, v in set_.items():
-        setattr(m, k, v)
-    bpy.ops.object.modifier_apply(modifier=kind)
-# eye sockets
-for v in head.data.vertices:
-    for c in EYES.values():
-        away = v.co - c
-        if away.length < R * 1.04 or (away.y < 0 and (away.x / .93) ** 2 + (away.z / .58) ** 2 < R ** 2):
-            v.co = c + away.normalized() * R * .88
-head.data.materials.clear(); head.data.materials.append(FACE)
-head.data.polygons.foreach_set("use_smooth", [True] * len(head.data.polygons))
-bpy.context.view_layer.update()
-
-
-def on_face(x, z, lift=0.0):
-    hit, at, normal, _ = head.ray_cast(Vector((x, -3, z)), Vector((0, 1, 0)))
-    return at + normal * lift if hit else Vector((x, -.8, z))
-
-
-def drawn(points, mat, lift=.0, flat=.5, name="drawn"):
-    return tube([(*on_face(x, z, lift), r) for x, z, r in points], mat, flat=flat, name=name)
-
-
-for s in (-1, 1):  # the fold inside the ear
-    fold = [(s * 1.10, -.150, .02, .006), (s * 1.19, -.150, .0, .014), (s * 1.215, -.125, -.12, .015), (s * 1.16, -.150, -.24, .008)]
-    tube(fold, FOLD, name="fold")
-
-# ---- eyes: ball, lids as strips of a slightly larger ball, lash line ---------
-def lids(side, upper, lower, tilt):
-    c, r = EYES[side], R * 1.05
-
-    def point(lon, lat, r=r):
-        if lat < 0:
-            r *= 1 - .03 * min(1, -lat / .5)
-        lat += tilt * math.sin(lon) * side
-        return c + Vector((math.sin(lon) * math.cos(lat), -math.cos(lon) * math.cos(lat), math.sin(lat))) * r
-
-    wide = math.radians(88)
-    for edge, end in ((upper, 1.45), (-lower, -1.45)):
-        verts, faces, n, m = [], [], 40, 14
-        for i in range(n + 1):
-            lon = -wide + 2 * wide * i / n
-            start = edge * math.cos(lon / wide * math.pi / 2) ** .62
-            for j in range(m + 1):
-                verts.append(point(lon, start + (end - start) * j / m))
-        for i in range(n):
-            for j in range(m):
-                a = i * (m + 1) + j
-                faces.append((a, a + 1, a + m + 2, a + m + 1) if edge < 0 else (a, a + m + 1, a + m + 2, a + 1))
-        lid = mesh("lid", verts, faces, SKIN)
-        thick = lid.modifiers.new("t", "SOLIDIFY"); thick.thickness = .022; thick.offset = 0
-        lid.modifiers.new("b", "BEVEL").width = .008
-    line = []
-    for i in range(13):
-        lon = -wide * .93 + 2 * wide * .93 * i / 12
-        t = (i / 12) if side > 0 else 1 - i / 12
-        line.append((*point(lon, upper * math.cos(lon / wide * math.pi / 2) ** .62, r * 1.015), .008 + .017 * math.sin(math.pi * min(1, t * .85 + .12))))
-    tube(line, HAIR, name="lash")
-    o = 1 if side > 0 else -1
-    for k, (lon, length) in enumerate(((1.12, .12), (1.3, .10))):
-        a = point(lon * o, upper * math.cos(lon / wide * math.pi / 2) ** .62, r * 1.02)
-        tube([(*a, .014), (*(a + Vector((o * length * .6, -.015, length * .3))), .009), (*(a + Vector((o * length, 0, length * .75))), .001)], HAIR)
-
-
-gaze = Vector((.10, -1, -.02))
-for s, up, low in ((-1, .50, .52), (1, .66, .54)) if mood == "smirk" else ((-1, .74, .56), (1, .74, .56)):
-    e = ball(EYES[s], R, EYE, "eye", 64)
-    e.rotation_euler = Vector((0, -1, 0)).rotation_difference(gaze).to_euler()
-    lids(s, up, low, .10)
-
-# ---- brows, mouth, freckles, flame mark --------------------------------------
-brows = {
-    "smirk": ([(-.10, .20), (-.24, .195), (-.44, .25), (-.64, .20)], [(.12, .30), (.26, .37), (.45, .46), (.66, .36)]),
-    "grin": ([(-.12, .30), (-.26, .38), (-.46, .42), (-.66, .30)], [(.12, .30), (.26, .38), (.46, .42), (.66, .30)]),
-    "lost": ([(-.10, .42), (-.24, .38), (-.44, .30), (-.62, .20)], [(.12, .30), (.26, .30), (.45, .25), (.62, .17)]),
-}
-for brow in brows[mood]:
-    drawn([(*p, r) for p, r in zip(brow, (.012, .038, .034, .006))], HAIR, .012, .6, "brow")
-
-
-def filled(shape, mat, lift, name):
-    """A flat patch on the face, for an open mouth and teeth."""
-    ring = [p.to_2d() for p in smooth_path([(*p, 0, 0) for p in shape + shape[:1]], 8)[:-1]]
-    middle = sum(ring, Vector((0, 0))) / len(ring)
-    verts, faces, n = [on_face(*middle, lift)], [], len(ring)
-    for k in range(1, 9):
-        verts += [on_face(*middle.lerp(p, k / 8), lift) for p in ring]
-    for i in range(n):
-        faces.append((0, 1 + i, 1 + (i + 1) % n))
-        for k in range(7):
-            a, b = 1 + k * n + i, 1 + k * n + (i + 1) % n
-            faces.append((a, a + n, b + n, b))
-    return mesh(name, verts, faces, mat)
-
-
-if mood == "smirk":
-    drawn([(-.17, -.555, .003), (-.08, -.578, .013), (.06, -.565, .016), (.19, -.505, .014), (.265, -.445, .004)], LIP, -.002, .5, "mouth")
-    drawn([(.255, -.47, .003), (.29, -.435, .010), (.30, -.395, .003)], LIP, -.004, .4, "dimple")
-elif mood == "grin":
-    filled([(-.25, -.44), (-.12, -.475), (.03, -.48), (.17, -.465), (.28, -.42), (.24, -.55), (.13, -.65), (0, -.68), (-.13, -.65), (-.22, -.56)], LIP, .004, "mouth")
-    filled([(-.20, -.468), (-.08, -.49), (.05, -.492), (.22, -.455), (.18, -.515), (.05, -.535), (-.08, -.532), (-.17, -.51)], material("teeth", "fff6ea", .25), .010, "teeth")
-    filled([(-.10, -.625), (0, -.585), (.10, -.62), (.06, -.655), (-.05, -.66)], material("tongue", "e8735f", .4), .010, "tongue")
-else:
-    drawn([(-.13, -.56, .004), (-.06, -.53, .014), (.02, -.555, .015), (.10, -.535, .014), (.16, -.56, .004)], LIP, -.002, .5, "mouth")
-for x, z in ((-.40, -.40), (-.31, -.44), (-.49, -.44), (-.41, -.49), (.42, -.41), (.34, -.45), (.51, -.44), (.43, -.50), (-.03, -.29), (.035, -.275)):
-    f = ball(on_face(x, z, -.004), (.015, .008, .013), FRECKLE, "freckle", 12)
-
-
-def flame(at, scale):
-    shape = [(0, 1), (.16, .62), (.40, .42), (.30, .05), (.42, -.10), (.20, -.52), (0, -.62), (-.24, -.50), (-.40, -.12), (-.22, .02), (-.32, .34), (-.10, .50)]
-    curve = [Vector((*p, 0, 0)) for p in shape]
-    curve = smooth_path(curve + curve[:1], 6)[:-1]
-    verts = [on_face(at[0] + p.x * scale, at[1] + p.y * scale, .010) for p in curve]
-    verts.append(on_face(at[0], at[1], .022))
-    n = len(curve)
-    mesh("flame", verts, [(n, i, (i + 1) % n) for i in range(n)], MARK)
-
-
-flame((0, .36), .10)
-
-# ---- hair ----------------------------------------------------------------------
-def scalp(lon, lat, r=1.0):
-    """lon 0 is the face, lat 90 the crown."""
-    p = Vector((math.sin(lon) * math.cos(lat), -math.cos(lon) * math.cos(lat), math.sin(lat)))
-    return skull(p) * r
-
-
-def hairline(lon):
-    a = abs(math.degrees(lon))
-    return math.radians(38 if a < 60 else max(-38, 45 - (a - 60) * 2.0))
-
-
-verts, faces, n, m = [], [], 96, 24
-for i in range(n):
-    lon = -math.pi + 2 * math.pi * i / n
-    for j in range(m + 1):
-        verts.append(scalp(lon, hairline(lon) + (math.pi / 2 - hairline(lon)) * j / m, 1.045 if j else 1.0))
-for i in range(n):
-    for j in range(m):
-        a, b = i * (m + 1) + j, ((i + 1) % n) * (m + 1) + j
-        faces.append((a, b, b + 1, a + 1))
-mesh("cap", verts, faces, HAIR)
-
-d = math.radians
-
-
-def lock(stops, width, flat=.45):
-    """A clump over the scalp: (lon, lat, height above it), in degrees."""
-    n = len(stops) - 1
-    pts = []
-    for i, (lon, lat, up) in enumerate(stops):
-        t = i / n
-        pts.append((*scalp(d(lon), d(lat), up), width * (.55 + .9 * t - 1.45 * t ** 2.4) if i < n else .001))
-    tube(pts, HAIR, flat=flat, face=(0, .1, 0), name="lock")
-
-
-# a messy fringe, parted off centre so the mark shows
-for lon0, lon1, end, w in ((14, -14, 30, .10), (10, -26, 19, .13), (4, -40, 15, .14), (-4, -54, 9, .14), (-14, -66, 2, .13),
-                           (18, 24, 33, .09), (22, 38, 24, .13), (28, 52, 17, .14), (36, 64, 8, .13), (15, 6, 34, .06),
-                           (12, 2, 27, .09), (20, 14, 26, .10), (6, -8, 26, .10), (30, 30, 27, .11)):
-    lock(((lon0 * 1.3, 74, 1.05), ((lon0 * 1.2 + lon1) / 2, 56, 1.12), (lon1 * .92, (56 + end) / 2, 1.13), (lon1 * 1.05, end, 1.07)), w)
-# sides, in front of the ears and behind, and the back
-for s in (-1, 1):
-    lock(((s * 58, 50, 1.05), (s * 66, 20, 1.09), (s * 69, -8, 1.07), (s * 62, -34, 1.06)), .10)
-for i in range(26):
-    lon = 106 + i * (148 / 25)
-    end = -46 + random.uniform(-9, 9)
-    lock(((lon, 40, 1.05), (lon, 8, 1.10), (lon + random.uniform(-4, 4), -24, 1.11), (lon + random.uniform(-9, 9), end, 1.16 + random.uniform(0, .12))), .15)
-for i in range(30):  # strokes over the cap towards each knot
-    s = 1 if i % 2 else -1
-    lon, lat = s * random.uniform(8, 175), random.uniform(28, 45) if i % 3 else 40
-    if abs(lon) > 62:
-        lock(((lon, lat, 1.05), ((lon + s * 52) / 2, 58, 1.085), (s * 58, 62, 1.08)), .10, .35)
-
-# two uneven knots, tied with torn cloth
-def knot(side, at, r, turns):
-    ball(at, (r * .9, r * .9, r * .86), HAIR, "knot")
-    axis = (Vector(at) - Vector((side * .25, .05, .2))).normalized()
-    u = axis.cross(Vector((0, 1, 0))).normalized(); v = axis.cross(u)
-    for k in range(5):
-        pts = []
-        for i in range(9):
-            t = i / 8
-            a = turns * t * math.pi * 2 + k * 2 * math.pi / 5
-            lat = -1.05 + 2.35 * t
-            p = Vector(at) + (u * math.cos(a) + v * math.sin(a)) * r * math.cos(lat) * 1.0 + axis * r * math.sin(lat)
-            pts.append((*p, r * (.30 * math.sin(math.pi * (.16 + .74 * t)) + .02)))
-        tube(pts, HAIR, flat=.6, face=at, name="coil")
-    for _ in range(5):  # ends that escaped
-        a = random.uniform(0, 6.28)
-        way = (u * math.cos(a) + v * math.sin(a)) * .75 + axis * random.uniform(.4, 1)
-        p = Vector(at) + way * r * .7
-        tube([(*p, r * .14), (*(p + way * r * .55 + Vector((0, 0, .03))), r * .09), (*(p + way * r * 1.0 + Vector((side * .05, 0, -.02))), .001)], HAIR)
-    base = Vector(at) - axis * r * .86
-    for lift, tilt in ((0, .0), (.06, .10), (-.05, -.08)):
-        ring = [(*(base + axis * (lift + tilt * math.sin(i / 12 * 2 * math.pi)) + (u * math.cos(i / 12 * 2 * math.pi) + v * math.sin(i / 12 * 2 * math.pi)) * r * .70), r * .13) for i in range(13)]
-        tube(ring, BAND, flat=.7, face=base, name="tie")
-    return base, axis
-
-
-def ribbon(points, width, mat=BAND, twist=0.0, torn=True):
-    path = smooth_path([(*p, width) for p in points], 12)
-    verts, faces, n = [], [], 6
+def ribbon(points, width, mat=None, twist=0.0, line=.020):
+    """A long strip of cloth that narrows to a point like a tongue of fire."""
+    path = smooth_path(points, 14)
+    verts, faces, along_, n = [], [], [], 6
     for i, p in enumerate(path):
-        along = (path[min(i + 1, len(path) - 1)].to_3d() - path[max(i - 1, 0)].to_3d()).normalized()
-        side = along.cross(Vector((math.sin(twist * i / len(path)), -1, .25))).normalized()
-        w = width * (.55 + .45 * min(1, i / 10))
+        t_ = i / (len(path) - 1)
+        along = (path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]).normalized()
+        turn = twist * math.sin(t_ * math.pi * 3)
+        side = along.cross(Vector((math.sin(turn), -math.cos(turn), .3))).normalized()
+        w = width * (.45 + .55 * min(1, t_ * 6)) * min(1, (1 - t_) * 5 + .04)
         for k in range(n + 1):
             t = k / n - .5
-            tear = along * random.uniform(-.05, .07) if torn and i == len(path) - 1 else Vector()
-            verts.append(p.to_3d() + side * t * 2 * w + tear + along.cross(side) * .02 * math.sin(k * 1.4 + i * .25))
+            verts.append(p + side * t * 2 * w + along.cross(side) * w * .35 * math.sin(t * 5 + i * .16))
+            along_.append(t_)
     for i in range(len(path) - 1):
         for k in range(n):
             a = i * (n + 1) + k
             faces.append((a, a + 1, a + n + 2, a + n + 1))
-    o = mesh("ribbon", verts, faces, mat)
-    o.modifiers.new("t", "SOLIDIFY").thickness = .014
-    s = o.modifiers.new("s", "SUBSURF"); s.levels = s.render_levels = 2
-    return o
+    o = mesh("ribbon", verts, faces, mat or SASH, 0, along_)
+    m = o.modifiers.new("t", "SOLIDIFY"); m.thickness, m.offset = .02, 0
+    return outline(o, line)
 
 
-base, _ = knot(-1, (-.72, .06, 1.02), .36, .55)
-ribbon([base + Vector((-.14, -.22, .02)), base + Vector((-.36, -.32, -.02)), base + Vector((-.52, -.30, -.22)), base + Vector((-.70, -.26, -.30))], .075)
-ribbon([base + Vector((-.14, -.22, 0)), base + Vector((-.30, -.36, -.14)), base + Vector((-.40, -.36, -.40))], .06)
-base, _ = knot(1, (.66, .08, .98), .29, -.6)
-ribbon([base + Vector((.12, -.20, .02)), base + Vector((.34, -.30, .06)), base + Vector((.55, -.28, -.08)), base + Vector((.80, -.24, -.06))], .07)
-ribbon([base + Vector((.12, -.20, 0)), base + Vector((.27, -.34, -.14)), base + Vector((.34, -.34, -.38))], .055)
-
-HEAD = list(scene.collection.objects)
-neck = bpy.data.objects.new("neck", None)
-neck.location = (0, .05, -.80)
-scene.collection.objects.link(neck)
-bpy.context.view_layer.update()
-for o in HEAD:
-    o.parent, o.matrix_parent_inverse = neck, neck.matrix_world.inverted()
-
-# ---- body ------------------------------------------------------------------
-GI = material("jacket", "a3161c", .85, sheen=.5)
-TRIM = material("trim", "e0a02a", .45, metal=.6)
-PANTS = material("pants", "2a2238", .85, sheen=.3)
-SASH = material("sash", "d01a20", .55, sheen=.6)
-
-
-def lathe(rings, mat, name, around=64, gap=None):
-    """Rings of (z, half width, half depth, y); gap leaves the front open by that many degrees at each."""
-    verts, faces = [], []
-    rows = []
-    path = smooth_path(rings, 8)
-    gaps = smooth_path([(g, 0, 0, 0) for g in gap], 8) if gap else None
-    for i, (z, w, dep, y) in enumerate(path):
-        half = math.radians(gaps[i][0]) if gap else 0
-        for k in range(around + 1):
-            a = half + (2 * math.pi - 2 * half) * k / around
-            verts.append(Vector((math.sin(a) * w, y - math.cos(a) * dep, z)))
-    for i in range(len(path) - 1):
-        for k in range(around):
-            a = i * (around + 1) + k
-            faces.append((a, a + 1, a + around + 2, a + around + 1))
-    return mesh(name, verts, faces, mat)
+def petal(at, way, out_, length, width, curl=.35, mat=None):
+    """A lotus petal from at, growing along way, its back to out_, its tip turned out."""
+    way, out_ = Vector(way).normalized(), Vector(out_).normalized()
+    side = way.cross(out_).normalized(); out_ = side.cross(way).normalized()
+    verts, faces, along_, n, m = [], [], [], 18, 10
+    for i in range(n + 1):
+        t = i / n
+        w = width * (math.sin(math.pi * min(1, t * .62 + .19)) ** .8) * (1 - t ** 3.2) + .002
+        for k in range(m + 1):
+            u = 2 * k / m - 1
+            verts.append(Vector(at) + way * length * t + side * u * w + out_ * (length * curl * (t ** 3 - .35 * math.sin(math.pi * t) * -1) - .35 * w * u * u))
+            along_.append(min(1, t + .22 * abs(u) ** 3))
+    for i in range(n):
+        for k in range(m):
+            a = i * (m + 1) + k
+            faces.append((a, a + 1, a + m + 2, a + m + 1))
+    o = mesh("petal", verts, faces, mat or PETAL, 0, along_)
+    s = o.modifiers.new("t", "SOLIDIFY"); s.thickness, s.offset = .03, 0
+    return outline(o, .018)
 
 
-def shell(o, thick):
-    m = o.modifiers.new("t", "SOLIDIFY"); m.thickness = thick; m.offset = 1
-    m = o.modifiers.new("b", "BEVEL"); m.width = thick * .4; m.segments = 3
-    return o
-
-
-def merge(objs, voxel=.016, turns=10):
+def merge(objs, voxel=.016, turns=8, line=.020):
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs:
         o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]
     bpy.ops.object.join()
     o = bpy.context.object
-    m = o.modifiers.new("r", "REMESH"); m.mode = "VOXEL"; m.voxel_size = voxel; m.use_smooth_shade = True
-    m = o.modifiers.new("s", "SMOOTH"); m.factor = .6; m.iterations = turns
-    return o
+    m = o.modifiers.new("r", "REMESH"); m.mode, m.voxel_size, m.use_smooth_shade = "VOXEL", voxel, True
+    m = o.modifiers.new("s", "SMOOTH"); m.factor, m.iterations = .6, turns
+    return outline(o, line)
 
 
-def hand(at, way, palm, curl=.9, thumb=1, size=1.0):
+def ring_round(at, along, r, count=16):
+    along = Vector(along).normalized()
+    u = along.cross(Vector((0, 1, .1))).normalized(); v = along.cross(u)
+    return [Vector(at) + (u * math.cos(a) + v * math.sin(a)) * r for a in [i * 2 * math.pi / count for i in range(count + 1)]]
+
+
+def cuff(at, along, r, thick, mat):
+    return tube([(*p, thick) for p in ring_round(at, along, r)], mat, name="cuff", steps=4, line=.016)
+
+
+# ---- head ----------------------------------------------------------------------
+def skull(p):
+    """Unit sphere to an anime head: round above, a narrow jaw, a small sharp chin."""
+    x, y, z = p
+    low = max(0, -z)
+    wide = .93 * (1 - .40 * low ** 1.9) + .035 * math.exp(-((z + .30) / .22) ** 2)
+    deep = 1.0 if y > 0 else .93
+    at = Vector((x * wide, y * deep, z * (1.0 if z > 0 else 1.06)))
+    if y < 0:
+        at.y -= .20 * low ** 2.2 * (1 - x * x)
+    return at
+
+
+bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=6)
+head = bpy.context.object
+head.name = "face"
+for v in head.data.vertices:
+    v.co = skull(v.co)
+    nose = math.exp(-(v.co.x / .055) ** 2 - ((v.co.z + .43) / (.12 if v.co.z > -.43 else .045)) ** 2)
+    if v.co.y < 0:
+        v.co.y -= .05 * nose
+head.data.materials.append(FACE)
+bpy.ops.object.shade_smooth()
+bpy.context.view_layer.update()
+
+
+def bare(o):
+    """The shape without its outline, to lay things on."""
+    return BVHTree.FromPolygons([v.co.copy() for v in o.data.vertices], [tuple(p.vertices) for p in o.data.polygons])
+
+
+def on(tree, x, z, lift=0.0):
+    at, normal, _, _ = tree.ray_cast(Vector((x, -6, z)), Vector((0, 1, 0)))
+    return at - normal * lift * math.copysign(1, normal.y) if at else Vector((x, -.8, z))
+
+
+FRONT = bare(head)
+
+
+outline(head, .024)
+FLAT = {}
+
+
+def paint(color):
+    if color not in FLAT:
+        FLAT[color] = flat("flat " + color, color)
+    return FLAT[color]
+
+
+def patch(shape, mat, lift, name="patch", steps=8, sharp=False):
+    """A flat shape lying on the face."""
+    ring = [Vector(p) for p in shape] if sharp else [p for p in smooth_path([(*p, 0) for p in shape + shape[:1]], steps)[:-1]]
+    ring = [Vector((p[0], p[1])) for p in ring]
+    middle = sum(ring, Vector((0, 0))) / len(ring)
+    verts, faces, n, deep = [on(FRONT, *middle, lift)], [], len(ring), 7
+    for k in range(1, deep + 1):
+        verts += [on(FRONT, *middle.lerp(p, k / deep), lift) for p in ring]
+    for i in range(n):
+        faces.append((0, 1 + i, 1 + (i + 1) % n))
+        for k in range(deep - 1):
+            a, b = 1 + k * n + i, 1 + k * n + (i + 1) % n
+            faces.append((a, a + n, b + n, b))
+    return mesh(name, verts, faces, mat, 0)
+
+
+def stroke(points, color, lift=.012, name="stroke"):
+    """A brush line on the face through (x, z, half width)."""
+    path = smooth_path(points, 10)
+    verts, faces = [], []
+    for i, p in enumerate(path):
+        way = (path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]).to_2d().normalized()
+        side = Vector((-way.y, way.x)) * max(p[2], .001)
+        verts += [on(FRONT, p.x + side.x * k, p.y + side.y * k, lift) for k in (-1, 0, 1)]
+    for i in range(len(path) - 1):
+        a = i * 3
+        faces += [(a, a + 1, a + 4, a + 3), (a + 1, a + 2, a + 5, a + 4)]
+    return mesh(name, verts, faces, paint(color), 0)
+
+
+# how far each eye is open, brows as (inner, middle, peak, outer) heights over the eye
+MOODS = {
+    "smirk": ((.74, 1.0), ((.20, .19, .20, .13), (.21, .30, .36, .26))),
+    "grin": ((1.05, 1.05), ((.20, .29, .33, .23), (.20, .29, .33, .23))),
+    "lost": ((1.12, 1.12), ((.36, .33, .27, .17), (.30, .28, .23, .14))),
+    "fierce": ((.86, .86), ((.13, .20, .30, .27), (.13, .20, .30, .27))),
+}
+EYE_AT = (.365, -.19)
+BIG = 1.22
+UPPER = [(-.185, -.075), (-.12, .055), (.0, .130), (.115, .120), (.205, .040)]
+LOWER = [(.165, -.075), (.06, -.135), (-.08, -.130)]
+
+
+def inside(center, ring, rx, rz, count=40, turn=0.0):
+    """An ellipse cut off where the eye ends."""
+    made = []
+    for i in range(count):
+        a = 2 * math.pi * i / count
+        way = Vector((math.cos(a) * rx, math.sin(a) * rz))
+        reach = 1.0
+        for p, q in zip(ring, ring[1:] + ring[:1]):
+            e = q - p
+            cross = way.x * e.y - way.y * e.x
+            if abs(cross) < 1e-9:
+                continue
+            w = p - center
+            t, u = (w.x * e.y - w.y * e.x) / cross, (w.x * way.y - w.y * way.x) / cross
+            if t > 0 and 0 <= u <= 1:
+                reach = min(reach, t)
+        made.append(center + way * reach)
+    return made
+
+
+def eyes(gaze):
+    made = []
+    for i, s in enumerate((-1, 1)):
+        wide = MOODS[mood][0][i]
+        place = lambda x, z: (EYE_AT[0] * s + x * BIG * s, EYE_AT[1] + z * BIG)
+        upper = [place(x, z * wide if z > 0 else z) for x, z in UPPER]
+        lower = [place(x, z) for x, z in LOWER]
+        ring = [Vector((p[0], p[1])) for p in smooth_path([(*p, 0) for p in upper], 8) + smooth_path([(*p, 0) for p in [upper[-1], *lower, upper[0]]], 8)[1:-1]]
+        made.append(patch(ring, paint("fffaf2"), .010, "white", sharp=True))
+        c = Vector(place(-.004, -.006)) + Vector(gaze)
+        glow = mood == "fierce"
+        for rx, rz, dx, dz, color, lift in (
+                (.128, .150, 0, 0, "3a0f1c", .013), (.110, .132, 0, 0, "ff5a1a" if glow else "b8380f", .016), (.098, .090, 0, -.036, "ffb01f", .019),
+                (.066, .044, 0, -.072, "ffe98a", .022), (.044, .078, 0, .010, "fff2b0" if glow else "24101f", .025)):
+            made.append(patch(inside(c + Vector((dx, dz)) * BIG, ring, rx * BIG, rz * BIG), paint(color), lift, "iris", sharp=True))
+        shade = ring[:33] + [Vector((p.x, p.y - .045 * math.sin(math.pi * k / 32))) for k, p in reversed(list(enumerate(ring[:33])))]
+        verts = [on(FRONT, *p, .028) for p in shade]
+        made.append(mesh("lidshade", verts, [(k, k + 1, 64 - k, 65 - k) for k in range(32)], paint("7a4a68" if not glow else "8f1026"), 0))
+        for dx, dz, r in ((-.048, .062, .036), (.050, -.060, .017)):  # both glints on the same side, as one lamp would
+            made.append(patch(inside(c + Vector((dx, dz * min(1, wide))) * BIG, ring, r * BIG, r * 1.2 * BIG, 20), paint("ffffff"), .032, "glint", sharp=True))
+        lash = [(*p, r) for p, r in zip(upper, (.012, .029, .038, .039, .026))] + [(*place(.232, .052 * wide), .003)]
+        made.append(stroke(lash, "1d1024", .036, "lash"))
+        made.append(stroke([(*place(.165, -.072), .013), (*place(.09, -.125), .008), (*place(.0, -.140), .002)], "1d1024", .036, "lash"))
+        made.append(stroke([(*place(-.10, .115 * wide + .012), .001), (*place(.02, .185 * wide), .007), (*place(.15, .165 * wide), .002)], "b0605a", .012, "crease"))
+    return made
+
+
+GAZE = {"smirk": (.052, .004), "lost": (-.02, .05)}.get(mood, (0, 0))
+eye_parts = eyes(GAZE)
+for s, heights in zip((-1, 1), MOODS[mood][1]):
+    stroke([(s * x, EYE_AT[1] + h, r) for x, h, r in zip((.12, .27, .47, .68), [h + .055 for h in heights], (.040, .062, .048, .003))], "1d1024", .030, "brow")
+stroke([(.022, -.425, .002), (.034, -.455, .016), (.004, -.475, .003)], "d98270", .010, "nose")
+for s in (-1, 1):  # a flush of three quick strokes
+    for k in range(3):
+        x = s * (.44 + .065 * k)
+        stroke([(x - s * .015, -.425, .002), (x + s * .004, -.395, .008), (x + s * .022, -.365, .002)], "f0826e", .010, "flush")
+
+WHITE, DARK, TONGUE = "fffaf2", "5a1426", "f0685e"
+if mood == "smirk":
+    stroke([(-.13, -.680, .002), (-.03, -.700, .011), (.10, -.690, .013), (.215, -.630, .012), (.262, -.580, .003)], "3a0f1c", .012, "mouth")
+    patch([(.115, -.688), (.185, -.655), (.158, -.745)], paint("3a0f1c"), .013, "fang", sharp=True)
+    patch([(.124, -.690), (.177, -.665), (.156, -.728)], paint(WHITE), .017, "fang", sharp=True)
+elif mood in ("grin", "fierce"):
+    z = -.02 if mood == "fierce" else 0
+    mouth = [(-.215, -.590 + z), (-.10, -.620), (.03, -.628), (.15, -.610), (.265, -.545 + z), (.225, -.690), (.12, -.800), (0, -.830), (-.12, -.775), (-.19, -.68)]
+    patch([(x * 1.07 + .0, (y + .69) * 1.10 - .69) for x, y in mouth], paint("1d1024"), .010, "lips")
+    patch(mouth, paint(DARK), .013, "mouth")
+    patch([(-.10, -.755), (0, -.725), (.11, -.750), (.09, -.795), (0, -.815), (-.08, -.785)], paint(TONGUE), .017, "tongue")
+    patch([(-.195, -.603 + z), (-.10, -.628), (.03, -.636), (.15, -.618), (.245, -.562 + z), (.215, -.628), (.14, -.668), (.03, -.680), (-.09, -.672), (-.17, -.645)], paint(WHITE), .018, "teeth")
+    for x, w in ((.165, .034), *(((-.125, .030),) if mood == "fierce" else ())):
+        patch([(x - w, -.655), (x + w, -.640), (x + .004, -.735)], paint(WHITE), .019, "fang", sharp=True)
+else:
+    stroke([(-.12, -.700, .002), (-.06, -.672, .011), (.01, -.695, .012), (.08, -.672, .011), (.14, -.700, .002)], "3a0f1c", .012, "mouth")
+
+
+def mark(at, scale):
+    shape = [(0, 1.1), (.10, .55), (.42, .60), (.34, .1), (.40, -.30), (0, -.75), (-.40, -.30), (-.34, .1), (-.42, .60), (-.10, .55)]
+    patch([(at[0] + x * scale, at[1] + z * scale) for x, z in shape], paint("d9201c"), .012, "mark", 5)
+    patch([(at[0] + x * scale * .45, at[1] - .025 + z * scale * .45) for x, z in shape], paint("ffc02e"), .016, "mark", 5)
+
+
+mark((-.03, .265), .125)
+for s in (-1, 1):
+    ear = ball((s * .925, .06, -.20), (.07, .15, .22), SKIN, "ear")
+    ear.rotation_euler = (.15, s * .25, s * -.55)
+    tube([(s * .955, -.05, -.10, .004), (s * 1.0, -.055, -.13, .010), (s * .99, -.045, -.26, .004)], paint("c9705f"), line=0)
+    bpy.ops.mesh.primitive_torus_add(location=(s * .96, -.02, -.50), rotation=(math.pi / 2, 0, s * .5), major_radius=.085, minor_radius=.018)
+    bpy.context.object.data.materials.append(GOLD); outline(bpy.context.object, .014)
+
+
+# ---- hair ------------------------------------------------------------------------
+def scalp(lon, lat, r=1.0):
+    """lon 0 is the face, lat 90 the crown, in degrees."""
+    lon, lat = math.radians(lon), math.radians(lat)
+    return skull(Vector((math.sin(lon) * math.cos(lat), -math.cos(lon) * math.cos(lat), math.sin(lat)))) * r
+
+
+verts, faces, n, m = [], [], 72, 16
+for i in range(n):
+    lon = -180 + 360 * i / n
+    low = 47 if abs(lon) < 50 else max(-42, 47 - (abs(lon) - 50) * 1.9)
+    verts += [scalp(lon, low + (90 - low) * j / m, 1.06 if j else 1.0) for j in range(m + 1)]
+for i in range(n):
+    for j in range(m):
+        a, b = i * (m + 1) + j, ((i + 1) % n) * (m + 1) + j
+        faces.append((a, b, b + 1, a + 1))
+mesh("cap", verts, faces, HAIR, .02, [.6] * len(verts))
+
+
+def lock(stops, width, mat=HAIR, squeeze=.42):
+    tuft([scalp(lon, lat, up) for lon, lat, up in stops], width, mat, squeeze, (0, .1, 0))
+
+
+# the fringe: a few big blades, parted round the mark
+for stops, w in ((((24, 78, 1.08), (-2, 58, 1.19), (-23, 33, 1.24), (-30, 3, 1.18)), .23),
+                 (((10, 80, 1.08), (-24, 58, 1.18), (-45, 30, 1.22), (-55, -6, 1.19)), .24),
+                 (((-20, 76, 1.08), (-48, 54, 1.16), (-66, 24, 1.17), (-70, -16, 1.16)), .20),
+                 (((14, 76, 1.09), (6, 58, 1.21), (-6, 40, 1.24), (-13, 24, 1.20)), .12),
+                 (((16, 78, 1.08), (22, 58, 1.20), (25, 34, 1.25), (15, 6, 1.20)), .20),
+                 (((22, 78, 1.08), (36, 56, 1.18), (46, 30, 1.23), (45, -3, 1.20)), .23),
+                 (((36, 76, 1.08), (56, 52, 1.16), (66, 24, 1.18), (68, -10, 1.16)), .20)):
+    lock(stops, w)
+for s in (-1, 1):  # blades by the ears, flicked out
+    lock(((s * 60, 52, 1.05), (s * 73, 18, 1.15), (s * 77, -14, 1.17), (s * 70, -40, 1.16)), .15)
+    lock(((s * 74, 48, 1.05), (s * 88, 14, 1.14), (s * 94, -16, 1.22), (s * 92, -22, 1.62)), .24, EMBER)
+    lock(((s * 80, 40, 1.05), (s * 98, 4, 1.14), (s * 100, -26, 1.26), (s * 96, -34, 1.72)), .23, EMBER)
+for i in range(13):  # the back, thrown out in points
+    lon = 104 + i * 152 / 12
+    out_ = 1.22 + .12 * (i % 3)
+    lock(((lon, 46, 1.04), (lon, 10, 1.12), (lon + 4 * (i % 2 * 2 - 1), -24, 1.22), (lon + 9 * (i % 2 * 2 - 1), -40, out_ + .30)), .30, EMBER)
+for i in range(22):  # drawn up to the knots
+    s = 1 if i % 2 else -1
+    lon = s * (14 + 7.6 * i)
+    if abs(lon) > 60:
+        lock(((lon, 30, 1.05), ((lon + s * 50) / 2 + s * 14, 52, 1.09), (s * 74, 64, 1.12)), .15, HAIR, .3)
+
+
+def knot(side, at, r):
+    """A tied knot of hair whose ends stand up like flames."""
+    at = Vector(at)
+    axis = (at - Vector((side * .18, .05, .05))).normalized()
+    u = axis.cross(Vector((0, 1, 0))).normalized(); v = axis.cross(u)
+    ball(at, (r, r, r * .92), HAIR, "knot")
+    for k in range(6):
+        a0, pts = k * math.pi / 3, []
+        for i in range(8):
+            t = i / 7
+            a, lat = a0 + side * t * 2.6, -1.1 + 2.3 * t
+            pts.append((*(at + (u * math.cos(a) + v * math.sin(a)) * r * 1.02 * math.cos(lat) + axis * r * math.sin(lat)), r * (.36 * math.sin(math.pi * (.14 + .76 * t)) + .02)))
+        tube(pts, HAIR, flat=.55, face=at, name="coil", line=.016)
+    tall = 1.55 if STORM else 1.0
+    for a, lean, long in ((.3, .35, 1.0), (1.4, 1.0, .85), (2.5, .9, .95), (3.6, 1.1, .75), (4.6, .9, .9), (5.6, .8, .8)):
+        out_ = u * math.cos(a) + v * math.sin(a)
+        way = (axis + out_ * lean).normalized()
+        p, up = at + axis * r * .55 + out_ * r * .35, Vector((side * -.10, 0, .30))
+        tuft([p, p + way * r * .8 * long * tall, p + (way * 1.5 + up) * r * long * tall, p + (way * 1.9 + up * 2.2 + Vector((side * .5, 0, 0))) * r * long * tall], r * .52, EMBER, .7)
+    base = at - axis * r * .80
+    for lift in (-.05, .04):
+        cuff(base + axis * lift, axis, r * .80, r * .17, RED)
+    return base, axis
+
+
+for s, r in ((-1, .33), (1, .30)):
+    base, axis = knot(s, (s * .64, .10, .98), r)
+    p = base + Vector((s * .22, -.16, 0))
+    ribbon([p, p + Vector((s * .28, -.04, .02)), p + Vector((s * .46, 0, -.20)), p + Vector((s * .74, 0, -.26)), p + Vector((s * .92, 0, -.52))], .075, RED, .5, .016)
+    ribbon([p, p + Vector((s * .16, -.08, -.16)), p + Vector((s * .34, 0, -.42)), p + Vector((s * .36, 0, -.72))], .062, RED, .4, .016)
+
+HEAD = list(scene.collection.objects)
+neck = bpy.data.objects.new("neck", None)
+neck.location = (0, .08, -.86)
+scene.collection.objects.link(neck)
+bpy.context.view_layer.update()
+for o in HEAD:
+    o.parent, o.matrix_parent_inverse = neck, neck.matrix_world.inverted()
+
+
+# ---- body --------------------------------------------------------------------------
+def lathe(rings, mat, name, around=48, line=.022):
+    """Rings of (z, half width, half depth, x, y)."""
+    path, verts, faces = smooth_path(rings, 8), [], []
+    for z, w, deep, x, y in path:
+        verts += [Vector((x + math.sin(a) * w, y - math.cos(a) * deep, z)) for a in [2 * math.pi * k / around for k in range(around)]]
+    for i in range(len(path) - 1):
+        for k in range(around):
+            a, b = i * around + k, i * around + (k + 1) % around
+            faces.append((a, b, b + around, a + around))
+    faces += [tuple(range(around)), tuple(range(len(verts) - around, len(verts)))]
+    return mesh(name, verts, faces, mat, line)
+
+
+def hand(at, way, palm, curl=.9, thumb=1, size=1.35):
     """A fist or open hand: way is where the fingers go, palm where it faces."""
     way, palm = Vector(way).normalized(), Vector(palm).normalized()
-    side = way.cross(palm).normalized()
+    side = way.cross(palm).normalized(); palm = side.cross(way).normalized() * (1 if side.cross(way).dot(palm) > 0 else -1)
     at = Vector(at)
-    bits = [ball(at + way * .07 * size, (.105 * size,) * 3, SKIN, "palm", 24)]
+    bits = [ball(at + way * .07 * size + side * k * .035 * size, (.085 * size,) * 3, SKIN, "palm", 20, 0) for k in (-1, 1)]
     for k in range(4):
-        root = at + way * .13 * size + side * (k - 1.5) * .056 * size
-        p, dir_, pts = root, way.copy(), []
+        p, dir_, pts = at + way * .12 * size + side * (k - 1.5) * .054 * size, way.copy(), []
         for j in range(4):
-            pts.append((*p, (.036 - .003 * j) * size))
-            p = p + dir_ * (.062 if j else .05) * size
+            pts.append((*p, (.033 - .003 * j) * size))
+            p = p + (dir_ + side * (k - 1.5) * (.16 if curl < .4 else 0)) * (.066 if j else .05) * size
             dir_ = (dir_ * math.cos(curl) + palm * math.sin(curl)).normalized()
-            palm_ = palm
-        bits.append(tube(pts, SKIN, around=12))
+        bits.append(tube(pts, SKIN, around=12, line=0))
     t = at + side * thumb * .085 * size + way * .02 * size
-    bits.append(tube([(*t, .04 * size), (*(t + side * thumb * .05 * size + way * .06 * size + palm * .03 * size), .037 * size), (*(t + side * thumb * .02 * size + way * .13 * size + palm * .08 * size), .030 * size)], SKIN, around=12))
+    bits.append(tube([(*t, .038 * size), (*(t + (side * thumb * .05 + way * .06 + palm * .03) * size), .035 * size), (*(t + (side * thumb * .02 + way * .13 + palm * .08) * size), .026 * size)], SKIN, around=12, line=0))
     return bits
 
 
-def cuff(points, mat, r):
-    return tube([(*p, r) for p in points], mat, name="cuff")
-
-
-chest = lathe([(-.80, .13, .13, .06), (-1.0, .15, .14, .06), (-1.10, .34, .20, .06), (-1.35, .38, .25, .04), (-1.68, .37, .27, .02), (-1.95, .40, .28, .02)], SKIN, "chest")
-gi = lathe([(-1.035, .20, .185, .07), (-1.12, .41, .245, .06), (-1.38, .445, .30, .04), (-1.68, .425, .32, .02), (-1.90, .45, .335, .02)], GI, "gi", gap=[34, 24, 17, 10, 9])
-shell(gi, .035)
-shirt = lathe([(-.98, .185, .175, .06), (-1.10, .355, .215, .06), (-1.35, .40, .27, .04), (-1.68, .385, .29, .02), (-1.95, .41, .30, .02)], material("shirt", "2a2238", .9), "shirt")
-shell(shirt, .012)
-n = 65
-rows = [gi.data.vertices[i * n].co.copy() for i in range(len(gi.data.vertices) // n)]
-other = [gi.data.vertices[i * n + n - 1].co.copy() for i in range(len(gi.data.vertices) // n)]
-collar = [gi.data.vertices[k].co.copy() for k in range(0, n, 4)]
-edge = rows[::-1][::3] + collar[1:-1] + other[::3]
-tube([(*(p + Vector((0, -.02, 0))), .030) for p in edge], TRIM, name="trim", steps=4)
-hips = lathe([(-1.84, .43, .315, .02), (-2.02, .47, .34, .02), (-2.16, .46, .34, .02), (-2.26, .30, .26, .02)], PANTS, "hips")
-wrap = [(math.sin(a) * .475, .02 - math.cos(a) * .35, -1.90 + .012 * math.sin(3 * a)) for a in [i * 2 * math.pi / 24 for i in range(25)]]
-for dz in (-.05, .0, .05):
-    tube([(x, y, z + dz, .040) for x, y, z in wrap], SASH, flat=.7, name="belt", steps=3)
-ball((.13, -.36, -1.90), (.085, .06, .08), SASH, "belt knot")
-ribbon([(.13, -.40, -1.92), (.20, -.45, -2.10), (.17, -.46, -2.32), (.25, -.46, -2.50)], .065, SASH)
-ribbon([(.13, -.40, -1.92), (.07, -.45, -2.08), (.09, -.47, -2.26)], .055, SASH)
+def arm(shoulder, elbow, wrist, way, palm, curl, thumb, petals=True):
+    shoulder, elbow, wrist = map(Vector, (shoulder, elbow, wrist))
+    w = Vector(way).normalized()
+    s = 1 if shoulder.x > 0 else -1
+    merge([tube([(*(shoulder - Vector((s * .16, 0, .02))), .15), (*shoulder, .165), (*shoulder.lerp(elbow, .5), .145), (*elbow, .115), (*elbow.lerp(wrist, .35), .125), (*wrist, .078), (*(wrist + w * .06), .08)], SKIN, around=20, line=0)]
+          + hand(wrist + w * .03, way, palm, curl, thumb), .014, 5)
+    up, fore = (elbow - shoulder).normalized(), (wrist - elbow).normalized()
+    at = shoulder.lerp(elbow, .62)
+    cuff(at, up, .150, .034, GOLD); cuff(at + up * .07, up, .143, .018, GOLD)
+    for k in range(5):  # cloth wound round the wrist
+        t = .50 + .10 * k
+        cuff(elbow.lerp(wrist, t), fore + Vector((0, 0, .12 * (-1) ** k)), .118 - .008 * k, .036, RED)
+    if petals:  # three lotus petals over the shoulder
+        for turn, long in ((.50, .50), (-.62, .56), (-.08, .66)):
+            out_ = Vector((s * .75, turn * 1.2 - .25, .55))
+            petal(shoulder + Vector((-s * .10, turn * .14, .16 + (.03 if turn == -.08 else 0))), up + Vector((s * .35, turn * .45, .18)), out_, long, .25, .20)
 
 
 def leg(hip, knee, ankle, toe):
     hip, knee, ankle, toe = map(Vector, (hip, knee, ankle, toe))
-    mid = knee.lerp(ankle, .30)
-    tube([(*hip, .22), (*hip.lerp(knee, .55), .225), (*knee, .20), (*mid, .185)], PANTS, around=28, name="pants")
-    along = (ankle - knee).normalized()
-    u = along.cross(Vector((0, 1, .1))).normalized(); v = along.cross(u)
-    ring = [mid + (u * math.cos(a) + v * math.sin(a)) * .185 for a in [i * 2 * math.pi / 14 for i in range(15)]]
-    cuff(ring, TRIM, .026)
-    way = (toe - ankle).normalized()
-    side = way.cross(Vector((0, 0, 1))).normalized()
-    bits = [tube([(*knee, .10), (*mid, .115), (*knee.lerp(ankle, .7), .10), (*ankle, .085)], SKIN, around=20),
-            tube([(*(ankle - way * .08 + Vector((0, 0, -.04))), .085), (*(ankle + way * .06 + Vector((0, 0, -.05))), .10), (*toe, .085)], SKIN, around=20, flat=.8)]
+    shin = (ankle - knee).normalized()
+    tube([(*hip, .30), (*hip.lerp(knee, .5), .315), (*knee, .265), (*knee.lerp(ankle, .28), .29), (*knee.lerp(ankle, .50), .20), (*knee.lerp(ankle, .56), .14)], NIGHT, around=28, name="trousers", line=.022)
     for k in range(5):
-        c = toe + side * (k - 2) * .042 + way * (.075 - .012 * abs(k - 1.5))
-        bits.append(ball(c, (.034 if k else .036,) * 3, SKIN, "toe", 16))
-    merge(bits, .013, 5)
+        cuff(knee.lerp(ankle, .54 + .085 * k), shin + Vector((.12 * (-1) ** k, 0, 0)), .135 - .009 * k, .038, RED)
+    cuff(ankle - shin * .02, shin, .115, .028, GOLD)
+    flat_ = (toe - ankle); way = flat_.normalized()
+    side = way.cross(Vector((0, 0, 1))).normalized()
+    bits = [tube([(*knee.lerp(ankle, .8), .09), (*ankle, .095)], SKIN, around=16, line=0),
+            tube([(*(ankle - way * .10 + Vector((0, 0, -.06))), .10), (*(ankle + way * .08 + Vector((0, 0, -.05))), .125), (*toe, .105)], SKIN, around=20, flat=.8, line=0)]
+    for k in range(5):
+        c = toe + side * (k - 2) * .055 + way * (.095 - .014 * abs(k - 1.5))
+        bits.append(ball(c, .046, SKIN, "toe", 14, 0))
+    merge(bits, .016, 4)
 
 
-def arm(shoulder, elbow, wrist, way, palm, curl, thumb):
-    shoulder, elbow, wrist = map(Vector, (shoulder, elbow, wrist))
-    end = shoulder.lerp(elbow, .88)
-    tube([(*shoulder.lerp(Vector((0, .05, -1.2)), .25), .12), (*shoulder, .165), (*shoulder.lerp(elbow, .5), .165), (*end, .175)], GI, around=28, name="sleeve")
-    along = (elbow - shoulder).normalized()
-    u = along.cross(Vector((0, 1, .1))).normalized(); v = along.cross(u)
-    ring = [end + (u * math.cos(a) + v * math.sin(a)) * .165 for a in [i * 2 * math.pi / 14 for i in range(15)]]
-    cuff(ring, GI, .040); cuff([p - along * .05 for p in ring], TRIM, .016)
-    w = Vector(way).normalized()
-    merge([tube([(*shoulder.lerp(elbow, .6), .09), (*elbow, .090), (*elbow.lerp(wrist, .5), .088), (*wrist, .070), (*(wrist + w * .05), .07)], SKIN, around=20)] + hand(wrist + w * .02, way, palm, curl, thumb), .012, 6)
-    along = (wrist - elbow).normalized()
-    u = along.cross(Vector((0, 1, .1))).normalized(); v = along.cross(u)
-    at = elbow.lerp(wrist, .86)
-    for k in (0, .045):  # cloth round the wrist
-        cuff([at - along * k + (u * math.cos(a) + v * math.sin(a)) * .078 for a in [i * 2 * math.pi / 12 for i in range(13)]], BAND, .026)
+def torso(sway=0.0):
+    """Chest over hips; sway pushes the hips to one side."""
+    tube([(0, .08, -.80, .19), (0, .08, -1.05, .175), (0, .06, -1.30, .20)], SKIN, around=24)
+    chest = lathe([(-1.16, .24, .19, 0, .06), (-1.27, .46, .25, 0, .05), (-1.42, .57, .31, 0, .04), (-1.80, .55, .34, sway * .1, .02), (-2.20, .43, .28, sway * .5, .02), (-2.55, .43, .29, sway * .9, .02), (-2.75, .47, .31, sway, .02)], CREAM, "tunic")
+    front = bare(chest)
+
+    def band(points, mat, r, lift_=.0):
+        tube([(*on(front, x + sway * max(0, min(1, (-1.75 - z) / .9)), z, lift_), r) for x, z in points], mat, flat=.35, name="trim", line=.014, face=(0, .1, -1.8))
+    band([(-.24, -1.20), (-.12, -1.45), (.02, -1.66)], RED, .075, .02)
+    band([(.25, -1.20), (.10, -1.50), (-.10, -1.80), (-.30, -2.12), (-.37, -2.40)], RED, .080, .03)
+    band([(.17, -1.20), (.03, -1.48), (-.17, -1.78), (-.36, -2.06)], GOLD, .024, .03)
+    tube([(math.sin(a) * .33, .05 - math.cos(a) * .27, -1.24 - .10 * math.cos(a), .045) for a in [i * 2 * math.pi / 20 for i in range(21)]], GOLD, name="collar", steps=4)
+    ball((0, -.25, -1.42), (.10, .06, .10), GOLD, "locket"); ball((0, -.30, -1.42), (.05, .035, .05), JADE, "stone", line=.012)
+    lathe([(-2.62, .46, .32, sway, .02), (-2.85, .52, .36, sway, .02), (-3.10, .50, .35, sway, .02), (-3.30, .30, .26, sway, .02)], NIGHT, "hips")
+    # two rows of petals for a skirt of armor, open in front
+    for z, count, long, wide, start in ((-2.62, 9, .86, .27, 26), (-2.60, 8, .60, .25, 42)):
+        for k in range(count):
+            a = math.radians(start + (360 - 2 * start) * k / (count - 1))
+            out_ = Vector((math.sin(a), -math.cos(a), 0))
+            petal((sway + out_.x * .43, .02 + out_.y * .31, z), Vector((out_.x * .42, out_.y * .42, -1)), out_ + Vector((0, 0, .3)), long, wide, .26)
+    for dz, r in ((-.09, .060), (0, .066), (.09, .060)):
+        tube([(sway + math.sin(a) * .47, .02 - math.cos(a) * .345, -2.58 + dz + .012 * math.sin(3 * a), r) for a in [i * 2 * math.pi / 24 for i in range(25)]], SASH, flat=.7, name="belt", steps=3)
+    x = sway + .10
+    ball((x, -.37, -2.58), (.115, .08, .11), GOLD, "clasp")
+    ball((x, -.44, -2.58), (.06, .04, .055), JADE, "stone", line=.012)
+    ribbon([(x, -.38, -2.64), (x + .08, -.52, -2.95), (x - .02, -.56, -3.30), (x + .14, -.55, -3.72), (x + .06, -.52, -4.05)], .12, SASH, .3)
+    ribbon([(x, -.38, -2.64), (x - .10, -.50, -2.90), (x - .08, -.55, -3.18), (x - .22, -.53, -3.50)], .10, SASH, .3)
 
 
-def hoop(at, normal, big, r=.060):
-    """The ring: heavy gold, with a groove cut round it."""
+# ---- what he carries -----------------------------------------------------------------
+def hoop(at, normal, big, r=.075):
+    """The ring: heavy gold, a groove round it, marks cut in the face."""
     at, normal = Vector(at), Vector(normal).normalized()
     u = normal.cross(Vector((0, .2, 1))).normalized(); v = normal.cross(u)
-    verts, faces, n, m = [], [], 160, 28
+    verts, faces, n, m = [], [], 128, 20
     for i in range(n):
         a = 2 * math.pi * i / n
         out_ = u * math.cos(a) + v * math.sin(a)
         for k in range(m):
             b = 2 * math.pi * k / m
-            rr = r * (1 - .20 * math.exp(-((math.sin(b)) / .22) ** 2) * (1 if math.cos(b) > 0 else 0))
-            verts.append(at + out_ * (big + math.cos(b) * rr) + normal * math.sin(b) * rr * 1.25)
+            verts.append(at + out_ * (big + math.cos(b) * r) + normal * math.sin(b) * r * .8)
     for i in range(n):
         for k in range(m):
             faces.append((i * m + k, i * m + (k + 1) % m, ((i + 1) % n) * m + (k + 1) % m, ((i + 1) % n) * m + k))
-    return mesh("hoop", verts, faces, GOLD)
+    o = mesh("hoop", verts, faces, GOLD, max(.018, r * .22))
+    front = normal if normal.y < 0 else -normal
+    for i in range(12):
+        a = 2 * math.pi * i / 12
+        spots = [at + (u * math.cos(a + d) + v * math.sin(a + d)) * (big + e * r) + front * r * .84 for d, e in ((-.07, -.1), (-.02, .28), (.03, -.28), (.08, .1))]
+        tube([(*p, r * .10) for p in spots], paint("8f3a12"), name="mark", line=0)
+    return o
 
 
-def wheel(at, r=.34):
-    """Fire wheel: a spoked gold wheel with flames trailing round it."""
-    at = Vector(at)
-    hoop(at, (1, -.75, 0), r, .040)
-    flat = Vector((.6, .8, 0))
-    ball(at, .075, GOLD, "hub")
-    for k in range(8):
-        a = k * math.pi / 4
-        way = flat * math.cos(a) + Vector((0, 0, 1)) * math.sin(a)
-        tube([(*at, .022), (*(at + way * r), .022)], GOLD, name="spoke")
-    for color, glow, long, wide, count in (("ff4a0c", 1.1, .42, .075, 22), ("ffb414", 1.4, .24, .055, 22)):
-        fire = material("fire", color, .5, emit=glow)
+FIRE = [flat("fire%d" % i, c) for i, c in enumerate(("e02a1c", "ff7a1a", "ffc02e", "fff0a0"))]
+SCORCH = ink("scorch", "8f1026")
+
+
+def tongue(points, width, level):
+    o = tuft(points, width, FIRE[level], .35, line=0, root=.05)
+    if level == 0:
+        o.data.materials.append(SCORCH)
+        m = o.modifiers.new("line", "SOLIDIFY")
+        m.thickness, m.offset, m.use_flip_normals, m.use_rim, m.material_offset = .022, 1, True, False, 1
+    return o
+
+
+def fire(at, way, long, wide, count=5, spread=.5):
+    """A burst of flames from at towards way, hot in the middle."""
+    at, way = Vector(at), Vector(way).normalized()
+    side = way.cross(Vector((0, -1, 0))).normalized()
+    for level, (l, w) in enumerate(((1, 1), (.74, .72), (.50, .48))):
         for k in range(count):
-            a = 2 * math.pi * k / count + random.uniform(-.1, .1)
-            far = long * random.uniform(.6, 1.15)
+            u = 2 * k / (count - 1) - 1 if count > 1 else 0
+            tall = long * l * (1 - .55 * abs(u)) * random.uniform(.85, 1.1)
+            root = at + side * u * wide * w * .55 + Vector((0, -.05 * level, 0))
+            bend = side * wide * .35 * (-1) ** k
+            tongue([root - way * wide * .3, root + way * tall * .35 + side * u * spread * tall * .25 + bend * .5, root + way * tall * .7 + side * u * spread * tall * .4 - bend * .5, root + way * tall + side * u * spread * tall * .35 + bend * .4], wide * .62 * w, level)
+
+
+def wheel(at, r=.50, yaw=.6, drift=1):
+    """A fire wheel: spoked gold, with flames streaming back round the rim."""
+    at = Vector(at)
+    normal = Vector((math.sin(yaw), -math.cos(yaw), 0))
+    flat_, up = Vector((math.cos(yaw), math.sin(yaw), 0)), Vector((0, 0, 1))
+    hoop(at, normal, r, .070)
+    hoop(at, normal, r * .36, .040)
+    ball(at, .10, GOLD, "hub", 24)
+    for k in range(6):
+        a = k * math.pi / 3 + .3
+        way = flat_ * math.cos(a) + up * math.sin(a)
+        petal(at + way * .08, way, normal, r * .86, .085, .05, GOLD)
+    for level, long, wide, count in ((0, 1.0, .19, 11), (1, .70, .14, 11), (2, .42, .09, 11)):
+        for k in range(count):
+            a = 2 * math.pi * k / count + .12 * level
+            far = long * (.72 + .38 * ((k * 7) % 5) / 4) * r * 1.35
             pts = []
-            for i, w in enumerate((.6, 1, .6, .02)):
-                b = a + i * .20
-                pts.append((*(at + (flat * math.cos(b) + Vector((0, 0, 1)) * math.sin(b)) * (r + .02 + far * i / 3)), wide * w))
-            tube(pts, fire, flat=.6, name="fire")
+            for i in range(5):
+                b = a + drift * i * .22
+                p = at + (flat_ * math.cos(b) + up * math.sin(b)) * (r - .02 + far * (i / 4) ** 1.2) - normal * (.30 - .09 * level)
+                pts.append(p + Vector((0, 0, .10 * r * (i / 4) ** 2)))
+            tongue(pts, wide, level)
 
 
-if pose == "stand":
-    leg((-.21, .02, -2.12), (-.29, -.06, -2.46), (-.31, .04, -2.88), (-.38, -.20, -2.96))
-    leg((.21, .02, -2.12), (.33, -.08, -2.46), (.38, .02, -2.88), (.52, -.20, -2.96))
-    arm((-.44, .05, -1.22), (-.80, .06, -1.52), (-.50, -.16, -1.78), (.75, -.25, -.35), (.3, .8, -.3), .5, -1)
-    arm((.44, .05, -1.22), (.78, -.02, -1.56), (.92, -.34, -1.32), (.1, -.35, 1), (-.8, -.4, 0), 1.15, 1)
-    hoop((1.02, -.36, -1.50), (.35, -1, .1), .44)
-    ribbon([(-.55, .30, -1.25), (-1.05, .32, -1.0), (-1.45, .15, -1.35), (-1.30, -.10, -1.85), (-1.62, -.15, -2.25), (-1.35, -.1, -2.62), (-1.62, 0, -2.90)], .125, SASH, twist=2.2)
-    ribbon([(-.55, .34, -1.25), (0, .52, -1.10), (.60, .42, -1.12), (1.15, .30, -.80), (1.55, .20, -1.15), (1.85, .1, -.85)], .125, SASH, twist=1.6)
+def spear(low, high, burn=True):
+    """The fire-tipped spear."""
+    low, high = Vector(low), Vector(high)
+    way = (high - low).normalized()
+    side = way.cross(Vector((0, -1, 0))).normalized()
+    front = side.cross(way).normalized()
+    front = front if front.y < 0 else -front
+    tube([(*low, .045), (*low.lerp(high, .5), .045), (*high, .045)], NIGHT, name="shaft")
+    for t in (0, .03, .93, .97, 1):
+        p = low.lerp(high, t)
+        cuff(p, way, .045, .034, GOLD)
+    for k in range(9):  # red horsehair under the blade
+        a = 2 * math.pi * k / 9
+        out_ = side * math.cos(a) + front * math.sin(a)
+        p = low.lerp(high, .97)
+        tuft([p, p + out_ * .16 - way * .10, p + out_ * .22 - way * .34, p + out_ * .14 - way * .60], .07, RED, .7)
+    blade = [p for p in smooth_path([(.05, 0, 0), (.13, .10, 0), (.25, .26, 0), (.17, .44, 0), (.18, .62, 0), (.11, .88, 0), (0, 1.25, 0)], 6)]
+    for half, color in ((-1, "fff4e0"), (1, "f0a04a")):
+        verts = []
+        for x, z, _ in blade:
+            verts += [high + side * half * x * side.x / abs(side.x) + way * (z + .04), high + way * (z + .04) + front * .05]
+        o = mesh("blade", verts, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(blade) - 1)], paint(color), 0)
+        m = o.modifiers.new("t", "SOLIDIFY"); m.thickness, m.offset = .02, 0
+        outline(o, .020)
+    if burn:
+        fire(high + way * .25 + Vector((0, .15, 0)), way + Vector((0, 0, .5)), 1.55, .26, 5, .7)
+
+
+if pose == "stand":  # weight on one leg, spear planted, the ring turning on a finger
+    torso(.16)
+    leg((-.10, .02, -3.05), (-.50, -.16, -4.06), (-.86, .10, -5.08), (-1.16, -.16, -5.26))
+    leg((.42, .02, -3.05), (.62, -.16, -4.10), (.58, .10, -5.18), (.84, -.18, -5.34))
+    arm((-.62, .05, -1.45), (-1.16, .06, -1.98), (-1.50, -.22, -1.42), (-.55, -.45, .30), (.9, -.8, .1), 1.25, 1)
+    arm((.62, .05, -1.38), (1.20, .04, -1.76), (1.58, -.34, -1.22), (.18, -.10, 1), (-.4, -1, 0), .50, -1)
+    spear((-1.42, -.36, -5.40), (-1.82, -.36, .50))
+    hoop((1.86, -.40, -.36), (.32, -1, .16), .56)
+    ribbon([(-.30, .42, -1.30), (-.95, .62, -.95), (-1.75, .66, -1.50), (-2.05, .5, -2.5), (-1.55, .45, -3.3), (-1.95, .4, -4.2), (-2.55, .35, -4.35), (-2.7, .3, -5.0)], .24, SASH, .9)
+    ribbon([(.20, .42, -1.30), (.95, .65, -1.0), (1.60, .66, -1.75), (2.05, .5, -2.6), (1.60, .45, -3.3), (2.05, .4, -4.0), (2.75, .35, -3.7), (3.0, .3, -3.0)], .24, SASH, .9)
 elif pose == "throw":
-    leg((-.21, .02, -2.12), (-.46, -.16, -2.42), (-.62, .06, -2.82), (-.80, -.14, -2.92))
-    leg((.21, .02, -2.12), (.48, -.18, -2.40), (.74, -.02, -2.80), (.94, -.18, -2.90))
-    arm((-.44, .05, -1.22), (-.86, .18, -1.38), (-1.12, .0, -1.12), (-.35, -.2, .9), (.5, -.8, 0), 1.0, -1)
-    arm((.44, .05, -1.22), (.86, -.12, -1.12), (1.28, -.30, -.98), (1, -.25, .22), (0, -1, .1), .22, 1)
-    ribbon([(-.50, .30, -1.25), (-1.0, .36, -1.55), (-1.45, .2, -1.30), (-1.85, .05, -1.70), (-2.25, .0, -1.45), (-2.6, 0, -1.72)], .125, SASH, twist=2.0)
-    ribbon([(-.45, .36, -1.30), (-.95, .40, -1.95), (-1.4, .2, -2.05), (-1.8, .1, -2.45), (-2.2, 0, -2.30)], .115, SASH, twist=1.5)
+    torso(-.10)
+    leg((-.38, .02, -3.05), (-.95, -.30, -3.80), (-1.25, .12, -4.75), (-1.52, -.14, -4.88))
+    leg((.18, .02, -3.05), (.82, -.35, -3.72), (1.42, -.02, -4.62), (1.74, -.22, -4.72))
+    arm((-.62, .05, -1.42), (-1.22, .30, -1.62), (-1.62, .02, -1.12), (-.35, -.2, .9), (.5, -.8, 0), 1.2, -1)
+    arm((.62, .05, -1.42), (1.25, -.18, -1.18), (1.88, -.45, -.98), (1, -.25, .22), (0, -1, .1), .20, 1)
+    ribbon([(-.35, .42, -1.30), (-1.1, .6, -1.9), (-1.9, .5, -1.5), (-2.5, .4, -2.2), (-3.2, .3, -1.8), (-3.8, .2, -2.4)], .24, SASH, .9)
+    ribbon([(-.25, .46, -1.35), (-1.0, .6, -2.7), (-1.8, .5, -2.8), (-2.3, .4, -3.5), (-3.1, .3, -3.2), (-3.5, .2, -3.8)], .22, SASH, .9)
 elif pose == "ride":
-    leg((-.21, .02, -2.12), (-.44, -.24, -2.30), (-.46, .02, -2.66), (-.60, -.18, -2.76))
-    leg((.21, .02, -2.12), (.46, -.20, -2.36), (.50, .10, -2.74), (.66, -.10, -2.82))
-    arm((-.44, .05, -1.22), (-.90, .08, -1.30), (-1.20, -.14, -1.06), (-.5, -.2, .8), (.2, -1, 0), .15, -1)
-    arm((.44, .05, -1.22), (.84, -.04, -1.42), (1.02, -.30, -1.12), (.1, -.3, 1), (-.8, -.4, 0), 1.15, 1)
-    hoop((1.12, -.32, -1.28), (.3, -1, .1), .44)
-    wheel((-.52, -.02, -3.16)); wheel((.60, .04, -3.22))
-    ribbon([(-.55, .30, -1.25), (-1.0, .36, -1.6), (-1.5, .2, -1.4), (-1.8, .05, -1.9), (-2.25, .0, -1.75), (-2.5, 0, -2.1)], .125, SASH, twist=2.2)
-    ribbon([(-.55, .34, -1.25), (0, .55, -1.10), (.60, .45, -1.15), (1.3, .30, -1.75), (1.75, .20, -1.60), (2.15, .1, -2.0)], .125, SASH, twist=1.6)
+    torso(.04)
+    leg((-.22, .02, -3.05), (-.86, -.48, -3.45), (-.72, .02, -4.30), (-.92, -.26, -4.44))
+    leg((.30, .02, -3.05), (.74, -.42, -3.72), (1.08, .10, -4.55), (1.36, -.14, -4.70))
+    arm((-.62, .05, -1.42), (-1.22, .10, -1.62), (-1.60, -.28, -1.16), (-.5, -.5, .35), (.9, -.8, 0), 1.25, 1)
+    arm((.62, .05, -1.42), (1.18, -.02, -1.84), (1.55, -.36, -1.38), (.18, -.10, 1), (-.4, -1, 0), .5, -1)
+    spear((-.62, -.95, -3.42), (-2.33, -.24, .28))
+    hoop((1.80, -.40, -.56), (.32, -1, .16), .52)
+    wheel((-.72, .0, -5.05), .52, .55); wheel((1.18, .05, -5.32), .52, .55)
+    ribbon([(-.30, .42, -1.30), (-1.0, .7, -1.0), (-1.8, .6, -1.9), (-2.5, .5, -1.8), (-2.7, .4, -2.8), (-3.4, .3, -3.0)], .24, SASH, .9)
+    ribbon([(.20, .42, -1.30), (1.0, .7, -1.0), (1.75, .6, -2.0), (2.4, .5, -2.2), (2.45, .4, -3.1), (3.2, .3, -3.5)], .24, SASH, .9)
+elif pose == "storm":  # three heads and six arms, as the old stories have him in a rage
+    torso(0)
+    leg((-.26, .02, -3.05), (-.92, -.46, -3.50), (-.86, .04, -4.36), (-1.08, -.24, -4.50))
+    leg((.26, .02, -3.05), (.92, -.46, -3.50), (.86, .04, -4.36), (1.08, -.24, -4.50))
+    arm((-.60, .22, -1.36), (-1.42, .10, -1.10), (-2.10, -.30, -.42), (-.35, -.35, .5), (.8, -.8, 0), 1.25, 1, False)
+    arm((.60, .22, -1.36), (1.42, .10, -1.10), (2.10, -.30, -.42), (.1, -.2, 1), (-.6, -1, 0), .9, -1, False)
+    arm((-.62, .14, -1.50), (-1.32, .16, -1.70), (-2.02, -.20, -1.98), (-1, -.3, .25), (0, -.6, 1), .35, 1, False)
+    arm((.62, .14, -1.50), (1.32, .16, -1.70), (2.02, -.20, -1.98), (1, -.3, .25), (0, -.6, 1), .35, -1, False)
+    arm((-.62, .02, -1.46), (-1.02, -.20, -2.12), (-.50, -.62, -1.98), (.9, -.2, .5), (.3, .9, 0), .35, 1)
+    arm((.62, .02, -1.46), (1.02, -.20, -2.12), (.50, -.62, -1.98), (-.9, -.2, .5), (-.3, .9, 0), .35, -1)
+    spear((-1.62, -.44, -2.60), (-2.42, -.44, 1.25))
+    hoop((2.24, -.42, .48), (.25, -1, .1), .60)
+    fire((-2.28, -.30, -1.72), (-.15, 0, 1), .85, .20); fire((2.28, -.30, -1.72), (.15, 0, 1), .85, .20)
+    wheel((-.88, .0, -5.10), .52, .55, -1); wheel((.88, .0, -5.10), .52, -.55)
+    for s in (-1, 1):
+        ribbon([(s * .25, .5, -1.30), (s * 1.1, .8, -2.2), (s * 2.1, .7, -2.3), (s * 2.5, .6, -3.3), (s * 2.0, .5, -4.0), (s * 2.7, .4, -4.8), (s * 3.3, .3, -4.4)], .26, SASH, .9)
+        ribbon([(s * .25, .6, -1.20), (s * .9, .9, -.2), (s * 1.9, .9, 1.0), (s * 2.7, .8, .6), (s * 2.9, .7, -.6), (s * 3.4, .6, -.9)], .24, SASH, .9)
 
-if pose in ("head", "ring", "hoop", "wheel"):
-    for o in list(scene.collection.objects):
-        if o not in HEAD or pose != "head":
-            if o is not neck:
-                bpy.data.objects.remove(o)
+if pose in ("ring", "hoop"):
+    for o in HEAD:
+        bpy.data.objects.remove(o)
 if pose == "ring":  # the logo: the ring with the cloth through it
     hoop((0, 0, 0), (.10, -1, .12), 1.0, .15)
-    ribbon([(-1.75, .10, -.62), (-1.30, -.28, -.30), (-.86, -.34, -.62), (-.40, .0, -.30), (.05, .30, -.05), (.52, .22, .40), (.86, -.26, .52), (1.22, -.36, .30), (1.70, -.1, .72)], .24, SASH, twist=.8)
+    ribbon([(-1.75, .10, -.62), (-1.30, -.28, -.30), (-.86, -.34, -.62), (-.40, .0, -.30), (.05, .30, -.05), (.52, .22, .40), (.86, -.26, .52), (1.22, -.36, .30), (1.70, -.1, .72)], .26, SASH, .4)
 if pose == "hoop":
     hoop((0, 0, 0), (0, -1, 0), 1.0, .11)
-if pose == "wheel":
-    wheel((0, 0, 0), .9)
 
-# ---- light, camera ---------------------------------------------------------------
-def area(at, power, big, color, look=(0, 0, 0)):
-    data = bpy.data.lights.new("light", "AREA")
-    data.energy, data.size, data.color = power, big, srgb(color)[:3]
-    o = bpy.data.objects.new("light", data)
-    o.location = at
-    o.rotation_euler = (Vector(look) - Vector(at)).to_track_quat("-Z", "Y").to_euler()
-    scene.collection.objects.link(o)
+TILT = {"stand": -9, "throw": 7, "ride": -5}.get(pose, 0)
+if STORM:  # his other two faces look left and right
+    for s in (-1, 1):
+        side = bpy.data.objects.new("side", None)
+        side.location = neck.location + Vector((s * 1.06, .75, .42))
+        side.rotation_euler = (0, math.radians(s * 16), math.radians(s * 48))
+        side.scale = (.88,) * 3
+        scene.collection.objects.link(side)
+        for o in HEAD:
+            twin = o.copy()
+            scene.collection.objects.link(twin)
+            twin.parent = side
 
-
-area((-3.2, -4, 3.2), 560, 3, "fff1df")
-area((4, -3, .5), 200, 4, "ffe2d2")
-area((3, 3.4, 2.6), 520, 1.6, "ffc27a")
-area((-3.4, 2.6, 1.2), 260, 1.6, "ff8a6a")
-scene.world = bpy.data.worlds.new("w")
-scene.world.use_nodes = True
-scene.world.node_tree.nodes["Background"].inputs[0].default_value = (.75, .8, 1, 1)
-scene.world.node_tree.nodes["Background"].inputs[1].default_value = .35
+# ---- camera ---------------------------------------------------------------------------
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
-cam.data.lens = 85
-mid, wide = {"stand": ((.05, 0, -.80), 4.9), "throw": ((-.5, 0, -.80), 5.2), "ride": ((-.1, 0, -1.12), 5.6), "head": ((0, 0, .12), 3.1),
-             "ring": ((0, 0, 0), 3.7), "hoop": ((0, 0, 0), 2.3), "wheel": ((0, 0, 0), 3.4)}[pose]
+mid, wide = {"stand": ((.10, 0, -1.75), 8.4), "throw": ((-.75, 0, -1.60), 7.9), "ride": ((-.05, 0, -2.30), 9.3), "storm": ((0, 0, -1.80), 10.3), "head": ((0, 0, .22), 3.9),
+             "ring": ((0, 0, 0), 3.7), "hoop": ((0, 0, 0), 2.4)}[pose]
 mid = Vector(mid)
-cam.location = mid + Vector((0, -15.5, .25))
-cam.data.sensor_width = 36
-cam.data.lens = 36 * 15.5 / wide
+cam.location = mid + Vector((0, -24, .3))
+cam.data.sensor_width, cam.data.lens = 36, 36 * 24 / wide
 cam.rotation_euler = (mid - cam.location).to_track_quat("-Z", "Y").to_euler()
 scene.collection.objects.link(cam)
 scene.camera = cam
@@ -673,14 +847,20 @@ r.engine = "CYCLES"
 r.film_transparent = True
 r.resolution_x = r.resolution_y = size
 scene.cycles.samples = samples
-scene.cycles.use_denoising = True
-scene.view_settings.view_transform = "Khronos PBR Neutral"
-tilt = {"stand": -5, "throw": 6, "ride": -4}.get(pose, 0)
+scene.cycles.use_denoising = False
+scene.cycles.transparent_max_bounces = 128
+scene.cycles.max_bounces = 0
+scene.view_settings.view_transform = "Standard"
 turned = [tuple(map(float, look.split(","))) for look in looks] or [(0, 0)]
 for i, (yaw, pitch) in enumerate(turned):
-    neck.rotation_euler = (math.radians(pitch), math.radians(tilt), math.radians(yaw))
-    for e in [o for o in HEAD if o.name.startswith("eye")] if looks else []:
-        way = Vector((math.sin(math.radians(yaw)), -1, -math.sin(math.radians(pitch))))
-        e.rotation_euler = Vector((0, -1, 0)).rotation_difference(way).to_euler()
+    neck.rotation_euler = (math.radians(pitch), math.radians(TILT), math.radians(yaw))
+    if looks:  # the eyes run ahead of the head
+        for o in eye_parts:
+            bpy.data.objects.remove(o)
+        old = set(scene.collection.objects)
+        eye_parts = eyes((yaw / 34 * .06, -pitch / 16 * .045))
+        for o in eye_parts:
+            o.parent = neck
+            o.matrix_parent_inverse = Matrix.Translation(-neck.location)
     r.filepath = out.replace(".png", f"-{i}.png") if looks else out
     bpy.ops.render.render(write_still=True)

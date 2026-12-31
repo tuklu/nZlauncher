@@ -15,10 +15,10 @@
 .sun { left: 50%; top: 50%; width: 92vmin; aspect-ratio: 1; margin: -46vmin; border-radius: 50%; background: #c9ece4; }
 .night { inset: 0; background: #2b1520; opacity: 0; }
 .title { left: 0; right: 0; top: 11vh; text-align: center; padding-inline: 1rem; font-size: clamp(2.8rem, min(9.6vw, 17vh), 11rem); line-height: .95; }
-.who { left: 50%; bottom: 0; width: min(64vh, 96vw); height: min(64vh, 96vw); margin-left: max(-32vh, -48vw); }
+.who { left: 50%; bottom: -7vh; width: min(64vh, 96vw); height: min(64vh, 96vw); margin-left: max(-32vh, -48vw); }
 .who img { position: absolute; inset: 0; width: 100%; }
 .throw { opacity: 0; }
-.flying { left: 50%; top: 50%; width: min(62vh, 80vw); margin: max(-31vh, -40vw); opacity: 0; }
+.flying { left: 50%; top: 50%; width: min(76vh, 100vw); margin: max(-38vh, -50vw); opacity: 0; }
 .hint { left: 0; right: 0; bottom: 1.4rem; text-align: center; font-weight: 600; }
 .hint span { background: #fff; border: 4px solid var(--ink); border-radius: 99px; padding: .4rem 1.2rem; }
 .say { left: 50%; top: 21vh; opacity: 0; width: max-content; max-width: 92vw; text-align: center; }
@@ -91,7 +91,7 @@
         <div class="card hit"><b>Nightlight On</b><span>my eyes hurt</span></div>
         <div class="card"><b>Wifi</b><span>connect to wifi</span></div>
       </div>
-      <img class="flying" src="art/ride.webp" alt="" width="1100" height="1100">
+      <img class="flying" src="art/storm.webp" alt="" width="1400" height="1400">
       <p class="done big">Better?</p>
     </div>
   </section>
@@ -194,7 +194,7 @@ function draw() {
   const cardAt = row.offsetTop + card.offsetHeight / 2 - high / 2;
   const size = Math.min(wide, high) * .30;
   const x = between(wide * .06, 0, fly), y = between(high * .12, wordsAt, fly) + (cardAt - wordsAt) * shut;
-  const grown = between(between(.35, say.offsetWidth * 1.42 / size, fly), card.offsetWidth * .5 / size, shut);
+  const grown = between(between(.35, say.offsetWidth * 1.62 / size, fly), card.offsetWidth * .5 / size, shut);
   const flat = between(between(1, .36, fly), 1, shut);
   hoop.style.opacity = during(p, .295, .305) * (1 - during(p, .61, .66));
   hoop.style.transform = `translate(${x}px, ${y}px) rotate(${(1 - fly) * -200}deg) scale(${grown}, ${grown * flat})`;

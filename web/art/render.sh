@@ -7,14 +7,15 @@ trap 'rm -rf "$work"' EXIT
 
 render() { blender -b --factory-startup -P nezha.py -- "$@" >/dev/null; }
 
-render stand smirk 1100 40 "$work/stand.png"
-render throw grin 1100 40 "$work/throw.png"
-render ride grin 1100 40 "$work/ride.png"
-render hoop smirk 500 40 "$work/hoop.png"
+render stand smirk 1100 32 "$work/stand.png"
+render throw grin 1100 32 "$work/throw.png"
+render ride grin 1100 32 "$work/ride.png"
+render storm fierce 1400 32 "$work/storm.png"
+render hoop smirk 500 32 "$work/hoop.png"
 render head grin 420 32 "$work/grin.png"
 render head lost 420 32 "$work/lost.png"
-for name in stand throw ride hoop grin lost; do
-    magick "$work/$name.png" -define webp:method=6 -quality 84 "$name.webp"
+for name in stand throw ride storm hoop grin lost; do
+    magick "$work/$name.png" -define webp:method=6 -quality 88 "$name.webp"
 done
 
 # the head from every side he looks to, five across and three down
@@ -23,4 +24,4 @@ for pitch in -16 0 16; do
     for yaw in -34 -17 0 17 34; do looks+=("$yaw,$pitch"); done
 done
 render head smirk 420 32 "$work/look.png" "${looks[@]}"
-magick montage "$work"/look-{0..14}.png -tile 5x3 -geometry 420x420+0+0 -background none look.webp
+magick montage "$work"/look-{0..14}.png -tile 5x3 -geometry 420x420+0+0 -background none -define webp:method=6 -quality 88 look.webp
