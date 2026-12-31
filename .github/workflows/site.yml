@@ -8,7 +8,7 @@ on:
   workflow_call:
   push:
     branches: [dev]
-    paths: ["web/**", "install.sh", ".github/workflows/site.yml"]
+    paths: ["web/**", "docs/**", "README.md", "install.sh", ".github/workflows/site.yml"]
 
 permissions:
   contents: read

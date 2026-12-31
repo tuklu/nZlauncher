@@ -88,6 +88,8 @@ If you want Raycast's extensions, use Vicinae.
 
 ## Docs
 
+Read them [on the website](https://tuklu.github.io/nZlauncher/docs/), with a search, or here:
+
 | | |
 |---|---|
 | [Install](docs/install.md) | every distro, updates, release candidates |

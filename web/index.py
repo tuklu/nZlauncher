@@ -5,6 +5,7 @@ blocks.json is what the finder searches: what is built in, the blocks in
 blocks/, and those in community.toml, fetched at their commit. In a block to
 add, the first two comment lines are the title and what it does. A community
 block that cannot be fetched is left out, or with --strict stops the build.
+docs/ and legal.html are made from Markdown, see docs.py.
 """
 import html
 import json
@@ -14,6 +15,8 @@ import sys
 import tomllib
 import urllib.request
 from pathlib import Path
+
+import docs
 
 web = Path(__file__).parent
 site = "https://tuklu.github.io/nZlauncher"
@@ -122,7 +125,12 @@ def projects() -> str:
 
 
 out = Path(sys.argv[1])
-shutil.copytree(web, out, dirs_exist_ok=True, ignore=shutil.ignore_patterns("*.py", "*.sh", "projects.toml", "community.toml", ".gitignore", "out"))
+shutil.copytree(web, out, dirs_exist_ok=True, ignore=shutil.ignore_patterns("*.py", "*.sh", "projects.toml", "community.toml", ".gitignore", "out", "page.html", "legal.md", "__pycache__"))
 (out / "blocks.json").write_text(json.dumps(included() + listed(out / "listed") + built_in(), ensure_ascii=False))
 page = out / "projects.html"
 page.write_text(page.read_text().replace("<!-- projects.toml -->", projects()))
+
+frame = (web / "page.html").read_text()
+docs.build(out / "docs", frame)
+legal = docs.render((web / "legal.md").read_text().splitlines(), "web")
+(out / "legal.html").write_text(docs.fill(frame, "", "The legal bit, nZlauncher", "License, privacy and credits of nZlauncher.", f'<main id="main" class="docs alone"><article>{legal}</article></main>'))

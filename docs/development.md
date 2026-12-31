@@ -244,8 +244,12 @@ changes on `dev` and with each release. To see it:
 python3 web/index.py web/out && python3 -m http.server -d web/out
 ```
 
+`docs/` becomes the docs on the site through `web/docs.py`. The README's table of
+docs gives their order. `web/legal.md` is the legal page.
+
 neZha is a Blender model built by a script, `web/art/nezha.py`. Change it, then
-`web/art/render.sh` makes the pictures again (Blender and ImageMagick). The wordmark comes from
+`web/art/render.sh` makes the pictures and the films he plays on the front page
+again, which takes a few minutes (Blender and ImageMagick). The wordmark comes from
 `web/art/wordmark.py`, which says how to run it at the top.
 
 ## Style
