@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nZlauncher, a Linux launcher that takes plain English</title>
+<meta name="description" content="Open apps, find files and control your Linux desktop by typing what you want, typos included. Free, open source, runs on your machine.">
+<meta name="theme-color" content="#0c1d4d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e5392f'/%3E%3Ccircle cx='9' cy='9' r='4' fill='%230b1738'/%3E%3Ccircle cx='23' cy='9' r='4' fill='%230b1738'/%3E%3Ccircle cx='16' cy='18' r='9' fill='%230b1738'/%3E%3C/svg%3E">
+<style>
+@font-face {
+  font-family: "Radio Canada Big";
+  src: url("font/radio-canada-big.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Antonio";
+  src: url("font/antonio.woff2") format("woff2");
+  font-weight: 100 700;
+  font-display: swap;
+}
+:root {
+  --night: #0b1738;
+  --lamp: #ffb454;
+  --sun: #ffdf8a;
+  --cloud: #dfe8fb;
+  --haze: #a9bbe3;
+  --mono: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; }
+body {
+  font: 400 1.125rem/1.55 "Radio Canada Big", system-ui, sans-serif;
+  color: var(--cloud);
+  background: var(--night);
+}
+a { color: inherit; text-underline-offset: .2em; }
+a:hover { color: var(--lamp); }
+:focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; border-radius: 4px; }
+.wrap { width: min(100% - 2.5rem, 68rem); margin-inline: auto; }
+
+.hero {
+  position: relative; overflow: hidden; isolation: isolate;
+  padding-bottom: 25rem;
+  background: linear-gradient(#0c1d4d, #17397a 45%, #2d5296 62%, #8a4c7e 76%, #e8584c 87%, #ff9350 95%);
+}
+.scene { position: absolute; z-index: -1; left: 0; bottom: 0; width: 100%; height: 30rem; }
+nav { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; padding-block: 1.5rem; }
+nav .name { margin-right: auto; font-weight: 700; text-decoration: none; }
+h1, h2 { font-family: "Antonio", "Oswald", Impact, sans-serif; font-weight: 600; text-wrap: balance; }
+h1 { font-size: clamp(3.6rem, 13vw, 9.5rem); line-height: 1.02; letter-spacing: -.02em; padding-top: clamp(1rem, 3vw, 2rem); }
+.lead { max-width: 35rem; margin-top: 2.25rem; font-size: 1.25rem; line-height: 1.45; }
+
+.demo { display: grid; grid-template-columns: 18rem minmax(0, 1fr); gap: 1rem 3rem; margin-top: 3rem; align-items: start; }
+.demo p { grid-column: 1 / -1; font-weight: 600; }
+.asks { list-style: none; padding: 0; }
+.asks button {
+  font: inherit; font-size: 1rem; color: inherit; text-align: left;
+  width: 100%; padding: .4rem .75rem; margin-left: -.75rem;
+  background: none; border: 0; border-radius: 6px; cursor: pointer;
+}
+.asks button:hover { background: rgb(255 255 255 / .12); }
+.asks [aria-pressed="true"], .asks [aria-pressed="true"]:hover { background: #cf2e25; color: #fff; }
+.launcher { background: rgb(9 16 40 / .93); border: 1px solid #44639f; border-radius: 14px; padding: 1rem; min-height: 17.5rem; }
+.box {
+  border: 1px solid #44639f; border-radius: 8px;
+  padding: .8rem 1rem; font-size: clamp(1.15rem, 2.6vw, 1.6rem); min-height: 3.9rem;
+  overflow-wrap: anywhere;
+}
+.box::after { content: ""; display: inline-block; width: 2px; height: 1.1em; margin-left: 2px; vertical-align: -.18em; background: var(--lamp); }
+.rows { list-style: none; padding: 0; margin-top: .75rem; }
+.rows li { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 1rem; border-radius: 8px; }
+.rows li:first-child { background: var(--lamp); color: var(--night); font-weight: 600; }
+.rows span:last-child { opacity: .8; font-weight: 400; text-align: right; }
+
+section { padding-block: 4rem; }
+section + section { padding-top: 1rem; }
+section .wrap { display: grid; grid-template-columns: 18rem minmax(0, 1fr); gap: 1.5rem 3rem; }
+h2 { font-size: clamp(2.4rem, 5vw, 3.4rem); line-height: 1.05; }
+.command { display: flex; border: 1px solid #44639f; border-radius: 8px; overflow: hidden; }
+.command code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; padding: 1rem 1.25rem; }
+.command code:focus-visible { outline-offset: -3px; }
+code { font: .9em/1.5 var(--mono); }
+.command button {
+  font: inherit; font-weight: 600; font-size: 1rem; min-width: 6.5rem; padding-inline: 1.25rem;
+  color: #fff; background: #cf2e25; border: 0; cursor: pointer;
+}
+.command button:hover { background: #b3241c; }
+.install p { max-width: 42rem; margin-top: 1.25rem; }
+dl { display: grid; gap: 1.6rem; max-width: 40rem; }
+dt { font-weight: 700; color: var(--sun); }
+dd { margin: .15rem 0 0; }
+
+footer { padding-block: 2.5rem; color: var(--haze); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; }
+
+/* the kid rides in once, then stays */
+@media (prefers-reduced-motion: no-preference) {
+  .rider { animation: arrive 1.6s cubic-bezier(.2, .7, .2, 1) both; }
+  @keyframes arrive { from { transform: translate(420px, -90px); } }
+}
+@media (max-width: 46rem) {
+  .demo, section .wrap { grid-template-columns: minmax(0, 1fr); }
+  .launcher { order: -1; min-height: 15rem; }
+  .demo p { order: -2; }
+  .asks button { margin-left: 0; }
+  .hero { padding-bottom: 19rem; }
+  .scene { height: 21rem; }
+}
+</style>
+</head>
+<body>
+<header class="hero">
+  <svg class="scene" viewBox="0 0 1440 480" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <circle cx="800" cy="318" r="58" fill="#ffdf8a"/>
+      <g fill="#e8705f" opacity=".75"><path d="M560 262q70-22 150-6q46-16 96-2q-60 18-116 14q-70 10-130-6z"/><path d="M880 296q60-16 120-4q40-10 74 0q-90 18-194 4z"/></g>
+      <path d="M430 400v-65h25v65zM455 400v-92h21v92zM476 400v-76h30v76zM506 400v-51h22v51zM528 400v-47h20v47zM548 400v-81h30v81zM578 400v-49h27v49zM605 400v-79h25v79zM630 400v-69h35v69zM665 400v-57h26v57zM691 400v-52h44v52zM735 400v-59h26v59zM761 400v-87h18v87zM779 400v-62h43v62zM822 400v-63h43v63zM865 400v-56h24v56zM889 400v-64h27v64zM916 400v-92h38v92zM954 400v-69h45v69zM999 400v-84h20v84zM1019 400v-88h28v88zM1047 400v-78h30v78zM1077 400v-57h25v57z" fill="#5a3565"/>
+      <path d="M330 445V334H520V445z" fill="#152a5c"/><path d="M308 338Q360.4 318.6 387.0 290H463.0Q489.6 318.6 542 338z" fill="#152a5c"/><path d="M960 445V346H1130V445z" fill="#152a5c"/><path d="M938 350Q987.2 332.0 1011.0 306H1079.0Q1102.8 332.0 1152 350z" fill="#152a5c"/><path d="M1090 440V312H1240V440z" fill="#152a5c"/><path d="M1068 316Q1114.0 295.9 1135.0 266H1195.0Q1216.0 295.9 1262 316z" fill="#152a5c"/>
+      <path d="M372 356h42v34h-42z" fill="#ffb454"/><path d="M393.0 356v34M372 373.0h42" stroke="#0b1738" stroke-width="3"/><path d="M436 356h42v34h-42z" fill="#ffb454"/><path d="M457.0 356v34M436 373.0h42" stroke="#0b1738" stroke-width="3"/><path d="M1000 368h40v30h-40z" fill="#ffb454"/><path d="M1020.0 368v30M1000 383.0h40" stroke="#0b1738" stroke-width="3"/><path d="M1130 338h38v36h-38z" fill="#ffb454"/><path d="M1149.0 338v36M1130 356.0h38" stroke="#0b1738" stroke-width="3"/>
+      <path d="M-60 480V290H240V480z" fill="#0b1738"/><path d="M-100 294Q-12.0 268.3 30.0 228H150.0Q192.0 268.3 280 294z" fill="#0b1738"/><path d="M190 480V360H380V480z" fill="#0b1738"/><path d="M162 364Q220.4 343.2 247.0 312H323.0Q349.6 343.2 408 364z" fill="#0b1738"/><path d="M1190 480V275H1510V480z" fill="#0b1738"/><path d="M1146 279Q1241.2 251.9 1286.0 209H1414.0Q1458.8 251.9 1554 279z" fill="#0b1738"/><path d="M1060 480V394H1210V480z" fill="#0b1738"/><path d="M1036 398Q1084.0 380.7 1105.0 356H1165.0Q1186.0 380.7 1234 398z" fill="#0b1738"/>
+      <path d="M36 322h58v46h-58z" fill="#ffb454"/><path d="M65.0 322v46M36 345.0h58" stroke="#0b1738" stroke-width="3"/><path d="M130 322h58v46h-58z" fill="#ffb454"/><path d="M159.0 322v46M130 345.0h58" stroke="#0b1738" stroke-width="3"/><path d="M238 392h48v36h-48z" fill="#ffb454"/><path d="M262.0 392v36M238 410.0h48" stroke="#0b1738" stroke-width="3"/><path d="M302 392h48v36h-48z" fill="#ffb454"/><path d="M326.0 392v36M302 410.0h48" stroke="#0b1738" stroke-width="3"/><path d="M1244 310h58v48h-58z" fill="#ffb454"/><path d="M1273.0 310v48M1244 334.0h58" stroke="#0b1738" stroke-width="3"/><path d="M1338 310h58v48h-58z" fill="#ffb454"/><path d="M1367.0 310v48M1338 334.0h58" stroke="#0b1738" stroke-width="3"/><path d="M1112 418h44v32h-44z" fill="#ffb454"/><path d="M1134.0 418v32M1112 434.0h44" stroke="#0b1738" stroke-width="3"/>
+      <path d="M0 440H1440V480H0z" fill="#0b1738"/>
+      <g stroke="#0b1738" fill="none"><path d="M640 445V150" stroke-width="9"/><path d="M598 176H682M608 200H672" stroke-width="6"/><path d="M0 236Q330 262 602 176T1440 96M0 262Q330 286 612 200T1440 128" stroke-width="2"/></g>
+      <g transform="translate(-55 0)"><g class="rider">
+        <path d="M1002 172C1050 140 1080 196 1128 168S1204 120 1262 156C1214 146 1184 186 1136 196S1048 176 1002 172z" fill="#e5392f"/>
+        <g transform="translate(985 205)" fill="#0b1738">
+          <path d="M-12-38H12L17-6 27 28 13 31 1 4-9 33-23 28-15-6z"/>
+          <g stroke-width="9" stroke-linecap="round" stroke="#f3b78e" fill="none"><path d="M-11-31L-40-15M11-31L36-42"/></g>
+          <path d="M-13-38H13L16-10H-15z" fill="#a81f1c"/><path d="M-9-38L8-10" stroke="#ffb454" stroke-width="3"/>
+          <path d="M-16-9H17" stroke="#ffb454" stroke-width="6"/>
+          <circle cx="-48" cy="-11" r="13" fill="none" stroke="#ffdf8a" stroke-width="4"/>
+          <circle cx="-17" cy="-90" r="8.5"/><circle cx="17" cy="-90" r="8.5"/>
+          <path d="M-20-82l7-3M20-82l-7-3" stroke="#e5392f" stroke-width="4.5"/>
+          <circle cy="-62" r="24"/>
+          <path d="M-18-62Q-18-41 0-40T18-62Q10-70 0-70T-18-62z" fill="#f3b78e"/>
+          <path d="M-13-61l9 3M13-61l-9 3" stroke="#0b1738" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="-8" cy="-54" r="2.6"/><circle cx="8" cy="-54" r="2.6"/>
+          <path d="M-6-46Q2-42 8-48" stroke="#0b1738" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <path d="M0-68l2.6 4.5L0-59l-2.6-4.5z" fill="#e5392f"/>
+        </g>
+        <g transform="translate(964 249) scale(-1 1)"><path d="M-17 4C-30 2-34-9-46-8C-38-2-40 8-50 10C-36 14-26 14-15 9z" fill="#ff7a3d"/><circle r="13" fill="none" stroke="#ff9d45" stroke-width="7"/><circle r="13" fill="none" stroke="#ffdf8a" stroke-width="2.5"/></g><g transform="translate(1012 247) scale(-1 1)"><path d="M-17 4C-30 2-34-9-46-8C-38-2-40 8-50 10C-36 14-26 14-15 9z" fill="#ff7a3d"/><circle r="13" fill="none" stroke="#ff9d45" stroke-width="7"/><circle r="13" fill="none" stroke="#ffdf8a" stroke-width="2.5"/></g>
+      </g></g>
+    </svg>
+  <div class="wrap">
+    <nav>
+      <a class="name" href="#top" id="top">nZlauncher</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/tuklu/nZlauncher/wiki">Docs</a>
+      <a href="https://github.com/tuklu/nZlauncher">GitHub</a>
+    </nav>
+    <main>
+      <h1>Type it the way you'd say it</h1>
+      <p class="lead">nZlauncher is a launcher for Linux. It opens apps, finds files and
+      controls your system from plain English. It can cope with typos.</p>
+
+      <div class="demo">
+        <p id="pick">Pick something to ask:</p>
+        <ul class="asks" aria-labelledby="pick"></ul>
+        <div class="launcher" aria-live="polite">
+          <div class="box">my scren is too bright</div>
+          <ul class="rows">
+            <li><span>Brightness 10%</span><span>brightness</span></li>
+            <li><span>Brightness 30%</span><span>brightness</span></li>
+            <li><span>Brightness 60%</span><span>brightness</span></li>
+          </ul>
+        </div>
+      </div>
+    </main>
+  </div>
+</header>
+
+<section class="install" id="install">
+  <div class="wrap">
+    <h2>Install</h2>
+    <div>
+    <div class="command">
+      <code id="line" tabindex="0">curl -fsSL https://tuklu.github.io/nZlauncher/install.sh | bash</code>
+      <button type="button" id="copy">Copy</button>
+    </div>
+    <p>It works out which distro you have: Debian, Ubuntu, Fedora, openSUSE, Alpine, Void
+    and others. On Arch, use <code>paru -S nzlauncher-bin</code>. For Gentoo, Nix and doing
+    it by hand, see the <a href="https://github.com/tuklu/nZlauncher/wiki/Install">install page</a>.</p>
+    <p>You can <a href="install.sh">read the script</a> before you run it.</p>
+    </div>
+    </div>
+  </div>
+</section>
+
+<section class="about">
+  <div class="wrap">
+    <h2>Good to know</h2>
+    <dl>
+      <div>
+        <dt>It runs on your machine</dt>
+        <dd>There is no account and it works offline. The only thing it downloads by itself is
+        currency rates, once a day, and you can turn that off.</dd>
+      </div>
+      <div>
+        <dt>It learns what you use</dt>
+        <dd>What you open often comes first, and it remembers what you meant by a sentence.
+        That stays in a file in your home folder.</dd>
+      </div>
+      <div>
+        <dt>You can teach it more</dt>
+        <dd>Write a command and the ways you'd ask for it in a small text file. The
+        <a href="https://github.com/tuklu/nZlauncher/wiki/Blocks">blocks page</a> shows how.</dd>
+      </div>
+      <div>
+        <dt>It's for any Wayland desktop</dt>
+        <dd>That includes GNOME, KDE, COSMIC, Hyprland, sway and niri. Some features need a certain
+        one, and the <a href="https://github.com/tuklu/nZlauncher/wiki/Desktops">desktops page</a> lists which.</dd>
+      </div>
+      <div>
+        <dt>It's still alpha</dt>
+        <dd>Things will change and some will break. Please
+        <a href="https://github.com/tuklu/nZlauncher/issues">report what does</a>.</dd>
+      </div>
+    </dl>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Free and open source, MIT license</span>
+    <a href="https://github.com/tuklu/nZlauncher">Source</a>
+    <a href="https://github.com/tuklu/nZlauncher/releases">Releases</a>
+  </div>
+</footer>
+
+<script>
+// what the launcher answers to these, the files are made up
+const asks = [
+  ["my scren is too bright", ["Brightness 10%", "brightness"], ["Brightness 30%", "brightness"], ["Brightness 60%", "brightness"]],
+  ["disable bluetoth", ["Bluetooth Off", "bluetooth"]],
+  ["turn off wifi and lock the screen", ["WiFi Off, then Lock Screen", ""], ["Lock Screen", "power"]],
+  ["remind me to call mom in 1h", ["Remind in 1h: call mom", "remind"]],
+  ["pdfs from last week", ["invoice-march.pdf", "~/Downloads"], ["tax-2025.pdf", "~/Documents"]],
+  ["take a screenshto", ["Screenshot", "capture"]],
+  ["how many cm in 6 ft", ["= 182.88 cm", "Enter copies it"]],
+];
+const list = document.querySelector(".asks");
+const box = document.querySelector(".box");
+const rows = document.querySelector(".rows");
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+let typing;
+
+function answer(results) {
+  rows.replaceChildren(...results.map(([name, hint]) => {
+    const row = document.createElement("li");
+    for (const text of [name, hint]) {
+      const part = document.createElement("span");
+      part.textContent = text;
+      row.append(part);
+    }
+    return row;
+  }));
+}
+
+function ask(button, [sentence, ...results]) {
+  for (const other of list.querySelectorAll("button")) other.setAttribute("aria-pressed", other === button);
+  clearInterval(typing);
+  if (still.matches) {
+    box.textContent = sentence;
+    answer(results);
+    return;
+  }
+  rows.replaceChildren();
+  let length = 0;
+  typing = setInterval(() => {
+    box.textContent = sentence.slice(0, ++length);
+    if (length < sentence.length) return;
+    clearInterval(typing);
+    answer(results);
+  }, 22);
+}
+
+asks.forEach((entry, i) => {
+  const item = document.createElement("li");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = entry[0];
+  button.setAttribute("aria-pressed", i === 0);
+  button.onclick = () => ask(button, entry);
+  item.append(button);
+  list.append(item);
+});
+
+const copy = document.getElementById("copy");
+copy.onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(document.getElementById("line").textContent);
+    copy.textContent = "Copied";
+  } catch {
+    getSelection().selectAllChildren(document.getElementById("line"));
+    copy.textContent = "Press Ctrl+C";
+  }
+  setTimeout(() => { copy.textContent = "Copy"; }, 2000);
+};
+</script>
+</body>
+</html>
