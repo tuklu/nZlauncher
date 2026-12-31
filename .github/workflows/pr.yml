@@ -36,7 +36,7 @@ jobs:
           core=$(grep -E '^internal/(engine|understand|intent|action|server)/' <<< "$files" || true)
           if [[ -z $core ]]; then echo "no engine changes"; exit 0; fi
           echo "$core"
-          accepted=$(gh pr view "$PR" --json closingIssuesReferences --jq '.closingIssuesReferences[].number' |
+          accepted=$(gh pr view "$PR" --json closingIssuesReferences --jq '.closingIssuesReferences[] | select("\(.repository.owner.login)/\(.repository.name)" == env.GH_REPO) | .number' |
             while read -r issue; do
               gh issue view "$issue" --json labels --jq '.labels[] | select(.name == "accepted") | .name'
             done)
